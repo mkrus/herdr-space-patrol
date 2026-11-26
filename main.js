@@ -429,14 +429,14 @@ export default class SpacesPlus extends View {
       .when(Boolean(end), (el) => el.child(end));
     const rows = [];
     const doing = activityText(w.activity, p.status);
-    if (doing && p.status !== "idle") rows.push(line(`act-${p.pane}`, "↳", doing, null, p.status === "blocked" ? t.foreground : t.dim));
+    if (doing && p.status !== "idle") rows.push(line(`act-${p.pane}`, "›", doing, null, p.status === "blocked" ? t.foreground : t.dim));
     for (const sub of w.subagents ?? []) {
-      rows.push(line(`sub-${p.pane}-${sub.id}`, "└", [sub.type, sub.description].filter(Boolean).join(" · ") || "Sub-agent",
+      rows.push(line(`sub-${p.pane}-${sub.id}`, "↳", [sub.type, sub.description].filter(Boolean).join(" · ") || "Sub-agent",
         h_flex().gap(4).items_center()
           .when(sub.background, (el) => el.child(div().text_size(10).text_color(t.dim).child("bg")))
           .child(mark(t, "working", `sub-${p.pane}-${sub.id}`)), t.muted));
     }
-    for (const job of w.codex ?? []) rows.push(line(`codex-${p.pane}-${job.id}`, "└", job.title, mark(t, "working", `codex-${p.pane}-${job.id}`), t.muted));
+    for (const job of w.codex ?? []) rows.push(line(`codex-${p.pane}-${job.id}`, "↳", job.title, mark(t, "working", `codex-${p.pane}-${job.id}`), t.muted));
     const shells = w.shells ?? [];
     shells.slice(0, SHELLS_SHOWN).forEach((sh, i) => rows.push(line(`sh-${p.pane}-${i}`, "$", sh.text)));
     if (shells.length > SHELLS_SHOWN) {
@@ -449,9 +449,10 @@ export default class SpacesPlus extends View {
   tabRows(t, s, tab, ps) {
     const mine = ps.filter((p) => p.tab === tab.id);
     const first = mine[0];
-    const label = tab.named ? tab.name : first ? this.label(first) : tab.name;
-    const on = s.active && tab.active;
     const single = mine.length < 2;
+    // A split tab's own row names the tab, not its first pane, which has a row below.
+    const label = tab.named ? tab.name : !single ? `${mine.length} panes` : first ? this.label(first) : tab.name;
+    const on = s.active && tab.active;
     this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null });
     const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
@@ -460,16 +461,16 @@ export default class SpacesPlus extends View {
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.agents.get(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
-      .child(programIcon(t, first?.program))
+      .child(single ? programIcon(t, first?.program) : icon("layers", 14).text_color(t.muted))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
       .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
-    return [row, ...mine.flatMap((p) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+    return [row, ...mine.flatMap((p, i) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .hover((st) => st.bg(t.hover))
       .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
       .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.agents.get(p.terminal))))
       .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
-      .child(div().text_color(t.dim).child("└"))
+      .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
       .child(programIcon(t, p.program, 13))
       .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
       .child(mark(t, p.status, `pane-${p.pane}`)),
