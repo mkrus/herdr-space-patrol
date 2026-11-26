@@ -15,6 +15,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
 import { MOD, PENDING, data, save, activeProfile, profileOf, newId, migrate } from "./store.js";
+import { Git } from "./git.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, homeTab, addHome } from "./launch.js";
 
 const CHROME = "mods/workspace-chrome/";
@@ -106,6 +107,7 @@ export default class SpacesPlus extends View {
   initSidebar(cx) {
     this.role = "sidebar";
     this.known = new Set(spaces().map((s) => s.id));
+    this.git = new Git();
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
@@ -126,6 +128,7 @@ export default class SpacesPlus extends View {
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
     const sp = spaces();
+    this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     const fresh = sp.filter((s) => !this.known.has(s.id));
     if (!fresh.length) {
       const want = shared(PENDING);
@@ -188,13 +191,31 @@ export default class SpacesPlus extends View {
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Space menu")
         .on_click((_e, cx) => { cx.stop_propagation(); this.openMenu(s.id); })
         .child("⋯"));
-    const path = s.folder ? div().pl(30).pr(8).pb(3).text_size(11).text_color(t.dim).truncate().child(shortPath(s.folder)) : null;
+    const g = s.machine ? null : this.git?.get(s.folder);
+    const path = g ? this.gitLine(t, s, g) : s.folder ? div().pl(30).pr(8).pb(3).text_size(11).text_color(t.dim).truncate().child(shortPath(s.folder)) : null;
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
     return v_flex().id(`frame-${s.id}`).flex_none().mb(8).p(3).rounded(9)
       .border_1().border_color(s.active ? t.accent : t.border).bg(t.surface)
       .child(header)
       .when(Boolean(path) && !folded, (el) => el.child(path))
       .children(body);
+  }
+
+  // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
+  gitLine(t, s, g) {
+    const edits = g.staged + g.changed;
+    const tip = [shortPath(s.folder), g.worktree ? "worktree" : "",
+      g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
+      g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
+    const part = (text, color = t.dim) => div().flex_none().text_color(color).child(text);
+    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(3).gap(6).items_center().text_size(11).text_color(t.dim).tooltip(tip)
+      .child(icon(g.worktree ? "branch" : "git-branch", 11))
+      .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
+      .when(g.conflicts > 0, (el) => el.child(part("⚠ merge", t.blocked)))
+      .when(edits > 0, (el) => el.child(part(`~${edits}`, t.muted)))
+      .when(g.untracked > 0, (el) => el.child(part(`?${g.untracked}`)))
+      .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, t.muted)))
+      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, t.muted)));
   }
 
   tabRows(t, s, tab, ps) {
