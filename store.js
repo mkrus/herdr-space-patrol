@@ -17,7 +17,7 @@ export const PENDING = "space-patrol.pending";
 
 // Work a popup hands to the sidebar: a popup's code stops when it closes, so
 // anything that waits (a folder check, the folder picker) can't run there.
-// { id, kind: "newTab" | "changeFolder", space, argv? }
+// { id, kind: "newTab" | "programTab" | "changeFolder", space, argv?, name? }
 export const REQUEST = "space-patrol.request";
 // Claude sessions that ended, newest first, per space: { spaceId: [{ session, title, cwd, dir, at }] }.
 export const CLOSED = "space-patrol.closed";

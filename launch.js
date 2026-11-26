@@ -1,6 +1,6 @@
 // Opening terminals, agents and home tabs in a space.
 
-import { home, run, panes, exec, notify } from "herdr";
+import { home, run, panes, exec, hc, notify } from "herdr";
 import { MOD } from "./store.js";
 
 export const expand = (p) => (typeof p === "string" && p.startsWith("~") ? home() + p.slice(1) : p);
@@ -52,6 +52,27 @@ export async function newTab(space, argv = null, name = null) {
     return;
   }
   run("tab.new", { space: space.id, ...(space.folder ? { folder: space.folder } : {}), ...(argv ? { argv } : {}), ...(name ? { name } : {}) });
+}
+
+// A program in a tab of its own that closes when the program ends. Herdr's
+// tab.new starts programs in a login shell that stays when they end; herdr-core's
+// `hc run` starts it bare, and labels naming a tab id Herdr doesn't know yet
+// make Herdr show it as a new tab in that space. Returns that tab's id, or null.
+export async function newProgramTab(space, argv) {
+  if (!space || space.machine) return null;
+  if (space.folder && !(await folderExists(space.folder))) {
+    notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Use Change folder… in the space menu.`, level: "warning" });
+    return null;
+  }
+  // herdr-core may not have the login PATH: the program is found first.
+  const found = await exec("sh", ["-c", 'command -v "$1"', "sh", argv[0]]).catch(() => null);
+  const program = found?.code === 0 ? found.stdout.trim() : null;
+  if (!program) { notify({ title: `${argv[0]} not found`, level: "warning" }); return null; }
+  const tab = `tb${Array.from({ length: 32 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("")}`;
+  const r = await hc(["run", "--bg", "--no-parent", "--rm", ...(space.folder ? ["--cwd", space.folder] : []),
+    "--label", `herdr.space=${space.id}`, "--label", `herdr.tab=${tab}`, "--", program, ...argv.slice(1)]).catch(() => null);
+  if (r?.code !== 0) { notify({ title: `Couldn't start ${argv[0]}`, body: r?.stderr?.trim() || "", level: "error" }); return null; }
+  return tab;
 }
 
 // The tab that keeps a space open: one pane, this mod, never a terminal.

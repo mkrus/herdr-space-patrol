@@ -18,7 +18,7 @@ import { spaces as herdrSpaces, panes, terminals, machines, run, openOverlay, cl
 import { MOD, OLD_MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
 import { AgentWork, activityText, tokens } from "./agents.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -185,6 +185,15 @@ export default class SpacesPlus extends View {
     const s = spaces().find((x) => x.id === r.space);
     if (!s) return;
     if (r.kind === "newTab") cx.spawn(async () => { await newTab(s, r.argv ?? null, r.name ?? null); });
+    else if (r.kind === "programTab") cx.spawn(async (cx) => {
+      const tab = await newProgramTab(s, r.argv);
+      if (!tab) return;
+      // Shown and named once Herdr has made the tab (a moment).
+      for (let i = 0; i < 20 && !herdrSpaces().some((x) => x.tabs.some((t) => t.id === tab)); i++) await cx.sleep(100);
+      run("space.select", { id: s.id });
+      run("tab.select", { id: tab });
+      if (r.name) run("tab.rename", { id: tab, name: r.name });
+    });
     else if (r.kind === "changeFolder") cx.spawn(async (cx) => {
       const path = await pickFolder({ prompt: "Use folder" });
       if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
@@ -735,7 +744,7 @@ export default class SpacesPlus extends View {
     const others = (this.agents ?? []).filter((a) => a.run[0] !== def[0]);
     return v_flex().id("add").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
       .child(popupItem(t, o, "a-term", "Terminal", () => ask("newTab", { space: s.id }), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
-      .when(this.repo, (el) => el.child(popupItem(t, o, "a-loom", "git loom", () => ask("newTab", { space: s.id, argv: ["git-loom", "tui"], name: "git loom" }),
+      .when(this.repo, (el) => el.child(popupItem(t, o, "a-loom", "git loom", () => ask("programTab", { space: s.id, argv: ["git-loom", "tui"], name: "git loom" }),
         { right: icon("git-branch", 12).text_color(t.dim) })))
       .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => ask("newTab", { space: s.id, argv: agentArgv(profile) }),
         { right: div().text_size(11).text_color(t.dim).child(profile.name) }))
