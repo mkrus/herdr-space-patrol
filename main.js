@@ -7,7 +7,8 @@
 //   home          a pinned space's home tab
 //   menu          a space's menu (popup)
 //   add           a space's "+" menu (popup)
-//   profiles      the profile switcher (popup)
+//   profileMenu   the "⋯" menu beside the profile selector (popup)
+//   profileDelete the dialog deleting a profile
 //   profileEdit   a profile's dialog
 //   newSpace      the new space dialog
 
@@ -131,7 +132,8 @@ export default class SpacesPlus extends View {
     if (p.home) return this.initHome(p, cx);
     if (p.menu) { this.role = "menu"; this.target = p.menu; return; }
     if (p.add) return this.initAdd(p, cx);
-    if (p.profiles) { this.role = "profiles"; return; }
+    if (p.profileMenu) { this.role = "profileMenu"; return; }
+    if (p.profileDelete) return this.initProfileDelete(p);
     if (p.profileEdit) return this.initProfileEdit(p, cx);
     if (p.newSpace) return this.initNewSpace(p, cx);
     this.initSidebar(cx);
@@ -603,27 +605,32 @@ export default class SpacesPlus extends View {
       .child(this.profileBar(t, d, sp));
   }
 
-  // The active profile, and what needs you in the others.
+  // Profiles as a segmented control: one segment each, the active one filled.
+  // A segment says when a space in it needs you ("!2") or finished ("✓1").
   profileBar(t, d, sp) {
-    const active = activeProfile(d);
-    const others = d.profiles.filter((p) => p.id !== active.id).map((p) => {
-      const in_ = sp.filter((s) => profileOf(s.id, d) === p.id);
-      return { p, blocked: in_.filter((s) => s.status === "blocked").length, done: in_.filter((s) => s.status === "done").length };
-    }).filter((o) => o.blocked || o.done);
-    return h_flex().h(38).flex_none().px(8).gap(6).items_center().border_t_1().border_color(t.border)
-      .child(h_flex().id("profile-switch").h(28).px(8).gap(7).items_center().rounded(7).cursor_pointer()
-        .hover((st) => st.bg(t.hover)).tooltip("Switch profile")
-        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 240, height: 320, props: { profiles: true } }))
-        .child(div().text_size(14).child(active.icon || "◆"))
-        .child(div().font_medium().text_color(t.foreground).child(active.name))
-        .child(icon("chevron-down", 10).text_color(t.dim)))
-      .child(div().flex_1())
-      .children(others.map((o) => h_flex().id(`other-${o.p.id}`).h(24).px(6).gap(4).items_center().rounded(6).cursor_pointer()
-        .text_size(11.5).text_color(t.muted).hover((st) => st.bg(t.hover)).tooltip(`Switch to ${o.p.name}`)
-        .on_click(() => switchProfile(o.p.id))
-        .child(div().child(o.p.icon || "◆"))
-        .when(o.blocked > 0, (el) => el.child(div().font_bold().text_color(t.blocked).child(`!${o.blocked}`)))
-        .when(o.done > 0, (el) => el.child(div().text_color(t.done).child(`✓${o.done}`)))));
+    const segment = (p, i) => {
+      const on = p.id === d.active;
+      const mine = sp.filter((s) => profileOf(s.id, d) === p.id);
+      const blocked = mine.filter((s) => s.status === "blocked").length;
+      const finished = mine.filter((s) => s.status === "done").length;
+      return h_flex().id(`seg-${p.id}`).flex_1().min_w(0).h_full().px(8).gap(5).items_center().justify_center().cursor_pointer()
+        .when(i > 0, (el) => el.border_l_1().border_color(t.border))
+        .when(on, (el) => el.bg(t.selected).text_color(t.foreground).font_semibold())
+        .when(!on, (el) => el.text_color(t.muted).hover((st) => st.bg(t.hover)))
+        .tooltip(on ? p.name : `Switch to ${p.name}`)
+        .on_click(() => switchProfile(p.id))
+        .child(div().flex_none().text_size(13).child(p.icon || "◆"))
+        .child(div().min_w(0).truncate().text_size(12).child(p.name))
+        .when(blocked > 0, (el) => el.child(div().flex_none().text_size(11).font_bold().text_color(t.blocked).child(`!${blocked}`)))
+        .when(finished > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.done).child(`✓${finished}`)));
+    };
+    return h_flex().h(40).flex_none().px(8).gap(4).items_center().border_t_1().border_color(t.border)
+      .child(h_flex().flex_1().min_w(0).h(28).rounded(8).border_1().border_color(t.border).overflow_hidden()
+        .children(d.profiles.map(segment)))
+      .child(div().id("profile-more").size(24).flex_none().flex().items_center().justify_center().rounded(6)
+        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Profile menu")
+        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 220, height: 220, props: { profileMenu: true } }))
+        .child("⋯"));
   }
 
   // ---- space menu ----
@@ -693,34 +700,82 @@ export default class SpacesPlus extends View {
       .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…")));
   }
 
-  // ---- profiles popup ----
+  // ---- profile menu (the "⋯" beside the selector) ----
 
-  orderButton(t, key, label, tip, enabled, action) {
-    return div().id(key).px(4).rounded(4).text_color(enabled ? t.dim : t.border)
-      .when(enabled, (el) => el.cursor_pointer().hover((st) => st.bg(t.raised).text_color(t.foreground)).tooltip(tip)
-        .on_click((_e, cx) => { cx.stop_propagation(); action(); cx.notify(); }))
-      .child(label);
+  profileMenuView(t) {
+    const d = data(), o = this.overlay, p = activeProfile(d);
+    const i = d.profiles.findIndex((x) => x.id === p.id);
+    const edit = (id, fresh = false) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { profileEdit: id, fresh } });
+    const disabled = (key, label) => h_flex().id(key).h(28).px(10).items_center().text_color(t.border).child(label);
+    return v_flex().id("profile-menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+      .child(popupItem(t, o, "pm-edit", `Edit “${p.name}”…`, () => edit(p.id)))
+      .child(popupItem(t, o, "pm-new", "New profile…", () => edit(newId("p"), true)))
+      .child(i > 0 ? popupItem(t, o, "pm-left", "Move left", () => moveProfile(p.id, -1)) : disabled("pm-left", "Move left"))
+      .child(i < d.profiles.length - 1 ? popupItem(t, o, "pm-right", "Move right", () => moveProfile(p.id, 1)) : disabled("pm-right", "Move right"))
+      .child(separator(t))
+      .child(d.profiles.length > 1
+        ? popupItem(t, o, "pm-delete", `Delete “${p.name}”…`, () => openOverlay({ mod: MOD, kind: "dialog", width: 440, props: { profileDelete: p.id } }), { danger: true })
+        : disabled("pm-delete", "Delete (the last profile stays)"));
   }
 
-  profilesView(t) {
+  // ---- delete profile dialog ----
+
+  initProfileDelete(p) {
+    this.role = "profileDelete";
+    this.deleteId = p.profileDelete;
+    this.choice = "move";
+    this.target = data().profiles.find((x) => x.id !== this.deleteId)?.id ?? null;
+  }
+
+  // Its spaces go to another profile, to Other, or are closed; then it goes.
+  confirmDelete() {
+    const d = data(), id = this.deleteId;
+    const rest = d.profiles.filter((p) => p.id !== id);
+    if (!rest.length) return;
+    const of = { ...d.of };
+    for (const s of herdrSpaces()) {
+      if (profileOf(s.id, d) !== id) continue;
+      if (this.choice === "move") of[s.id] = this.target;
+      else if (this.choice === "other") of[s.id] = "";
+      else { delete of[s.id]; run("space.close", { id: s.id, confirmed: true }); }
+    }
+    const active = d.active !== id ? d.active : this.choice === "move" ? this.target : rest[0].id;
+    save({ profiles: rest, of, active });
+    closeOverlay(this.overlay);
+  }
+
+  profileDeleteView(t) {
     const d = data(), o = this.overlay;
-    const edit = (id, fresh = false) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { profileEdit: id, fresh } });
-    return v_flex().id("profiles").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
-      .child(section(t, "Profiles"))
-      .children(d.profiles.map((p, i) => h_flex().id(`p-${p.id}`).h(30).px(10).gap(8).items_center().rounded(6).cursor_pointer()
+    const p = d.profiles.find((x) => x.id === this.deleteId);
+    if (!p) return v_flex().p(20).bg(t.popover).child("Profile deleted");
+    const mine = herdrSpaces().filter((s) => profileOf(s.id, d) === p.id);
+    const radio = (key, label, extra = null) => v_flex().gap(6)
+      .child(h_flex().id(`pd-${key}`).gap(8).items_center().cursor_pointer()
+        .on_click((_e, cx) => { this.choice = key; cx.notify(); })
+        .child(div().size(14).flex_none().rounded(7).border_1().border_color(this.choice === key ? t.foreground : t.input)
+          .flex().items_center().justify_center()
+          .when(this.choice === key, (el) => el.child(div().size(6).rounded(3).bg(t.foreground))))
+        .child(div().text_size(12.5).child(label)))
+      .when(Boolean(extra) && this.choice === key, (el) => el.child(extra));
+    const targets = h_flex().pl(22).gap(6).flex_wrap().children(d.profiles.filter((x) => x.id !== p.id).map((x) =>
+      h_flex().id(`pd-to-${x.id}`).h(26).px(8).gap(5).items_center().rounded(6).cursor_pointer().border_1()
+        .border_color(x.id === this.target ? t.foreground : t.border).when(x.id === this.target, (el) => el.bg(t.selected).font_semibold())
         .hover((st) => st.bg(t.hover))
-        .on_click(() => { closeOverlay(o); switchProfile(p.id); })
-        .child(div().w(18).text_size(14).child(p.icon || "◆"))
-        .child(div().flex_1().min_w(0).truncate().when(p.id === d.active, (el) => el.font_semibold()).child(p.name))
-        .when(p.id === d.active, (el) => el.child(icon("check", 12)))
-        .child(this.orderButton(t, `p-up-${p.id}`, "↑", "Move up", i > 0, () => moveProfile(p.id, -1)))
-        .child(this.orderButton(t, `p-down-${p.id}`, "↓", "Move down", i < d.profiles.length - 1, () => moveProfile(p.id, 1)))
-        .child(div().id(`p-edit-${p.id}`).px(5).rounded(4).text_color(t.dim).hover((st) => st.bg(t.raised).text_color(t.foreground))
-          .tooltip("Edit profile")
-          .on_click((_e, cx) => { cx.stop_propagation(); closeOverlay(o); edit(p.id); })
-          .child(icon("square-pen", 12)))))
-      .child(separator(t))
-      .child(popupItem(t, o, "p-new", "New profile…", () => edit(newId("p"), true)));
+        .on_click((_e, cx) => { this.target = x.id; cx.notify(); })
+        .child(div().child(x.icon || "◆")).child(div().text_size(12).child(x.name))));
+    return v_flex().id("profile-delete").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
+      .child(div().text_size(15).font_semibold().child(`Delete profile “${p.name}”?`))
+      .when(!mine.length, (el) => el.child(div().text_size(12.5).text_color(t.muted).child("It has no spaces.")))
+      .when(mine.length > 0, (el) => el
+        .child(div().text_size(12.5).text_color(t.muted).child(`It has ${mine.length} space${mine.length > 1 ? "s" : ""}: ${mine.map((s) => s.name).join(", ")}.`))
+        .child(radio("move", "Move them to another profile", targets))
+        .child(radio("other", "Move them to Other"))
+        .child(radio("close", "Close them (their terminals and agents stop)"))
+        .child(div().text_size(11.5).text_color(t.dim).child("Moved spaces start new tabs with their new profile's agent. Running agents keep theirs.")))
+      .child(h_flex().pt(4).gap(8).justify_end()
+        .child(button(t, "pd-cancel", "Cancel", false, () => closeOverlay(o)))
+        .child(button(t, "pd-delete", "Delete profile", true, () => this.confirmDelete())));
   }
 
   // ---- profile dialog ----
@@ -758,18 +813,8 @@ export default class SpacesPlus extends View {
     closeOverlay(this.overlay);
   }
 
-  deleteProfile() {
-    const d = data();
-    if (d.profiles.length < 2) return;
-    const profiles = d.profiles.filter((p) => p.id !== this.editId);
-    const of = Object.fromEntries(Object.entries(d.of).filter(([, v]) => v !== this.editId));
-    save({ profiles, of, active: d.active === this.editId ? profiles[0].id : d.active });
-    closeOverlay(this.overlay);
-  }
-
   profileEditView(t) {
     const o = this.overlay;
-    const canDelete = !this.fresh && data().profiles.length > 1;
     const pick = h_flex().gap(4).flex_wrap().children(ICONS.map((e) => div().id(`icon-${e}`).size(28).flex().items_center().justify_center()
       .rounded(6).text_size(15).cursor_pointer().border_1().border_color(e === this.icon ? t.foreground : t.border)
       .hover((st) => st.bg(t.hover))
@@ -783,7 +828,6 @@ export default class SpacesPlus extends View {
       .child(field(t, "Default agent", this.agentCmd, { hint: "The command for new agent tabs, with its arguments. Empty: claude." }))
       .child(field(t, "Agent environment", this.env, { hint: "KEY=value pairs, space-separated. CLAUDE_CONFIG_DIR picks a Claude account." }))
       .child(h_flex().pt(4).gap(8)
-        .when(canDelete, (el) => el.child(button(t, "pe-delete", "Delete", false, () => this.deleteProfile())))
         .child(div().flex_1())
         .child(button(t, "pe-cancel", "Cancel", false, () => closeOverlay(o)))
         .child(button(t, "pe-save", "Save", true, () => this.saveProfile())));
@@ -879,7 +923,8 @@ export default class SpacesPlus extends View {
       case "home": return this.homeView(t);
       case "menu": return this.menuView(t);
       case "add": return this.addView(t);
-      case "profiles": return this.profilesView(t);
+      case "profileMenu": return this.profileMenuView(t);
+      case "profileDelete": return this.profileDeleteView(t);
       case "profileEdit": return this.profileEditView(t);
       case "newSpace": return this.newSpaceView(t);
       default: return this.sidebar(t);
