@@ -24,8 +24,10 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 const spaces = () => withFolders(herdrSpaces());
 
 const CHROME = "mods/workspace-chrome/";
-// The active space's header and frame: burnt orange, in light and dark themes alike.
-const ACTIVE = "#c2571a";
+// The active space's header and frame: burnt yellow, in light and dark themes alike,
+// with dark text on it (white on yellow is hard to read).
+const ACTIVE = "#d4a017";
+const ACTIVE_INK = { fg: "#1a1405", dim: "#1a1405bb", hover: "#1a14052e" };
 const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
 // "<1m", "4m", "2h", "3d".
@@ -408,8 +410,8 @@ export default class SpacesPlus extends View {
     const home = homeTab(s, ps);
     const folded = Boolean(d.folded[s.id]);
     const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
-    // Text on the header block: white on the active space's orange, the theme's elsewhere.
-    const ink = s.active ? { fg: "#ffffff", dim: "#ffffffc8", hover: "#ffffff2e" } : { fg: t.foreground, dim: t.dim, hover: t.hover };
+    // Text on the header block: dark on the active space's yellow, the theme's elsewhere.
+    const ink = s.active ? ACTIVE_INK : { fg: t.foreground, dim: t.dim, hover: t.hover };
     const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
       .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
       .on_click((_e, cx) => { cx.stop_propagation(); action(); })
