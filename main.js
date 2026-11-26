@@ -428,7 +428,8 @@ export default class SpacesPlus extends View {
     const path = folded ? null : g ? this.gitLine(t, s, g, ink)
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
-    const header = v_flex().id(`head-${s.id}`).rounded(7).cursor_pointer()
+    // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
+    const header = v_flex().id(`head-${s.id}`).rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
       .bg(s.active ? ACTIVE : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
@@ -451,14 +452,13 @@ export default class SpacesPlus extends View {
     // Dragged over: a line where it would land, above when it moves up.
     const aimed = this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
-    return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).p(3).rounded(9)
+    return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).rounded(9)
       .border_1().border_color(s.active ? ACTIVE : t.border).bg(t.surface)
       .when(this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
       .child(header)
-      .when(body.length > 0, (el) => el.child(div().h(3)))
-      .children(body);
+      .when(body.length > 0, (el) => el.child(v_flex().p(3).children(body)));
   }
 
   // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
