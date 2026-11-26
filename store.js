@@ -12,6 +12,12 @@ export const KEY = "spaces-plus";
 // A space being made from this mod: { before: [ids], until, profile, pin, folder }.
 export const PENDING = "spaces-plus.pending";
 
+// Work a popup hands to the sidebar: a popup's code stops when it closes, so
+// anything that waits (a folder check, the folder picker) can't run there.
+// { id, kind: "newTab" | "changeFolder", space, argv? }
+export const REQUEST = "spaces-plus.request";
+export const ask = (kind, args) => setShared(REQUEST, { id: newId("r"), kind, ...args });
+
 const FIRST = { id: "default", name: "Default", icon: "◆", agent: null };
 
 export function data() {

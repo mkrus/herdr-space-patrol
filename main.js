@@ -14,7 +14,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
-import { MOD, PENDING, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
+import { MOD, PENDING, REQUEST, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
 
@@ -129,6 +129,20 @@ export default class SpacesPlus extends View {
   }
 
   // A space with no folder of its own yet takes its first terminal's, once.
+  handleRequest(cx) {
+    const r = shared(REQUEST);
+    if (!r || r.id === this.lastRequest) return;
+    this.lastRequest = r.id;
+    setShared(REQUEST, null);
+    const s = spaces().find((x) => x.id === r.space);
+    if (!s) return;
+    if (r.kind === "newTab") cx.spawn(async () => { await newTab(s, r.argv ?? null); });
+    else if (r.kind === "changeFolder") cx.spawn(async (cx) => {
+      const path = await pickFolder({ prompt: "Use folder" });
+      if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
+    });
+  }
+
   // A terminal can sit in a folder that was removed since, so it must exist.
   recordFolders(cx) {
     const d = data(), ps = panes();
@@ -183,6 +197,7 @@ export default class SpacesPlus extends View {
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
+    this.handleRequest(cx);
     this.recordFolders(cx);
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
@@ -387,13 +402,12 @@ export default class SpacesPlus extends View {
         props: { title: `Unpin ${s.name}?`, detail: "It has no other tab, so the space closes.", command: { name: "space.close", args: { id: s.id, confirmed: true } } } });
     };
     return v_flex().id("menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
-      .child(popupItem(t, o, "m-term", "New terminal", () => newTab(s)))
-      .child(popupItem(t, o, "m-agent", `New ${agentRun(profile)[0]}`, () => newTab(s, agentArgv(profile))))
+      .child(popupItem(t, o, "m-term", "New terminal", () => ask("newTab", { space: s.id })))
+      .child(popupItem(t, o, "m-agent", `New ${agentRun(profile)[0]}`, () => ask("newTab", { space: s.id, argv: agentArgv(profile) })))
       .child(separator(t))
       .child(popupItem(t, o, "m-rename", "Rename…", () => run("space.rename", { id: s.id })))
       .child(home ? popupItem(t, o, "m-unpin", "Unpin", unpin) : popupItem(t, o, "m-pin", "Pin (keep when empty)", () => addHome(s.id)))
-      .when(!s.machine, (el) => el.child(popupItem(t, o, "m-folder", "Change folder…", () => pickFolder({ prompt: "Use folder" })
-        .then((path) => { if (path) save({ folders: { ...data().folders, [s.id]: path } }); }).catch(() => null))))
+      .when(!s.machine, (el) => el.child(popupItem(t, o, "m-folder", "Change folder…", () => ask("changeFolder", { space: s.id }))))
       .when(Boolean(s.folder) && !s.machine, (el) => el.child(popupItem(t, o, "m-finder", "Open in Finder", () => exec("open", [s.folder]).catch(() => null))))
       .child(separator(t))
       .child(section(t, "Profile"))
@@ -426,11 +440,11 @@ export default class SpacesPlus extends View {
     const def = agentRun(profile);
     const others = (this.agents ?? []).filter((a) => a.run[0] !== def[0]);
     return v_flex().id("add").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
-      .child(popupItem(t, o, "a-term", "Terminal", () => newTab(s), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
-      .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => newTab(s, agentArgv(profile)),
+      .child(popupItem(t, o, "a-term", "Terminal", () => ask("newTab", { space: s.id }), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
+      .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => ask("newTab", { space: s.id, argv: agentArgv(profile) }),
         { right: div().text_size(11).text_color(t.dim).child(profile.name) }))
       .when(others.length > 0, (el) => el.child(separator(t)).child(section(t, "Other agents"))
-        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => newTab(s, agentArgv(profile, a.run))))))
+        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => ask("newTab", { space: s.id, argv: agentArgv(profile, a.run) })))))
       .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…")));
   }
 
