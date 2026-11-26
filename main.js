@@ -13,11 +13,11 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces as herdrSpaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
-import { MOD, PENDING, REQUEST, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
+import { spaces as herdrSpaces, panes, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
+import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
 import { AgentWork, activityText, tokens } from "./agents.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -25,6 +25,12 @@ const spaces = () => withFolders(herdrSpaces());
 const CHROME = "mods/workspace-chrome/";
 const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
+// "<1m", "4m", "2h", "3d".
+function ago(at) {
+  const m = Math.floor(Math.max(0, Date.now() - at) / 60000);
+  return m < 1 ? "<1m" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
+}
+
 // Background shells listed under an agent; the rest fold into one line.
 const SHELLS_SHOWN = 2;
 const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
@@ -142,6 +148,8 @@ export default class SpacesPlus extends View {
     this.handle = cx.focus_handle();
     this.nav = [];
     this.cursor = null;
+    this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
+    this.pruned = 0;
     this.pressed = null; // a space whose header is held down (a drag)
     this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
@@ -174,6 +182,47 @@ export default class SpacesPlus extends View {
       const path = await pickFolder({ prompt: "Use folder" });
       if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
     });
+  }
+
+  // Claude sessions that end go to their space's "Recently closed", to resume.
+  trackSessions() {
+    if (!machines().some((m) => m.name === null && m.layout === "ready")) return;
+    const sp = herdrSpaces(), spaceOfTab = new Map(sp.flatMap((s) => s.tabs.map((tab) => [tab.id, s.id])));
+    for (const p of panes()) {
+      if (!p.terminal || p.terminal.includes("/") || p.program?.key !== "claude") continue;
+      const w = this.agents.get(p.terminal);
+      if (!w?.id) continue;
+      this.sessions.set(p.terminal, { session: w.id, space: spaceOfTab.get(p.tab), title: clean(p.title) || "Claude session", cwd: p.cwd, dir: w.dir ?? "" });
+    }
+    const live = new Set(terminals().filter((t) => t.state === "live").map((t) => t.address));
+    const all = { ...(shared(CLOSED) ?? {}) };
+    let changed = false;
+    for (const [address, seen] of this.sessions) {
+      if (live.has(address)) continue;
+      this.sessions.delete(address);
+      if (!seen.space || !sp.some((s) => s.id === seen.space)) continue;
+      const { space, ...entry } = seen;
+      all[space] = [{ ...entry, at: Date.now() }, ...(all[space] ?? []).filter((e) => e.session !== seen.session)].slice(0, CLOSED_MAX);
+      changed = true;
+    }
+    if (changed) setShared(CLOSED, all);
+  }
+
+  // What the mod keeps about spaces that are gone, now and then. Only spaces of
+  // this computer, once its layout is read: remote ones may not be loaded yet.
+  prune() {
+    const now = Date.now();
+    if (now - this.pruned < 30000) return;
+    this.pruned = now;
+    if (!machines().some((m) => m.name === null && m.layout === "ready")) return;
+    const ids = new Set(herdrSpaces().map((s) => s.id));
+    if (!ids.size) return;
+    const keep = (map) => Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => id.includes("/") || ids.has(id)));
+    const d = data();
+    const next = { of: keep(d.of), folded: keep(d.folded), folders: keep(d.folders) };
+    if (["of", "folded", "folders"].some((k) => Object.keys(next[k]).length !== Object.keys(d[k]).length)) save(next);
+    const closed = shared(CLOSED) ?? {};
+    if (Object.keys(keep(closed)).length !== Object.keys(closed).length) setShared(CLOSED, keep(closed));
   }
 
   // Claude config folders to probe: the default, and each profile's CLAUDE_CONFIG_DIR.
@@ -243,6 +292,8 @@ export default class SpacesPlus extends View {
     this.handleRequest(cx);
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
+    this.trackSessions();
+    this.prune();
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
@@ -434,14 +485,21 @@ export default class SpacesPlus extends View {
   details(t, s, tab, p, pad) {
     if (!p.terminal || !(p.status || p.program?.agent)) return [];
     const w = this.agents.get(p.terminal);
-    if (!w) return [];
+    // Terminals it started that have no pane (hc run): peeked at on a click.
+    const kids = this.terms.filter((k) => k.parent === p.terminal && k.state === "live" && !this.inPane.has(k.address));
+    if (!w && !kids.length) return [];
     const open = () => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); };
-    const line = (key, lead, text, end = null, color = t.dim) => h_flex().id(key).h(22).pl(pad).pr(6).gap(6).items_center().rounded(6)
-      .cursor_pointer().hover((st) => st.bg(t.hover)).on_click(open)
+    const line = (key, lead, text, end = null, color = t.dim, click = open) => h_flex().id(key).h(22).pl(pad).pr(6).gap(6).items_center().rounded(6)
+      .cursor_pointer().hover((st) => st.bg(t.hover)).on_click(() => click())
       .child(div().flex_none().text_color(t.dim).child(lead))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(color).child(text))
       .when(Boolean(end), (el) => el.child(end));
     const rows = [];
+    for (const k of kids) {
+      const title = k.name || clean(k.report?.title ?? k.title) || k.program?.name || k.address;
+      rows.push(line(`kid-${k.address}`, "↳", title, mark(t, k.status, `kid-${k.address}`), t.muted, () => run("terminal.peek", { terminal: k.address })));
+    }
+    if (!w) return rows;
     const doing = activityText(w.activity, p.status);
     if (doing && p.status !== "idle") rows.push(line(`act-${p.pane}`, "›", doing, null, p.status === "blocked" ? t.foreground : t.dim));
     for (const sub of w.subagents ?? []) {
@@ -512,6 +570,8 @@ export default class SpacesPlus extends View {
   sidebar(t) {
     this.nav = [];
     const d = data(), sp = spaces(), ps = panes();
+    this.terms = terminals();
+    this.inPane = new Set(ps.map((p) => p.terminal).filter(Boolean));
     const active = activeProfile(d);
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
@@ -625,6 +685,11 @@ export default class SpacesPlus extends View {
         { right: div().text_size(11).text_color(t.dim).child(profile.name) }))
       .when(others.length > 0, (el) => el.child(separator(t)).child(section(t, "Other agents"))
         .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => ask("newTab", { space: s.id, argv: agentArgv(profile, a.run) })))))
+      .when(closedIn(s.id).length > 0, (el) => el.child(separator(t)).child(section(t, "Resume"))
+        .children(closedIn(s.id).map((e) => popupItem(t, o, `a-resume-${e.session}`, e.title, () => {
+          forgetClosed(s.id, e.session);
+          ask("newTab", { space: s.id, argv: resumeArgv(profile, e) });
+        }, { right: div().text_size(11).text_color(t.dim).child(ago(e.at)) }))))
       .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…")));
   }
 
@@ -798,6 +863,13 @@ export default class SpacesPlus extends View {
       .child(h_flex().gap(12)
         .child(big("home-term", "Terminal", "Enter or T", () => newTab(s)))
         .child(big("home-agent", agent, "A", () => newTab(s, agentArgv(profile)))))
+      .when(closedIn(s.id).length > 0, (el) => el.child(v_flex().w(372).gap(2)
+        .child(div().pb(4).text_size(11.5).text_color(t.dim).child("Recently closed"))
+        .children(closedIn(s.id).map((e) => h_flex().id(`home-resume-${e.session}`).h(28).px(10).gap(8).items_center().rounded(7)
+          .cursor_pointer().hover((st) => st.bg(t.hover))
+          .on_click(() => { forgetClosed(s.id, e.session); newTab(s, resumeArgv(profile, e)); })
+          .child(div().flex_1().min_w(0).truncate().child(e.title))
+          .child(div().text_size(11).text_color(t.dim).child(`Resume · ${ago(e.at)}`))))))
       .child(div().text_size(11.5).text_color(t.dim).child("This tab keeps the space open. Unpin it from the space menu."));
   }
 

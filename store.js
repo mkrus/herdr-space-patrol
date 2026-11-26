@@ -16,6 +16,15 @@ export const PENDING = "spaces-plus.pending";
 // anything that waits (a folder check, the folder picker) can't run there.
 // { id, kind: "newTab" | "changeFolder", space, argv? }
 export const REQUEST = "spaces-plus.request";
+// Claude sessions that ended, newest first, per space: { spaceId: [{ session, title, cwd, dir, at }] }.
+export const CLOSED = "spaces-plus.closed";
+export const CLOSED_MAX = 5;
+export const closedIn = (spaceId) => (shared(CLOSED) ?? {})[spaceId] ?? [];
+export function forgetClosed(spaceId, session) {
+  const all = { ...(shared(CLOSED) ?? {}) };
+  all[spaceId] = (all[spaceId] ?? []).filter((e) => e.session !== session);
+  setShared(CLOSED, all);
+}
 export const ask = (kind, args) => setShared(REQUEST, { id: newId("r"), kind, ...args });
 
 const FIRST = { id: "default", name: "Default", icon: "◆", agent: null };

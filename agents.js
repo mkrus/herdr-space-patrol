@@ -92,7 +92,8 @@ export class AgentWork {
       this.read.set(dir, probe.read);
       for (const [address, info] of workOf(targets, probe)) {
         const before = merged.get(address);
-        if (!before || (!before.id && info.id)) merged.set(address, info);
+        // `dir`: the config folder its session was found in, to resume it from there.
+        if (!before || (!before.id && info.id)) merged.set(address, { ...info, dir });
       }
     }
     if (!merged.size) return false;

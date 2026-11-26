@@ -37,6 +37,14 @@ export const folderExists = (path) => exec("test", ["-d", path]).then((r) => r.c
 
 // A missing folder makes Herdr fail with a confusing "cannot start /bin/zsh",
 // so it is checked first.
+// Claude resumes a session by its id, from the config folder it was found in,
+// with the rest of the profile's environment.
+export function resumeArgv(profile, entry) {
+  const env = { ...(profile?.agent?.env ?? {}) };
+  if (entry.dir) env.CLAUDE_CONFIG_DIR = entry.dir; else delete env.CLAUDE_CONFIG_DIR;
+  return agentArgv({ agent: { env } }, ["claude", "--resume", entry.session]);
+}
+
 export async function newTab(space, argv = null) {
   if (!space) return;
   if (space.folder && !space.machine && !(await folderExists(space.folder))) {
