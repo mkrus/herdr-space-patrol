@@ -476,7 +476,7 @@ export default class SpacesPlus extends View {
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.agents.get(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
-      .child(programIcon(t, (single ? first : lead)?.program))
+      .child(single ? programIcon(t, first?.program) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
       .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
