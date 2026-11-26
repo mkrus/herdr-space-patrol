@@ -1,6 +1,6 @@
 // Opening terminals, agents and home tabs in a space.
 
-import { home, run, panes } from "herdr";
+import { home, run, panes, exec, notify } from "herdr";
 import { MOD } from "./store.js";
 
 export const expand = (p) => (typeof p === "string" && p.startsWith("~") ? home() + p.slice(1) : p);
@@ -33,8 +33,16 @@ export function agentArgv(profile, run = agentRun(profile)) {
   return env.length ? ["env", ...env, ...run] : run;
 }
 
-export function newTab(space, argv = null) {
+export const folderExists = (path) => exec("test", ["-d", path]).then((r) => r.code === 0, () => false);
+
+// A missing folder makes Herdr fail with a confusing "cannot start /bin/zsh",
+// so it is checked first.
+export async function newTab(space, argv = null) {
   if (!space) return;
+  if (space.folder && !space.machine && !(await folderExists(space.folder))) {
+    notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Use Change folder… in the space menu.`, level: "warning" });
+    return;
+  }
   run("tab.new", { space: space.id, ...(space.folder ? { folder: space.folder } : {}), ...(argv ? { argv } : {}) });
 }
 

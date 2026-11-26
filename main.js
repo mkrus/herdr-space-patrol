@@ -16,7 +16,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
 import { MOD, PENDING, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, homeTab, addHome } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -111,6 +111,7 @@ export default class SpacesPlus extends View {
     this.role = "sidebar";
     this.known = new Set(herdrSpaces().map((s) => s.id));
     this.git = new Git();
+    this.recording = new Set();
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
@@ -128,15 +129,19 @@ export default class SpacesPlus extends View {
   }
 
   // A space with no folder of its own yet takes its first terminal's, once.
-  recordFolders() {
-    const d = data(), ps = panes(), folders = { ...d.folders };
-    let changed = false;
+  // A terminal can sit in a folder that was removed since, so it must exist.
+  recordFolders(cx) {
+    const d = data(), ps = panes();
     for (const s of herdrSpaces()) {
-      if (folders[s.id] || s.machine) continue;
+      if (d.folders[s.id] || s.machine || this.recording.has(s.id)) continue;
       const live = liveFolder(s, ps);
-      if (live) { folders[s.id] = live; changed = true; }
+      if (!live) continue;
+      this.recording.add(s.id);
+      cx.spawn(async () => {
+        if (await folderExists(live) && !data().folders[s.id]) save({ folders: { ...data().folders, [s.id]: live } });
+        this.recording.delete(s.id);
+      });
     }
-    if (changed) save({ folders });
   }
 
   // The shown space changed (Herdr's keys, the picker, a click): show its profile.
@@ -178,7 +183,7 @@ export default class SpacesPlus extends View {
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
-    this.recordFolders();
+    this.recordFolders(cx);
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
