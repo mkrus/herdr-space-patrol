@@ -136,12 +136,37 @@ export default class SpacesPlus extends View {
     return true;
   }
 
+  // Herdr's own order (space.next, cmd-1..9) grouped by profile, in the order of
+  // the profile list, then spaces in none. Inside a group the order stays.
+  // Moves are simulated so later indexes include earlier ones; the same moves
+  // aren't sent again until Herdr had a moment to apply them.
+  groupOrder(sp, d) {
+    const rank = (id) => {
+      const i = d.profiles.findIndex((p) => p.id === profileOf(id, d));
+      return i < 0 ? d.profiles.length : i;
+    };
+    const local = sp.filter((s) => !s.machine);
+    const order = local.map((s) => s.id);
+    const target = local.map((s, i) => ({ id: s.id, i })).sort((a, b) => rank(a.id) - rank(b.id) || a.i - b.i).map((x) => x.id);
+    if (order.every((id, i) => id === target[i])) { this.ordering = null; return; }
+    const key = JSON.stringify([order, target]);
+    if (this.ordering?.key === key && Date.now() - this.ordering.at < 1500) return;
+    this.ordering = { key, at: Date.now() };
+    for (let i = 0; i < target.length; i++) {
+      const from = order.indexOf(target[i]);
+      if (from === i) continue;
+      run("space.move", { id: target[i], index: i + 1 });
+      order.splice(i, 0, order.splice(from, 1)[0]);
+    }
+  }
+
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
+    this.groupOrder(sp, data());
     const fresh = sp.filter((s) => !this.known.has(s.id));
     if (!fresh.length) {
       const want = shared(PENDING);
