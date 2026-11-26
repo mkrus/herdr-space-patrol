@@ -24,6 +24,8 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 const spaces = () => withFolders(herdrSpaces());
 
 const CHROME = "mods/workspace-chrome/";
+// The active space's header and frame: burnt orange, in light and dark themes alike.
+const ACTIVE = "#c2571a";
 const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
 // "<1m", "4m", "2h", "3d".
@@ -406,8 +408,28 @@ export default class SpacesPlus extends View {
     const home = homeTab(s, ps);
     const folded = Boolean(d.folded[s.id]);
     const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
-    const header = h_flex().id(`head-${s.id}`).h(30).px(6).gap(6).items_center().rounded(7).cursor_pointer()
-      .when(s.active, (el) => el.bg(t.selected))
+    // Text on the header block: white on the active space's orange, the theme's elsewhere.
+    const ink = s.active ? { fg: "#ffffff", dim: "#ffffffc8", hover: "#ffffff2e" } : { fg: t.foreground, dim: t.dim, hover: t.hover };
+    const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
+      .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
+      .on_click((_e, cx) => { cx.stop_propagation(); action(); })
+      .child(child);
+    const row = h_flex().h(30).px(6).gap(6).items_center()
+      .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+        .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg))
+        .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
+        .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
+      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(ink.fg).child(s.name))
+      .when(Boolean(home), (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
+      .when(folded, (el) => el.child(div().flex_none().text_size(11).text_color(ink.dim).child(String(tabs.length))).child(mark(t, s.status, `fold-${s.id}`)))
+      .child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12)))
+      .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
+    const g = s.machine ? null : this.git?.get(s.folder);
+    const path = folded ? null : g ? this.gitLine(t, s, g, ink)
+      : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
+    // The header row and its git or folder line, on one background.
+    const header = v_flex().id(`head-${s.id}`).rounded(7).cursor_pointer()
+      .bg(s.active ? ACTIVE : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
       .on_click(() => run("space.select", { id: s.id }))
@@ -422,53 +444,38 @@ export default class SpacesPlus extends View {
         if (from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
         cx.notify();
       })
-      .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
-        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground))
-        .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
-        .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
-      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(s.name))
-      .when(Boolean(home), (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(t.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
-      .when(folded, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(String(tabs.length))).child(mark(t, s.status, `fold-${s.id}`)))
-      .child(div().id(`add-${s.id}`).size(20).flex_none().flex().items_center().justify_center().rounded(4)
-        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New tab")
-        .on_click((_e, cx) => { cx.stop_propagation(); this.openAdd(s.id); })
-        .child(icon("plus", 12)))
-      .child(div().id(`more-${s.id}`).size(20).flex_none().flex().items_center().justify_center().rounded(4)
-        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Space menu")
-        .on_click((_e, cx) => { cx.stop_propagation(); this.openMenu(s.id); })
-        .child("⋯"));
-    const g = s.machine ? null : this.git?.get(s.folder);
-    const path = g ? this.gitLine(t, s, g) : s.folder ? div().pl(30).pr(8).pb(3).text_size(11).text_color(t.dim).truncate().child(shortPath(s.folder)) : null;
+      .child(row)
+      .when(Boolean(path), (el) => el.child(path));
     this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
     // Dragged over: a line where it would land, above when it moves up.
     const aimed = this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
     return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).p(3).rounded(9)
-      .border_1().border_color(s.active ? t.accent : t.border).bg(t.surface)
+      .border_1().border_color(s.active ? ACTIVE : t.border).bg(t.surface)
       .when(this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
       .child(header)
-      .when(Boolean(path) && !folded, (el) => el.child(path))
+      .when(body.length > 0, (el) => el.child(div().h(3)))
       .children(body);
   }
 
   // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
-  gitLine(t, s, g) {
+  gitLine(t, s, g, ink) {
     const edits = g.staged + g.changed;
     const tip = [shortPath(s.folder), g.worktree ? "worktree" : "",
       g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
       g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
-    const part = (text, color = t.dim) => div().flex_none().text_color(color).child(text);
-    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(3).gap(6).items_center().text_size(11).text_color(t.dim).tooltip(tip)
+    const part = (text, color = ink.dim) => div().flex_none().text_color(color).child(text);
+    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(4).gap(6).items_center().text_size(11).text_color(ink.dim).tooltip(tip)
       .child(icon(g.worktree ? "branch" : "git-branch", 11))
       .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
-      .when(g.conflicts > 0, (el) => el.child(part("⚠ merge", t.blocked)))
-      .when(edits > 0, (el) => el.child(part(`~${edits}`, t.muted)))
+      .when(g.conflicts > 0, (el) => el.child(part("⚠ merge", ink.fg).font_bold()))
+      .when(edits > 0, (el) => el.child(part(`~${edits}`, ink.fg)))
       .when(g.untracked > 0, (el) => el.child(part(`?${g.untracked}`)))
-      .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, t.muted)))
-      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, t.muted)));
+      .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, ink.fg)))
+      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, ink.fg)));
   }
 
   // A pane's label: an agent's title, the command line of a program, or the shell and its title.
