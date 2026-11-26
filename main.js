@@ -53,6 +53,20 @@ function paneLabel(p) {
   return p.title && p.title !== prog ? `${prog} · ${p.title}` : prog || p.title || "terminal";
 }
 
+// A tab's name as Herdr's tab bar shows it (from the shipped tabs mod): a name
+// the person gave, else its lead pane's live agent title, else its program.
+const clean = (text) => (text ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
+const leadPane = (mine) => mine.find((p) => p.program?.agent) ?? mine[0];
+function tabLabel(tab, lead) {
+  const prog = lead?.program?.name;
+  const base = tab.named ? tab.name : prog ?? "Terminal";
+  if (!lead?.program?.agent) return base;
+  const live = clean(lead.title);
+  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
+  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
+  return (tab.name === prog || !tab.named) && telling ? live : base;
+}
+
 function button(t, id, label, primary, action) {
   return h_flex().id(id).h(30).px(12).flex_none().items_center().rounded(8).border_1()
     .border_color(primary ? t.solid : t.input).bg(primary ? t.solid : t.raised)
@@ -450,8 +464,9 @@ export default class SpacesPlus extends View {
     const mine = ps.filter((p) => p.tab === tab.id);
     const first = mine[0];
     const single = mine.length < 2;
-    // A split tab's own row names the tab, not its first pane, which has a row below.
-    const label = tab.named ? tab.name : !single ? `${mine.length} panes` : first ? this.label(first) : tab.name;
+    // A split tab's row shows the tab as the tab bar does; its panes have rows below.
+    const lead = leadPane(mine);
+    const label = tab.named ? tab.name : !single ? tabLabel(tab, lead) : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
     this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null });
     const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
@@ -461,7 +476,7 @@ export default class SpacesPlus extends View {
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.agents.get(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
-      .child(single ? programIcon(t, first?.program) : icon("layers", 14).text_color(t.muted))
+      .child(programIcon(t, (single ? first : lead)?.program))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
       .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
