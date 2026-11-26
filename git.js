@@ -29,6 +29,22 @@ export function parseStatus(text) {
   return g;
 }
 
+// The GitHub page of a repo from `git remote -v`: origin first, else the first
+// GitHub remote. Handles git@github.com:o/r.git, ssh://git@github.com/o/r and https.
+export function githubOf(remotes) {
+  const urls = [];
+  for (const line of remotes.split("\n")) {
+    const m = /^(\S+)\s+(\S+)\s+\(fetch\)$/.exec(line);
+    if (m) urls.push({ name: m[1], url: m[2] });
+  }
+  urls.sort((a, b) => (b.name === "origin") - (a.name === "origin"));
+  for (const { url } of urls) {
+    const m = /github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(url);
+    if (m) return `https://github.com/${m[1]}/${m[2]}`;
+  }
+  return null;
+}
+
 export class Git {
   constructor() {
     this.info = new Map(); // folder -> info, or null: not a repo
@@ -73,14 +89,16 @@ export class Git {
     this.checked.set(folder, Date.now());
     this.dirty.delete(folder);
     try {
-      const [paths, status] = await Promise.all([
+      const [paths, status, remotes] = await Promise.all([
         exec("git", ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"], { cwd: folder }),
         // No optional locks: status then doesn't rewrite the index, which the watch would see.
         exec("git", ["--no-optional-locks", "status", "--porcelain=v2", "--branch"], { cwd: folder }),
+        exec("git", ["remote", "-v"], { cwd: folder }),
       ]);
       if (paths.code !== 0 || status.code !== 0) { this.info.set(folder, null); return; }
       const [top, gitDir, common] = paths.stdout.split("\n");
-      this.info.set(folder, { ...parseStatus(status.stdout), top, worktree: gitDir !== common });
+      const github = remotes.code === 0 ? githubOf(remotes.stdout) : null;
+      this.info.set(folder, { ...parseStatus(status.stdout), top, worktree: gitDir !== common, github });
       this.watch(top, cx);
     } catch {
       // The folder is gone or git is missing: keep what was shown.

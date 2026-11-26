@@ -493,7 +493,19 @@ export default class SpacesPlus extends View {
       .when(edits > 0, (el) => el.child(part(`~${edits}`, ink.fg)))
       .when(g.untracked > 0, (el) => el.child(part(`?${g.untracked}`)))
       .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, ink.fg)))
-      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, ink.fg)));
+      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, ink.fg)))
+      .when(Boolean(g.github), (el) => el.child(div().flex_1())
+        .child(this.webLink(`prs-${s.id}`, "pull-request", "Pull requests on GitHub", `${g.github}/pulls`, ink))
+        .child(this.webLink(`issues-${s.id}`, "issue", "Issues on GitHub", `${g.github}/issues`, ink)));
+  }
+
+  // Opens a page in the default browser; the click doesn't select the space.
+  webLink(key, art, tip, url, ink) {
+    return div().id(key).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+      .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => { cx.stop_propagation(); exec("open", [url]).catch(() => null); })
+      .child(svg(`mods/${MOD}/${art}.svg`).size(12));
   }
 
   // A pane's label: an agent's title, the command line of a program, or the shell and its title.
