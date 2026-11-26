@@ -1,25 +1,25 @@
 {
   "place": "none",
-  "title": "Spaces+",
+  "title": "Space Patrol",
   "palette": [
     {
       "title": "New space",
-      "command": "spaces-plus.newSpace",
+      "command": "space-patrol.newSpace",
       "words": "space create project"
     },
     {
       "title": "New terminal in this space",
-      "command": "spaces-plus.newTab",
+      "command": "space-patrol.newTab",
       "words": "tab terminal"
     },
     {
       "title": "New agent in this space",
-      "command": "spaces-plus.newAgent",
+      "command": "space-patrol.newAgent",
       "words": "agent claude session"
     },
     {
       "title": "Focus the spaces sidebar",
-      "command": "spaces-plus.focusSidebar",
+      "command": "space-patrol.focusSidebar",
       "words": "keyboard navigate"
     }
   ],

@@ -7,21 +7,25 @@
 
 import { shared, setShared, readTextFile, home, spaces, panes } from "herdr";
 
-export const MOD = "spaces-plus";
-export const KEY = "spaces-plus";
+export const MOD = "space-patrol";
+export const KEY = "space-patrol";
+// The mod's earlier name: its state is read until it is copied over, and its
+// home tabs are replaced (see main.js replaceOldHomes).
+export const OLD_MOD = "spaces-plus";
 // A space being made from this mod: { before: [ids], until, profile, pin, folder }.
-export const PENDING = "spaces-plus.pending";
+export const PENDING = "space-patrol.pending";
 
 // Work a popup hands to the sidebar: a popup's code stops when it closes, so
 // anything that waits (a folder check, the folder picker) can't run there.
 // { id, kind: "newTab" | "changeFolder", space, argv? }
-export const REQUEST = "spaces-plus.request";
+export const REQUEST = "space-patrol.request";
 // Claude sessions that ended, newest first, per space: { spaceId: [{ session, title, cwd, dir, at }] }.
-export const CLOSED = "spaces-plus.closed";
+export const CLOSED = "space-patrol.closed";
 export const CLOSED_MAX = 5;
-export const closedIn = (spaceId) => (shared(CLOSED) ?? {})[spaceId] ?? [];
+export const closedAll = () => shared(CLOSED) ?? shared(`${OLD_MOD}.closed`) ?? {};
+export const closedIn = (spaceId) => closedAll()[spaceId] ?? [];
 export function forgetClosed(spaceId, session) {
-  const all = { ...(shared(CLOSED) ?? {}) };
+  const all = { ...closedAll() };
   all[spaceId] = (all[spaceId] ?? []).filter((e) => e.session !== session);
   setShared(CLOSED, all);
 }
@@ -30,7 +34,7 @@ export const ask = (kind, args) => setShared(REQUEST, { id: newId("r"), kind, ..
 const FIRST = { id: "default", name: "Default", icon: "◆", agent: null };
 
 export function data() {
-  const s = shared(KEY);
+  const s = shared(KEY) ?? shared(OLD_MOD);
   if (s && Array.isArray(s.profiles) && s.profiles.length) return { of: {}, folded: {}, folders: {}, ...s };
   return { active: FIRST.id, profiles: [FIRST], of: {}, folded: {}, folders: {} };
 }
@@ -77,6 +81,11 @@ const guessIcon = (name) => ICON_GUESS.find(([re]) => re.test(name))?.[1] ?? ([.
 // profiles. Its file is only read.
 export async function migrate() {
   if (shared(KEY)) return;
+  if (shared(OLD_MOD)) {
+    setShared(KEY, shared(OLD_MOD));
+    if (shared(`${OLD_MOD}.closed`)) setShared(CLOSED, shared(`${OLD_MOD}.closed`));
+    return;
+  }
   let old = null;
   try { old = JSON.parse(await readTextFile(`${home()}/.config/herdr-space-folders.json`)); } catch {}
   const list = Array.isArray(old?.list) ? old.list : [];

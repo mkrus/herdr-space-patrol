@@ -15,7 +15,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
-import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
+import { MOD, OLD_MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
 import { AgentWork, activityText, tokens } from "./agents.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
@@ -156,6 +156,7 @@ export default class SpacesPlus extends View {
     this.cursor = null;
     this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
     this.pruned = 0;
+    this.replaced = new Set(); // old home tabs already replaced
     this.pressed = null; // a space whose header is held down (a drag)
     this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
@@ -201,7 +202,7 @@ export default class SpacesPlus extends View {
       this.sessions.set(p.terminal, { session: w.id, space: spaceOfTab.get(p.tab), title: clean(p.title) || "Claude session", cwd: p.cwd, dir: w.dir ?? "" });
     }
     const live = new Set(terminals().filter((t) => t.state === "live").map((t) => t.address));
-    const all = { ...(shared(CLOSED) ?? {}) };
+    const all = { ...closedAll() };
     let changed = false;
     for (const [address, seen] of this.sessions) {
       if (live.has(address)) continue;
@@ -212,6 +213,20 @@ export default class SpacesPlus extends View {
       changed = true;
     }
     if (changed) setShared(CLOSED, all);
+  }
+
+  // Home tabs made under the mod's earlier name: a new one first, so the space
+  // never has no tab, then the old one goes.
+  replaceOldHomes() {
+    const sp = herdrSpaces();
+    for (const p of panes()) {
+      if (p.mod !== OLD_MOD || p.terminal || this.replaced.has(p.tab)) continue;
+      const s = sp.find((x) => x.tabs.some((tab) => tab.id === p.tab));
+      if (!s) continue;
+      this.replaced.add(p.tab);
+      addHome(s.id);
+      run("tab.close", { id: p.tab, confirmed: true });
+    }
   }
 
   // What the mod keeps about spaces that are gone, now and then. Only spaces of
@@ -227,7 +242,7 @@ export default class SpacesPlus extends View {
     const d = data();
     const next = { of: keep(d.of), folded: keep(d.folded), folders: keep(d.folders) };
     if (["of", "folded", "folders"].some((k) => Object.keys(next[k]).length !== Object.keys(d[k]).length)) save(next);
-    const closed = shared(CLOSED) ?? {};
+    const closed = closedAll();
     if (Object.keys(keep(closed)).length !== Object.keys(closed).length) setShared(CLOSED, keep(closed));
   }
 
@@ -300,6 +315,7 @@ export default class SpacesPlus extends View {
     this.agents.tick(cx, this.configDirs());
     this.trackSessions();
     this.prune();
+    this.replaceOldHomes();
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();

@@ -1,8 +1,8 @@
 {
   "global": {
-    "cmd-t": "spaces-plus.newTab",
-    "cmd-shift-t": "spaces-plus.newAgent",
-    "cmd-n": "spaces-plus.newSpace",
-    "cmd-shift-e": "spaces-plus.focusSidebar"
+    "cmd-t": "space-patrol.newTab",
+    "cmd-shift-t": "space-patrol.newAgent",
+    "cmd-n": "space-patrol.newSpace",
+    "cmd-shift-e": "space-patrol.focusSidebar"
   }
 }
