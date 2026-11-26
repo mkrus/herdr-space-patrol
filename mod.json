@@ -2,8 +2,26 @@
   "place": "none",
   "title": "Spaces+",
   "palette": [
-    { "title": "New space", "command": "spaces-plus.newSpace", "words": "space create project" },
-    { "title": "New terminal in this space", "command": "spaces-plus.newTab", "words": "tab terminal" },
-    { "title": "New agent in this space", "command": "spaces-plus.newAgent", "words": "agent claude session" }
-  ]
+    {
+      "title": "New space",
+      "command": "spaces-plus.newSpace",
+      "words": "space create project"
+    },
+    {
+      "title": "New terminal in this space",
+      "command": "spaces-plus.newTab",
+      "words": "tab terminal"
+    },
+    {
+      "title": "New agent in this space",
+      "command": "spaces-plus.newAgent",
+      "words": "agent claude session"
+    },
+    {
+      "title": "Focus the spaces sidebar",
+      "command": "spaces-plus.focusSidebar",
+      "words": "keyboard navigate"
+    }
+  ],
+  "focusable": true
 }

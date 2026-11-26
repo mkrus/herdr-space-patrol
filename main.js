@@ -90,6 +90,15 @@ function switchProfile(id) {
   if (first) run("space.select", { id: first.id });
 }
 
+// Profiles in this order come first in Herdr's space order too (see groupOrder).
+function moveProfile(id, by) {
+  const profiles = [...data().profiles];
+  const i = profiles.findIndex((p) => p.id === id), j = i + by;
+  if (i < 0 || j < 0 || j >= profiles.length) return;
+  profiles.splice(j, 0, profiles.splice(i, 1)[0]);
+  save({ profiles });
+}
+
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
   run("tab.select", { id: tab.id });
@@ -116,6 +125,11 @@ export default class SpacesPlus extends View {
     this.git = new Git();
     this.recording = new Set();
     this.agents = new AgentWork();
+    this.handle = cx.focus_handle();
+    this.nav = [];
+    this.cursor = null;
+    this.pressed = null; // a space whose header is held down (a drag)
+    this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
@@ -127,6 +141,7 @@ export default class SpacesPlus extends View {
         if (c === "newTab") newTab(front);
         else if (c === "newAgent") newTab(front, agentArgv(this.profileFor(front)));
         else if (c === "newSpace") this.openNewSpace();
+        else if (c === "focus" || c === "focusSidebar") this.takeFocus();
         cx.notify();
       }
     });
@@ -257,6 +272,69 @@ export default class SpacesPlus extends View {
     save({ folded });
   }
 
+  // ---- order and drag ----
+
+  indexOf(id) {
+    return herdrSpaces().findIndex((x) => x.id === id);
+  }
+
+  // Dragging stays inside a profile (or inside Other): the order there is Herdr's.
+  sameGroup(a, b) {
+    const d = data();
+    return profileOf(a, d) === profileOf(b, d);
+  }
+
+  // Herdr's index is where the space ends up, from 1.
+  moveSpace(from, to) {
+    const index = herdrSpaces().filter((x) => !x.machine).findIndex((x) => x.id === to);
+    if (index >= 0) run("space.move", { id: from, index: index + 1 });
+  }
+
+  // ---- keyboard ----
+  // Up/Down (or K/J) move, Enter opens, Left/Right (H/L) fold, T and A open a
+  // terminal or an agent in the space, Esc goes back to the terminal.
+
+  cursorOn(key) {
+    return this.cursor === key && Boolean(this.handle?.is_focused());
+  }
+
+  takeFocus() {
+    this.handle.focus();
+    if (!this.nav.some((n) => n.key === this.cursor)) {
+      const front = herdrSpaces().find((x) => x.active);
+      this.cursor = front ? `s:${front.id}` : this.nav[0]?.key ?? null;
+    }
+  }
+
+  navKey(e, cx) {
+    const key = e.key;
+    const at = this.nav.findIndex((n) => n.key === this.cursor);
+    const item = this.nav[at];
+    const go = (i) => { const n = this.nav[Math.max(0, Math.min(this.nav.length - 1, i))]; if (n) this.cursor = n.key; };
+    const done = () => { cx.stop_propagation(); cx.notify(); };
+    if (key === "down" || key === "j") { go(at < 0 ? 0 : at + 1); return done(); }
+    if (key === "up" || key === "k") { go(at < 0 ? 0 : at - 1); return done(); }
+    if (key === "escape") { run("pane.go", { direction: "right" }); return done(); }
+    if (!item) return;
+    if (key === "enter") {
+      if (item.pane) { selectTab(item.space, item.tab); run("pane.focus", { pane: item.pane.pane }); }
+      else if (item.tab) selectTab(item.space, item.tab);
+      else run("space.select", { id: item.space.id });
+      return done();
+    }
+    if (key === "right" || key === "l") {
+      if (!item.tab && item.folded) this.toggleFold(item.space.id); else go(at + 1);
+      return done();
+    }
+    if (key === "left" || key === "h") {
+      if (item.tab) this.cursor = `s:${item.space.id}`;
+      else if (!item.folded) this.toggleFold(item.space.id);
+      return done();
+    }
+    if (key === "t") { newTab(item.space); return done(); }
+    if (key === "a") { newTab(item.space, agentArgv(this.profileFor(item.space))); return done(); }
+  }
+
   frame(t, s, ps, d) {
     const home = homeTab(s, ps);
     const folded = Boolean(d.folded[s.id]);
@@ -264,8 +342,19 @@ export default class SpacesPlus extends View {
     const header = h_flex().id(`head-${s.id}`).h(30).px(6).gap(6).items_center().rounded(7).cursor_pointer()
       .when(s.active, (el) => el.bg(t.selected))
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
+      .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => this.openMenu(s.id))
+      .on_mouse_down("left", () => { this.pressed = s.id; this.over = s.id; })
+      .on_mouse_move((_e, cx) => {
+        if (this.pressed && this.over !== s.id && this.sameGroup(this.pressed, s.id)) { this.over = s.id; cx.notify(); }
+      })
+      .on_mouse_up("left", (_e, cx) => {
+        const from = this.pressed;
+        this.pressed = null; this.over = null;
+        if (from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
+        cx.notify();
+      })
       .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
@@ -283,9 +372,16 @@ export default class SpacesPlus extends View {
         .child("⋯"));
     const g = s.machine ? null : this.git?.get(s.folder);
     const path = g ? this.gitLine(t, s, g) : s.folder ? div().pl(30).pr(8).pb(3).text_size(11).text_color(t.dim).truncate().child(shortPath(s.folder)) : null;
+    this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
-    return v_flex().id(`frame-${s.id}`).flex_none().mb(8).p(3).rounded(9)
+    // Dragged over: a line where it would land, above when it moves up.
+    const aimed = this.pressed && this.pressed !== s.id && this.over === s.id;
+    const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
+    return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).p(3).rounded(9)
       .border_1().border_color(s.active ? t.accent : t.border).bg(t.surface)
+      .when(this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
+      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
+        .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
       .child(header)
       .when(Boolean(path) && !folded, (el) => el.child(path))
       .children(body);
@@ -356,9 +452,11 @@ export default class SpacesPlus extends View {
     const label = tab.named ? tab.name : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
     const single = mine.length < 2;
+    this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null });
     const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
+      .when(this.cursorOn(`t:${tab.id}`), (el) => el.border_1().border_color(t.foreground))
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.agents.get(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
@@ -366,8 +464,9 @@ export default class SpacesPlus extends View {
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
       .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
-    return [row, ...mine.flatMap((p) => [h_flex().id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+    return [row, ...mine.flatMap((p) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .hover((st) => st.bg(t.hover))
+      .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
       .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.agents.get(p.terminal))))
       .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
       .child(div().text_color(t.dim).child("└"))
@@ -395,6 +494,7 @@ export default class SpacesPlus extends View {
   }
 
   sidebar(t) {
+    this.nav = [];
     const d = data(), sp = spaces(), ps = panes();
     const active = activeProfile(d);
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
@@ -414,13 +514,16 @@ export default class SpacesPlus extends View {
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
-    return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
+    return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
+      .size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).flex_none().items_center().justify_between().text_size(11.5).text_color(t.dim)
         .child("Spaces")
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6)
           .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New space")
           .on_click(() => this.openNewSpace()).child(icon("plus", 14))))
-      .child(v_flex().id("list").flex_1().min_h(0).px(8).pb(8).overflow_y_scrollbar().children(list))
+      .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()
+        .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })
+        .children(list))
       .child(this.profileBar(t, d, sp));
   }
 
@@ -511,17 +614,26 @@ export default class SpacesPlus extends View {
 
   // ---- profiles popup ----
 
+  orderButton(t, key, label, tip, enabled, action) {
+    return div().id(key).px(4).rounded(4).text_color(enabled ? t.dim : t.border)
+      .when(enabled, (el) => el.cursor_pointer().hover((st) => st.bg(t.raised).text_color(t.foreground)).tooltip(tip)
+        .on_click((_e, cx) => { cx.stop_propagation(); action(); cx.notify(); }))
+      .child(label);
+  }
+
   profilesView(t) {
     const d = data(), o = this.overlay;
     const edit = (id, fresh = false) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { profileEdit: id, fresh } });
     return v_flex().id("profiles").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
       .child(section(t, "Profiles"))
-      .children(d.profiles.map((p) => h_flex().id(`p-${p.id}`).h(30).px(10).gap(8).items_center().rounded(6).cursor_pointer()
+      .children(d.profiles.map((p, i) => h_flex().id(`p-${p.id}`).h(30).px(10).gap(8).items_center().rounded(6).cursor_pointer()
         .hover((st) => st.bg(t.hover))
         .on_click(() => { closeOverlay(o); switchProfile(p.id); })
         .child(div().w(18).text_size(14).child(p.icon || "◆"))
         .child(div().flex_1().min_w(0).truncate().when(p.id === d.active, (el) => el.font_semibold()).child(p.name))
         .when(p.id === d.active, (el) => el.child(icon("check", 12)))
+        .child(this.orderButton(t, `p-up-${p.id}`, "↑", "Move up", i > 0, () => moveProfile(p.id, -1)))
+        .child(this.orderButton(t, `p-down-${p.id}`, "↓", "Move down", i < d.profiles.length - 1, () => moveProfile(p.id, 1)))
         .child(div().id(`p-edit-${p.id}`).px(5).rounded(4).text_color(t.dim).hover((st) => st.bg(t.raised).text_color(t.foreground))
           .tooltip("Edit profile")
           .on_click((_e, cx) => { cx.stop_propagation(); closeOverlay(o); edit(p.id); })
