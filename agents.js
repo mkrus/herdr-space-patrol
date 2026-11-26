@@ -1,0 +1,119 @@
+// What Herdr's status can't say about agents and terminals, read on this computer:
+// an agent's sub-agents, its last tool call, model and context, the shells it left
+// running (probe.js), and the command line of a program in a plain terminal (ps).
+// Each profile can point Claude Code at its own config folder, so the probe runs
+// once per folder, and the reading that found the agent's session wins.
+
+import { exec, panes, terminals } from "herdr";
+import { PROBE, PROBE_MS, STALE_MS, parseProbe, probeArgs, workOf, signature } from "./probe.js";
+
+// A status change asks again this soon: sub-agents and background shells start and stop then.
+const GAP_MS = 1000;
+const COMMANDS_MS = 5000;
+const ASKS = new Set(["AskUserQuestion", "ExitPlanMode"]);
+
+// "Asks · Which folder?", "Wants Bash · npm test", "Edit · main.js".
+export function activityText(activity, status) {
+  if (!activity?.tool) return "";
+  const what = ASKS.has(activity.tool) ? (activity.tool === "ExitPlanMode" ? "Plan ready" : "Asks")
+    : status === "blocked" ? `Wants ${activity.tool}` : activity.tool;
+  return [what, activity.detail].filter(Boolean).join(" · ");
+}
+
+// "159k", "1.2M": tokens of context.
+export const tokens = (n) => !Number.isFinite(n) || n <= 0 ? "" : n >= 999500 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
+
+// "/usr/local/bin/node server.js --port 3000" -> "node server.js --port 3000"
+const shortCommand = (args) => args.trim().replace(/^\S*\//, "").replace(/\s+/g, " ").slice(0, 120);
+
+export class AgentWork {
+  constructor() {
+    this.work = new Map(); // address -> what the probe read (probe.js workOf)
+    this.read = new Map(); // config folder -> what earlier probes read there
+    this.commands = new Map(); // address -> the command line of the program in front
+    this.asked = 0;
+    this.asking = false;
+    this.seen = "";
+    this.commandsAsked = 0;
+  }
+
+  get(address) {
+    const w = this.work.get(address);
+    return w && Date.now() - w.at <= STALE_MS ? w : null;
+  }
+
+  command(address) {
+    return this.commands.get(address) ?? null;
+  }
+
+  // `dirs`: Claude config folders to look in; "" is Claude Code's default.
+  tick(cx, dirs) {
+    const ps = panes(), byAddress = new Map(terminals().map((t) => [t.address, t]));
+    const agents = [], programs = [];
+    for (const p of ps) {
+      // Remote terminals have a machine/ prefix; only this computer is probed.
+      if (!p.terminal || p.terminal.includes("/")) continue;
+      const pid = byAddress.get(p.terminal)?.foreground?.pid;
+      if (!/^\d+$/.test(String(pid ?? ""))) continue;
+      const target = { address: p.terminal, pid: String(pid), status: p.status };
+      if (p.status || p.program?.agent) agents.push(target);
+      else if (!p.program?.shell) programs.push(target);
+    }
+    const now = Date.now();
+    const seen = agents.map((a) => `${a.address}:${a.pid}:${a.status}`).join(" ");
+    const due = now - this.asked >= PROBE_MS || (seen !== this.seen && now - this.asked >= GAP_MS);
+    if (agents.length && due && !this.asking) {
+      this.seen = seen;
+      this.asked = now;
+      this.asking = true;
+      cx.spawn(async (cx) => {
+        let changed = false;
+        try { changed = await this.probe(agents, dirs); } catch {}
+        this.asking = false;
+        if (changed) cx.notify();
+      });
+    }
+    if (now - this.commandsAsked >= COMMANDS_MS) {
+      this.commandsAsked = now;
+      cx.spawn(async (cx) => {
+        if (await this.readCommands(programs)) cx.notify();
+      });
+    }
+  }
+
+  async probe(targets, dirs) {
+    const merged = new Map();
+    for (const dir of dirs) {
+      const known = this.read.get(dir);
+      const script = ["-c", PROBE, "sh", ...probeArgs(targets, known)];
+      const r = await exec(dir ? "env" : "sh", dir ? [`CLAUDE_CONFIG_DIR=${dir}`, "sh", ...script] : script, { timeout: 15000 }).catch(() => null);
+      if (!r || r.code !== 0) continue;
+      const probe = parseProbe(r.stdout, Date.now(), known);
+      this.read.set(dir, probe.read);
+      for (const [address, info] of workOf(targets, probe)) {
+        const before = merged.get(address);
+        if (!before || (!before.id && info.id)) merged.set(address, info);
+      }
+    }
+    if (!merged.size) return false;
+    const before = signature(this.work);
+    this.work = merged;
+    return signature(this.work) !== before;
+  }
+
+  async readCommands(targets) {
+    const next = new Map();
+    if (targets.length) {
+      const r = await exec("ps", ["-o", "pid=,args=", "-p", targets.map((t) => t.pid).join(",")]).catch(() => null);
+      const args = new Map();
+      for (const line of (r?.stdout ?? "").split("\n")) {
+        const m = /^\s*(\d+)\s+(.*)$/.exec(line);
+        if (m) args.set(m[1], shortCommand(m[2]));
+      }
+      for (const t of targets) if (args.get(t.pid)) next.set(t.address, args.get(t.pid));
+    }
+    const changed = JSON.stringify([...next]) !== JSON.stringify([...this.commands]);
+    this.commands = next;
+    return changed;
+  }
+}

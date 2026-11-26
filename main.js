@@ -16,6 +16,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
 import { MOD, PENDING, REQUEST, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
+import { AgentWork, activityText, tokens } from "./agents.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, folderExists, homeTab, addHome } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
@@ -24,6 +25,8 @@ const spaces = () => withFolders(herdrSpaces());
 const CHROME = "mods/workspace-chrome/";
 const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
+// Background shells listed under an agent; the rest fold into one line.
+const SHELLS_SHOWN = 2;
 const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
 
 // Status as a shape, never only a color.
@@ -112,6 +115,7 @@ export default class SpacesPlus extends View {
     this.known = new Set(herdrSpaces().map((s) => s.id));
     this.git = new Git();
     this.recording = new Set();
+    this.agents = new AgentWork();
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
@@ -141,6 +145,16 @@ export default class SpacesPlus extends View {
       const path = await pickFolder({ prompt: "Use folder" });
       if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
     });
+  }
+
+  // Claude config folders to probe: the default, and each profile's CLAUDE_CONFIG_DIR.
+  configDirs() {
+    const dirs = new Set([""]);
+    for (const p of data().profiles) {
+      const dir = expand(p.agent?.env?.CLAUDE_CONFIG_DIR ?? "");
+      if (dir && dir.replace(/\/+$/, "") !== expand("~/.claude")) dirs.add(dir);
+    }
+    return [...dirs];
   }
 
   // A terminal can sit in a folder that was removed since, so it must exist.
@@ -199,6 +213,7 @@ export default class SpacesPlus extends View {
   tick(cx) {
     this.handleRequest(cx);
     this.recordFolders(cx);
+    this.agents.tick(cx, this.configDirs());
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
@@ -293,27 +308,73 @@ export default class SpacesPlus extends View {
       .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, t.muted)));
   }
 
+  // A pane's label: an agent's title, the command line of a program, or the shell and its title.
+  label(p) {
+    if (!p.name && !p.program?.agent && !p.program?.shell && p.terminal) return this.agents.command(p.terminal) ?? paneLabel(p);
+    return paneLabel(p);
+  }
+
+  // Model, effort and context of an agent, for its row's tooltip.
+  agentTip(p, w) {
+    if (!w) return p.program?.name ?? "";
+    return [p.program?.name, w.model, w.effort, w.context ? `${tokens(w.context)} context` : ""].filter(Boolean).join(" · ");
+  }
+
+  // Under an agent: what it is doing, its running sub-agents, and the shells it left running.
+  details(t, s, tab, p, pad) {
+    if (!p.terminal || !(p.status || p.program?.agent)) return [];
+    const w = this.agents.get(p.terminal);
+    if (!w) return [];
+    const open = () => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); };
+    const line = (key, lead, text, end = null, color = t.dim) => h_flex().id(key).h(22).pl(pad).pr(6).gap(6).items_center().rounded(6)
+      .cursor_pointer().hover((st) => st.bg(t.hover)).on_click(open)
+      .child(div().flex_none().text_color(t.dim).child(lead))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(color).child(text))
+      .when(Boolean(end), (el) => el.child(end));
+    const rows = [];
+    const doing = activityText(w.activity, p.status);
+    if (doing && p.status !== "idle") rows.push(line(`act-${p.pane}`, "↳", doing, null, p.status === "blocked" ? t.foreground : t.dim));
+    for (const sub of w.subagents ?? []) {
+      rows.push(line(`sub-${p.pane}-${sub.id}`, "└", [sub.type, sub.description].filter(Boolean).join(" · ") || "Sub-agent",
+        h_flex().gap(4).items_center()
+          .when(sub.background, (el) => el.child(div().text_size(10).text_color(t.dim).child("bg")))
+          .child(mark(t, "working", `sub-${p.pane}-${sub.id}`)), t.muted));
+    }
+    for (const job of w.codex ?? []) rows.push(line(`codex-${p.pane}-${job.id}`, "└", job.title, mark(t, "working", `codex-${p.pane}-${job.id}`), t.muted));
+    const shells = w.shells ?? [];
+    shells.slice(0, SHELLS_SHOWN).forEach((sh, i) => rows.push(line(`sh-${p.pane}-${i}`, "$", sh.text)));
+    if (shells.length > SHELLS_SHOWN) {
+      rows.push(line(`sh-${p.pane}-more`, "$", `+${shells.length - SHELLS_SHOWN} more shells`)
+        .tooltip(shells.slice(SHELLS_SHOWN).map((sh) => sh.text).join("\n")));
+    }
+    return rows;
+  }
+
   tabRows(t, s, tab, ps) {
     const mine = ps.filter((p) => p.tab === tab.id);
     const first = mine[0];
-    const label = tab.named ? tab.name : first ? paneLabel(first) : tab.name;
+    const label = tab.named ? tab.name : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
+    const single = mine.length < 2;
     const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
+      .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.agents.get(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
       .child(programIcon(t, first?.program))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
-      .child(mark(t, mine.length > 1 ? tab.status : first?.status ?? tab.status, `tab-${tab.id}`));
-    if (mine.length < 2) return [row];
-    return [row, ...mine.map((p) => h_flex().id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+      .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
+    if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
+    return [row, ...mine.flatMap((p) => [h_flex().id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .hover((st) => st.bg(t.hover))
+      .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.agents.get(p.terminal))))
       .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
       .child(div().text_color(t.dim).child("└"))
       .child(programIcon(t, p.program, 13))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(paneLabel(p)))
-      .child(mark(t, p.status, `pane-${p.pane}`)))];
+      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
+      .child(mark(t, p.status, `pane-${p.pane}`)),
+      ...this.details(t, s, tab, p, 46)])];
   }
 
   emptyRow(t, s) {
