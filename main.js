@@ -1,0 +1,530 @@
+// Spaces, grouped by profile: each space a framed, foldable box with its tabs,
+// panes and agents. A pinned space has a home tab (this mod as a pane), so it
+// stays when its last terminal closes. The profile selector is at the bottom.
+//
+// One file, several roles, chosen by props():
+//   (none)        the sidebar
+//   home          a pinned space's home tab
+//   menu          a space's menu (popup)
+//   add           a space's "+" menu (popup)
+//   profiles      the profile switcher (popup)
+//   profileEdit   a profile's dialog
+//   newSpace      the new space dialog
+
+import { View, div, svg, image } from "gpui-kit";
+import { v_flex, h_flex, InputState, Input } from "gpui-base";
+import { spaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
+import { MOD, PENDING, data, save, activeProfile, profileOf, newId, migrate } from "./store.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, homeTab, addHome } from "./launch.js";
+
+const CHROME = "mods/workspace-chrome/";
+const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
+const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
+const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
+
+// Status as a shape, never only a color.
+function mark(t, status, key) {
+  const box = h_flex().id(`mark-${key}`).w(14).flex_none().items_center().justify_center();
+  if (status === "working") return box.tooltip(WORDS.working).child(icon("spinner", 12).text_color(t.working).spin(900));
+  if (status === "blocked") return box.tooltip(WORDS.blocked).child(div().size(14).rounded(4).bg(t.blocked + "26")
+    .text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!"));
+  if (status === "done") return box.tooltip(WORDS.done).child(icon("check", 12).text_color(t.done));
+  if (status === "idle") return box.tooltip(WORDS.idle).child(div().size(7).rounded(4).border(1.5).border_color(t.idle ?? t.dim));
+  return box;
+}
+
+function programIcon(t, p, size = 14) {
+  if (!p?.icon) return icon("terminal", size).text_color(t.muted);
+  return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.foreground) : image(p.icon).w(size).h(size).flex_none();
+}
+
+// What a pane shows: its given name, an agent's title, or the program and what it set.
+function paneLabel(p) {
+  if (p.name) return p.name;
+  const prog = p.program?.name ?? "";
+  if (p.program?.agent) return p.title || prog;
+  return p.title && p.title !== prog ? `${prog} · ${p.title}` : prog || p.title || "terminal";
+}
+
+function button(t, id, label, primary, action) {
+  return h_flex().id(id).h(30).px(12).flex_none().items_center().rounded(8).border_1()
+    .border_color(primary ? t.solid : t.input).bg(primary ? t.solid : t.raised)
+    .text_color(primary ? t.solid_foreground : t.foreground).text_size(12.5).font_medium()
+    .cursor_pointer().hover((s) => s.opacity(0.88)).on_click(action).child(label);
+}
+
+function field(t, label, input, { hint = null, extra = null } = {}) {
+  return v_flex().gap(6)
+    .child(div().text_size(12).font_medium().text_color(t.muted).child(label))
+    .child(h_flex().gap(8)
+      .child(div().flex_1().min_w(0).h(34).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
+        .child(Input.new(input).w_full().text_size(13).text_color(t.foreground)))
+      .when(Boolean(extra), (el) => el.child(extra)))
+    .when(Boolean(hint), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(hint)));
+}
+
+function popupItem(t, overlay, key, label, action, { right = null, danger = false } = {}) {
+  return h_flex().id(key).h(28).px(10).gap(8).items_center().rounded(6).cursor_pointer()
+    .text_color(danger ? t.blocked : t.foreground).hover((s) => s.bg(t.hover))
+    .on_click(() => { closeOverlay(overlay); action(); })
+    .child(div().flex_1().min_w(0).truncate().child(label))
+    .when(Boolean(right), (el) => el.child(right));
+}
+const separator = (t) => div().h(1).mx(6).my(4).bg(t.border);
+const section = (t, text) => div().px(10).pt(6).pb(3).text_size(11).text_color(t.dim).child(text);
+
+function switchProfile(id) {
+  const d = { ...data(), active: id };
+  save({ active: id });
+  const sp = spaces();
+  const front = sp.find((s) => s.active);
+  if (front && profileOf(front.id, d) === id) return;
+  const first = sp.find((s) => profileOf(s.id, d) === id);
+  if (first) run("space.select", { id: first.id });
+}
+
+function selectTab(space, tab) {
+  if (!space.active) run("space.select", { id: space.id });
+  run("tab.select", { id: tab.id });
+}
+
+export default class SpacesPlus extends View {
+  init(_props, cx) {
+    const p = props() ?? {};
+    this.overlay = p.overlay;
+    if (p.home) return this.initHome(p, cx);
+    if (p.menu) { this.role = "menu"; this.target = p.menu; return; }
+    if (p.add) return this.initAdd(p, cx);
+    if (p.profiles) { this.role = "profiles"; return; }
+    if (p.profileEdit) return this.initProfileEdit(p, cx);
+    if (p.newSpace) return this.initNewSpace(p, cx);
+    this.initSidebar(cx);
+  }
+
+  // ---- sidebar ----
+
+  initSidebar(cx) {
+    this.role = "sidebar";
+    this.known = new Set(spaces().map((s) => s.id));
+    try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
+    if (checking()) return;
+    cx.spawn(async (cx) => { await migrate(); cx.notify(); });
+    cx.timer.every(400, (cx) => this.tick(cx));
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const c = String(await nextCommand()).split(".").pop();
+        const front = spaces().find((s) => s.active);
+        if (c === "newTab") newTab(front);
+        else if (c === "newAgent") newTab(front, agentArgv(this.profileFor(front)));
+        else if (c === "newSpace") this.openNewSpace();
+        cx.notify();
+      }
+    });
+  }
+
+  // New spaces: one made here gets its profile and home tab; one made elsewhere
+  // (Herdr's own keys, the picker) joins the active profile.
+  tick(cx) {
+    const sp = spaces();
+    const fresh = sp.filter((s) => !this.known.has(s.id));
+    if (!fresh.length) {
+      const want = shared(PENDING);
+      if (want && Date.now() > want.until) setShared(PENDING, null);
+      return;
+    }
+    for (const s of fresh) this.known.add(s.id);
+    const d = data(), of = { ...d.of };
+    const want = shared(PENDING);
+    let made = null;
+    if (want) {
+      const before = new Set(want.before);
+      made = fresh.find((s) => !before.has(s.id)) ?? null;
+      if (made) {
+        setShared(PENDING, null);
+        if (d.profiles.some((p) => p.id === want.profile)) of[made.id] = want.profile;
+        if (want.pin) addHome(made.id);
+      }
+    }
+    for (const s of fresh) if (s !== made && !(s.id in of) && !s.machine) of[s.id] = d.active;
+    save({ of });
+    cx.notify();
+  }
+
+  profileFor(space, d = data()) {
+    return d.profiles.find((p) => p.id === profileOf(space?.id, d)) ?? activeProfile(d);
+  }
+
+  openNewSpace() {
+    openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { newSpace: true } });
+  }
+
+  toggleFold(id) {
+    const folded = { ...data().folded };
+    if (folded[id]) delete folded[id]; else folded[id] = true;
+    save({ folded });
+  }
+
+  frame(t, s, ps, d) {
+    const home = homeTab(s, ps);
+    const folded = Boolean(d.folded[s.id]);
+    const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
+    const header = h_flex().id(`head-${s.id}`).h(30).px(6).gap(6).items_center().rounded(7).cursor_pointer()
+      .when(s.active, (el) => el.bg(t.selected))
+      .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
+      .on_click(() => run("space.select", { id: s.id }))
+      .on_mouse_down("right", () => this.openMenu(s.id))
+      .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground))
+        .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
+        .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
+      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(s.name))
+      .when(Boolean(home), (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(t.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
+      .when(folded, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(String(tabs.length))).child(mark(t, s.status, `fold-${s.id}`)))
+      .child(div().id(`add-${s.id}`).size(20).flex_none().flex().items_center().justify_center().rounded(4)
+        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New tab")
+        .on_click((_e, cx) => { cx.stop_propagation(); this.openAdd(s.id); })
+        .child(icon("plus", 12)))
+      .child(div().id(`more-${s.id}`).size(20).flex_none().flex().items_center().justify_center().rounded(4)
+        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Space menu")
+        .on_click((_e, cx) => { cx.stop_propagation(); this.openMenu(s.id); })
+        .child("⋯"));
+    const path = s.folder ? div().pl(30).pr(8).pb(3).text_size(11).text_color(t.dim).truncate().child(shortPath(s.folder)) : null;
+    const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
+    return v_flex().id(`frame-${s.id}`).flex_none().mb(8).p(3).rounded(9)
+      .border_1().border_color(s.active ? t.accent : t.border).bg(t.surface)
+      .child(header)
+      .when(Boolean(path) && !folded, (el) => el.child(path))
+      .children(body);
+  }
+
+  tabRows(t, s, tab, ps) {
+    const mine = ps.filter((p) => p.tab === tab.id);
+    const first = mine[0];
+    const label = tab.named ? tab.name : first ? paneLabel(first) : tab.name;
+    const on = s.active && tab.active;
+    const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+      .when(on, (el) => el.bg(t.selected))
+      .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
+      .on_click(() => selectTab(s, tab))
+      .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
+      .child(programIcon(t, first?.program))
+      .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
+      .child(mark(t, mine.length > 1 ? tab.status : first?.status ?? tab.status, `tab-${tab.id}`));
+    if (mine.length < 2) return [row];
+    return [row, ...mine.map((p) => h_flex().id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+      .hover((st) => st.bg(t.hover))
+      .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
+      .child(div().text_color(t.dim).child("└"))
+      .child(programIcon(t, p.program, 13))
+      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(paneLabel(p)))
+      .child(mark(t, p.status, `pane-${p.pane}`)))];
+  }
+
+  emptyRow(t, s) {
+    const profile = this.profileFor(s);
+    const chip = (key, label, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(6).border_1().border_color(t.border)
+      .text_size(12).text_color(t.muted).cursor_pointer().hover((st) => st.bg(t.hover).text_color(t.foreground))
+      .on_click(action).child(icon("plus", 10)).child(label);
+    return h_flex().px(10).py(4).gap(6)
+      .child(chip(`empty-term-${s.id}`, "Terminal", () => newTab(s)))
+      .child(chip(`empty-agent-${s.id}`, agentRun(profile)[0], () => newTab(s, agentArgv(profile))));
+  }
+
+  openMenu(id) {
+    openOverlay({ mod: MOD, kind: "popup", width: 230, height: 360, props: { menu: id } });
+  }
+  openAdd(id) {
+    openOverlay({ mod: MOD, kind: "popup", width: 240, height: 320, props: { add: id } });
+  }
+
+  sidebar(t) {
+    const d = data(), sp = spaces(), ps = panes();
+    const active = activeProfile(d);
+    const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
+    const other = sp.filter((s) => !profileOf(s.id, d));
+    const otherHead = h_flex().id("other-head").h(26).px(8).mt(4).gap(6).items_center().rounded(6).cursor_pointer()
+      .text_size(11.5).text_color(t.dim).hover((st) => st.bg(t.hover))
+      .on_click((_e, cx) => {
+        this.otherFolded = !this.otherFolded;
+        try { localStorage.setItem("other.folded", this.otherFolded ? "1" : "0"); } catch {}
+        cx.notify();
+      })
+      .child(icon(this.otherFolded ? "chevron-right" : "chevron-down", 11))
+      .child(div().flex_1().child("Other spaces"))
+      .child(div().child(String(other.length)));
+    const list = [
+      ...mine.map((s) => this.frame(t, s, ps, d)),
+      ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
+      ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
+    ];
+    return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
+      .child(h_flex().h(31).pl(16).pr(10).flex_none().items_center().justify_between().text_size(11.5).text_color(t.dim)
+        .child("Spaces")
+        .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6)
+          .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New space")
+          .on_click(() => this.openNewSpace()).child(icon("plus", 14))))
+      .child(v_flex().id("list").flex_1().min_h(0).px(8).pb(8).overflow_y_scrollbar().children(list))
+      .child(this.profileBar(t, d, sp));
+  }
+
+  // The active profile, and what needs you in the others.
+  profileBar(t, d, sp) {
+    const active = activeProfile(d);
+    const others = d.profiles.filter((p) => p.id !== active.id).map((p) => {
+      const in_ = sp.filter((s) => profileOf(s.id, d) === p.id);
+      return { p, blocked: in_.filter((s) => s.status === "blocked").length, done: in_.filter((s) => s.status === "done").length };
+    }).filter((o) => o.blocked || o.done);
+    return h_flex().h(38).flex_none().px(8).gap(6).items_center().border_t_1().border_color(t.border)
+      .child(h_flex().id("profile-switch").h(28).px(8).gap(7).items_center().rounded(7).cursor_pointer()
+        .hover((st) => st.bg(t.hover)).tooltip("Switch profile")
+        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 240, height: 320, props: { profiles: true } }))
+        .child(div().text_size(14).child(active.icon || "◆"))
+        .child(div().font_medium().text_color(t.foreground).child(active.name))
+        .child(icon("chevron-down", 10).text_color(t.dim)))
+      .child(div().flex_1())
+      .children(others.map((o) => h_flex().id(`other-${o.p.id}`).h(24).px(6).gap(4).items_center().rounded(6).cursor_pointer()
+        .text_size(11.5).text_color(t.muted).hover((st) => st.bg(t.hover)).tooltip(`Switch to ${o.p.name}`)
+        .on_click(() => switchProfile(o.p.id))
+        .child(div().child(o.p.icon || "◆"))
+        .when(o.blocked > 0, (el) => el.child(div().font_bold().text_color(t.blocked).child(`!${o.blocked}`)))
+        .when(o.done > 0, (el) => el.child(div().text_color(t.done).child(`✓${o.done}`)))));
+  }
+
+  // ---- space menu ----
+
+  menuView(t) {
+    const s = spaces().find((x) => x.id === this.target);
+    const o = this.overlay;
+    if (!s) return v_flex().p(10).bg(t.popover).child("Space closed");
+    const d = data(), profile = this.profileFor(s, d), home = homeTab(s);
+    const mine = profileOf(s.id, d);
+    const close = () => openOverlay({ mod: "confirm", kind: "dialog", width: 400,
+      props: { title: `Delete ${s.name}?`, detail: "Its terminals and agents stop.", command: { name: "space.close", args: { id: s.id, confirmed: true } } } });
+    const unpin = () => {
+      if (s.tabs.length > 1) run("tab.close", { id: home.id, confirmed: true });
+      else openOverlay({ mod: "confirm", kind: "dialog", width: 400,
+        props: { title: `Unpin ${s.name}?`, detail: "It has no other tab, so the space closes.", command: { name: "space.close", args: { id: s.id, confirmed: true } } } });
+    };
+    return v_flex().id("menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+      .child(popupItem(t, o, "m-term", "New terminal", () => newTab(s)))
+      .child(popupItem(t, o, "m-agent", `New ${agentRun(profile)[0]}`, () => newTab(s, agentArgv(profile))))
+      .child(separator(t))
+      .child(popupItem(t, o, "m-rename", "Rename…", () => run("space.rename", { id: s.id })))
+      .child(home ? popupItem(t, o, "m-unpin", "Unpin", unpin) : popupItem(t, o, "m-pin", "Pin (keep when empty)", () => addHome(s.id)))
+      .when(Boolean(s.folder) && !s.machine, (el) => el.child(popupItem(t, o, "m-finder", "Open in Finder", () => exec("open", [s.folder]).catch(() => null))))
+      .child(separator(t))
+      .child(section(t, "Profile"))
+      .children(d.profiles.map((p) => popupItem(t, o, `m-prof-${p.id}`, `${p.icon || "◆"}  ${p.name}`,
+        () => save({ of: { ...data().of, [s.id]: p.id } }), { right: p.id === mine ? icon("check", 12) : null })))
+      .child(popupItem(t, o, "m-prof-none", "None (Other)", () => {
+        const of = { ...data().of }; of[s.id] = ""; save({ of });
+      }, { right: !mine ? icon("check", 12) : null }))
+      .child(separator(t))
+      .child(popupItem(t, o, "m-delete", "Delete space…", close, { danger: true }));
+  }
+
+  // ---- "+" menu ----
+
+  initAdd(p, cx) {
+    this.role = "add";
+    this.target = p.add;
+    this.agents = null;
+    cx.spawn(async (cx) => {
+      try { this.agents = (await knownAgents()).filter((a) => a.installed); } catch { this.agents = []; }
+      cx.notify();
+    });
+  }
+
+  addView(t) {
+    const s = spaces().find((x) => x.id === this.target);
+    const o = this.overlay;
+    if (!s) return v_flex().p(10).bg(t.popover).child("Space closed");
+    const profile = this.profileFor(s);
+    const def = agentRun(profile);
+    const others = (this.agents ?? []).filter((a) => a.run[0] !== def[0]);
+    return v_flex().id("add").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+      .child(popupItem(t, o, "a-term", "Terminal", () => newTab(s), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
+      .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => newTab(s, agentArgv(profile)),
+        { right: div().text_size(11).text_color(t.dim).child(profile.name) }))
+      .when(others.length > 0, (el) => el.child(separator(t)).child(section(t, "Other agents"))
+        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => newTab(s, agentArgv(profile, a.run))))))
+      .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…")));
+  }
+
+  // ---- profiles popup ----
+
+  profilesView(t) {
+    const d = data(), o = this.overlay;
+    const edit = (id, fresh = false) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { profileEdit: id, fresh } });
+    return v_flex().id("profiles").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+      .child(section(t, "Profiles"))
+      .children(d.profiles.map((p) => h_flex().id(`p-${p.id}`).h(30).px(10).gap(8).items_center().rounded(6).cursor_pointer()
+        .hover((st) => st.bg(t.hover))
+        .on_click(() => { closeOverlay(o); switchProfile(p.id); })
+        .child(div().w(18).text_size(14).child(p.icon || "◆"))
+        .child(div().flex_1().min_w(0).truncate().when(p.id === d.active, (el) => el.font_semibold()).child(p.name))
+        .when(p.id === d.active, (el) => el.child(icon("check", 12)))
+        .child(div().id(`p-edit-${p.id}`).px(5).rounded(4).text_color(t.dim).hover((st) => st.bg(t.raised).text_color(t.foreground))
+          .tooltip("Edit profile")
+          .on_click((_e, cx) => { cx.stop_propagation(); closeOverlay(o); edit(p.id); })
+          .child(icon("square-pen", 12)))))
+      .child(separator(t))
+      .child(popupItem(t, o, "p-new", "New profile…", () => edit(newId("p"), true)));
+  }
+
+  // ---- profile dialog ----
+
+  initProfileEdit(p, cx) {
+    this.role = "profileEdit";
+    this.editId = p.profileEdit;
+    this.fresh = Boolean(p.fresh);
+    const prof = data().profiles.find((x) => x.id === this.editId) ?? { name: "", icon: "◆", agent: null };
+    this.icon = prof.icon || "◆";
+    this.name = InputState.new({ value: prof.name, placeholder: "e.g. Work" });
+    this.iconInput = InputState.new({ value: this.icon, placeholder: "An emoji or a letter" });
+    this.iconInput.on("change", (_e, cx) => { this.icon = this.iconInput.value(); cx.notify(); });
+    this.agentCmd = InputState.new({ value: joinArgs(prof.agent?.run ?? []), placeholder: "claude" });
+    this.env = InputState.new({ value: formatEnv(prof.agent?.env), placeholder: "e.g. CLAUDE_CONFIG_DIR=~/.claude-work" });
+    for (const input of [this.name, this.iconInput, this.agentCmd, this.env]) input.on("submit", () => this.saveProfile());
+    this.name.focus();
+    cx.timer.after(300, () => this.name.focus());
+  }
+
+  saveProfile() {
+    const d = data();
+    const run = splitArgs(this.agentCmd.value());
+    const env = parseEnv(this.env.value());
+    const next = {
+      id: this.editId,
+      name: this.name.value().trim() || "Profile",
+      icon: this.icon.trim() || "◆",
+      agent: run.length || Object.keys(env).length ? { run, env } : null,
+    };
+    const has = d.profiles.some((p) => p.id === this.editId);
+    const profiles = has ? d.profiles.map((p) => (p.id === this.editId ? next : p)) : [...d.profiles, next];
+    // A profile made from the switcher is the one wanted now.
+    save({ profiles, ...(has ? {} : { active: next.id }) });
+    closeOverlay(this.overlay);
+  }
+
+  deleteProfile() {
+    const d = data();
+    if (d.profiles.length < 2) return;
+    const profiles = d.profiles.filter((p) => p.id !== this.editId);
+    const of = Object.fromEntries(Object.entries(d.of).filter(([, v]) => v !== this.editId));
+    save({ profiles, of, active: d.active === this.editId ? profiles[0].id : d.active });
+    closeOverlay(this.overlay);
+  }
+
+  profileEditView(t) {
+    const o = this.overlay;
+    const canDelete = !this.fresh && data().profiles.length > 1;
+    const pick = h_flex().gap(4).flex_wrap().children(ICONS.map((e) => div().id(`icon-${e}`).size(28).flex().items_center().justify_center()
+      .rounded(6).text_size(15).cursor_pointer().border_1().border_color(e === this.icon ? t.foreground : t.border)
+      .hover((st) => st.bg(t.hover))
+      .on_click((_e, cx) => { this.icon = e; this.iconInput.set_value(e); cx.notify(); })
+      .child(e)));
+    return v_flex().id("profile-edit").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
+      .child(div().text_size(15).font_semibold().child(this.fresh ? "New profile" : "Edit profile"))
+      .child(field(t, "Name", this.name))
+      .child(v_flex().gap(6).child(field(t, "Icon", this.iconInput)).child(pick))
+      .child(field(t, "Default agent", this.agentCmd, { hint: "The command for new agent tabs, with its arguments. Empty: claude." }))
+      .child(field(t, "Agent environment", this.env, { hint: "KEY=value pairs, space-separated. CLAUDE_CONFIG_DIR picks a Claude account." }))
+      .child(h_flex().pt(4).gap(8)
+        .when(canDelete, (el) => el.child(button(t, "pe-delete", "Delete", false, () => this.deleteProfile())))
+        .child(div().flex_1())
+        .child(button(t, "pe-cancel", "Cancel", false, () => closeOverlay(o)))
+        .child(button(t, "pe-save", "Save", true, () => this.saveProfile())));
+  }
+
+  // ---- new space dialog ----
+
+  initNewSpace(_p, cx) {
+    this.role = "newSpace";
+    this.pin = true;
+    this.name = InputState.new({ value: "", placeholder: "Its folder's name if empty" });
+    this.folder = InputState.new({ value: "", placeholder: "e.g. ~/dev/my-app" });
+    for (const input of [this.name, this.folder]) input.on("submit", () => this.makeSpace());
+    this.folder.focus();
+    cx.timer.after(300, () => this.folder.focus());
+  }
+
+  choose(cx) {
+    cx.spawn(async (cx) => {
+      const picked = await pickFolder({ prompt: "Use folder" });
+      if (picked) { this.folder.set_value(shortPath(picked)); cx.notify(); }
+    });
+  }
+
+  makeSpace() {
+    const folder = expand(this.folder.value().trim()) || null;
+    const name = this.name.value().trim();
+    setShared(PENDING, { before: spaces().map((s) => s.id), until: Date.now() + 10000, profile: data().active, pin: this.pin });
+    run("space.new", { ...(name ? { name } : {}), ...(folder ? { folder } : {}) });
+    closeOverlay(this.overlay);
+  }
+
+  newSpaceView(t) {
+    const o = this.overlay;
+    const profile = activeProfile();
+    return v_flex().id("new-space").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
+      .child(div().text_size(15).font_semibold().child(`New space in ${profile.icon || ""} ${profile.name}`))
+      .child(field(t, "Folder", this.folder, { extra: button(t, "ns-choose", "Choose…", false, (_e, cx) => this.choose(cx)) }))
+      .child(field(t, "Name", this.name))
+      .child(h_flex().id("ns-pin").gap(8).items_center().cursor_pointer()
+        .on_click((_e, cx) => { this.pin = !this.pin; cx.notify(); })
+        .child(div().size(16).rounded(4).border_1().border_color(t.input).bg(this.pin ? t.solid : t.background)
+          .flex().items_center().justify_center()
+          .when(this.pin, (el) => el.child(icon("check", 11).text_color(t.solid_foreground))))
+        .child(div().text_size(12.5).child("Pin: keep it when its last terminal closes")))
+      .child(h_flex().pt(4).gap(8).justify_end()
+        .child(button(t, "ns-cancel", "Cancel", false, () => closeOverlay(o)))
+        .child(button(t, "ns-make", "Create", true, () => this.makeSpace())));
+  }
+
+  // ---- home tab ----
+
+  initHome(p, cx) {
+    this.role = "home";
+    this.spaceId = p.home;
+    this.handle = cx.focus_handle();
+  }
+
+  homeView(t) {
+    const s = spaces().find((x) => x.id === this.spaceId);
+    if (!s) return div();
+    const profile = this.profileFor(s);
+    const agent = agentRun(profile)[0];
+    const big = (key, label, hint, action) => v_flex().id(key).w(180).p(14).gap(4).rounded(10).border_1().border_color(t.border)
+      .bg(t.surface).cursor_pointer().hover((st) => st.bg(t.hover)).on_click(action)
+      .child(h_flex().gap(6).items_center().child(icon("plus", 13)).child(div().font_semibold().child(label)))
+      .child(div().text_size(11.5).text_color(t.dim).child(hint));
+    return v_flex().id("home").track_focus(this.handle).size_full().items_center().justify_center().gap(18).bg(t.background).text_color(t.foreground)
+      .on_key_down((e, cx) => {
+        if (e.key === "enter" || e.key === "t") { newTab(s); cx.stop_propagation(); }
+        else if (e.key === "a") { newTab(s, agentArgv(profile)); cx.stop_propagation(); }
+      })
+      .child(v_flex().items_center().gap(4)
+        .child(div().text_size(20).font_semibold().child(s.name))
+        .child(div().text_size(12).text_color(t.dim).child(`${profile.icon || ""} ${profile.name} · ${shortPath(s.folder) || "~"}`)))
+      .child(h_flex().gap(12)
+        .child(big("home-term", "Terminal", "Enter or T", () => newTab(s)))
+        .child(big("home-agent", agent, "A", () => newTab(s, agentArgv(profile)))))
+      .child(div().text_size(11.5).text_color(t.dim).child("This tab keeps the space open. Unpin it from the space menu."));
+  }
+
+  render() {
+    const t = theme();
+    switch (this.role) {
+      case "home": return this.homeView(t);
+      case "menu": return this.menuView(t);
+      case "add": return this.addView(t);
+      case "profiles": return this.profilesView(t);
+      case "profileEdit": return this.profileEditView(t);
+      case "newSpace": return this.newSpaceView(t);
+      default: return this.sidebar(t);
+    }
+  }
+}

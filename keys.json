@@ -1,0 +1,7 @@
+{
+  "global": {
+    "cmd-t": "spaces-plus.newTab",
+    "cmd-shift-t": "spaces-plus.newAgent",
+    "cmd-n": "spaces-plus.newSpace"
+  }
+}
