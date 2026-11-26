@@ -184,7 +184,7 @@ export default class SpacesPlus extends View {
     setShared(REQUEST, null);
     const s = spaces().find((x) => x.id === r.space);
     if (!s) return;
-    if (r.kind === "newTab") cx.spawn(async () => { await newTab(s, r.argv ?? null); });
+    if (r.kind === "newTab") cx.spawn(async () => { await newTab(s, r.argv ?? null, r.name ?? null); });
     else if (r.kind === "changeFolder") cx.spawn(async (cx) => {
       const path = await pickFolder({ prompt: "Use folder" });
       if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
@@ -709,8 +709,19 @@ export default class SpacesPlus extends View {
     this.role = "add";
     this.target = p.add;
     this.agents = null;
+    this.repo = false;
     cx.spawn(async (cx) => {
       try { this.agents = (await knownAgents()).filter((a) => a.installed); } catch { this.agents = []; }
+      cx.notify();
+    });
+    // git loom is offered in a git repo, when it is installed.
+    const s = spaces().find((x) => x.id === this.target);
+    if (s?.folder && !s.machine) cx.spawn(async (cx) => {
+      const [inside, loom] = await Promise.all([
+        exec("git", ["rev-parse", "--is-inside-work-tree"], { cwd: s.folder }).catch(() => null),
+        exec("sh", ["-c", "command -v git-loom"]).catch(() => null),
+      ]);
+      this.repo = inside?.code === 0 && inside.stdout.trim() === "true" && loom?.code === 0;
       cx.notify();
     });
   }
@@ -724,6 +735,8 @@ export default class SpacesPlus extends View {
     const others = (this.agents ?? []).filter((a) => a.run[0] !== def[0]);
     return v_flex().id("add").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
       .child(popupItem(t, o, "a-term", "Terminal", () => ask("newTab", { space: s.id }), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
+      .when(this.repo, (el) => el.child(popupItem(t, o, "a-loom", "git loom", () => ask("newTab", { space: s.id, argv: ["git-loom", "tui"], name: "git loom" }),
+        { right: icon("git-branch", 12).text_color(t.dim) })))
       .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => ask("newTab", { space: s.id, argv: agentArgv(profile) }),
         { right: div().text_size(11).text_color(t.dim).child(profile.name) }))
       .when(others.length > 0, (el) => el.child(separator(t)).child(section(t, "Other agents"))

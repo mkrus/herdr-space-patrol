@@ -45,13 +45,13 @@ export function resumeArgv(profile, entry) {
   return agentArgv({ agent: { env } }, ["claude", "--resume", entry.session]);
 }
 
-export async function newTab(space, argv = null) {
+export async function newTab(space, argv = null, name = null) {
   if (!space) return;
   if (space.folder && !space.machine && !(await folderExists(space.folder))) {
     notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Use Change folder… in the space menu.`, level: "warning" });
     return;
   }
-  run("tab.new", { space: space.id, ...(space.folder ? { folder: space.folder } : {}), ...(argv ? { argv } : {}) });
+  run("tab.new", { space: space.id, ...(space.folder ? { folder: space.folder } : {}), ...(argv ? { argv } : {}), ...(name ? { name } : {}) });
 }
 
 // The tab that keeps a space open: one pane, this mod, never a terminal.
