@@ -124,11 +124,24 @@ export default class SpacesPlus extends View {
     });
   }
 
+  // The shown space changed (Herdr's keys, the picker, a click): show its profile.
+  // Only on a change, so picking a profile with no spaces doesn't jump back.
+  followFront(sp) {
+    const front = sp.find((s) => s.active)?.id ?? null;
+    if (front === this.front) return false;
+    this.front = front;
+    const d = data(), id = profileOf(front, d);
+    if (!id || id === d.active) return false;
+    save({ active: id });
+    return true;
+  }
+
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
+    if (this.followFront(sp)) cx.notify();
     const fresh = sp.filter((s) => !this.known.has(s.id));
     if (!fresh.length) {
       const want = shared(PENDING);
