@@ -494,9 +494,8 @@ export default class SpacesPlus extends View {
       .when(g.untracked > 0, (el) => el.child(part(`?${g.untracked}`)))
       .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, ink.fg)))
       .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, ink.fg)))
-      .when(Boolean(g.github), (el) => el.child(div().flex_1())
-        .child(this.webLink(`prs-${s.id}`, "pull-request", "Pull requests on GitHub", `${g.github}/pulls`, ink))
-        .child(this.webLink(`issues-${s.id}`, "issue", "Issues on GitHub", `${g.github}/issues`, ink)));
+      .when(g.links?.length > 0, (el) => el.child(div().flex_1())
+        .children(g.links.map((l, i) => this.webLink(`web-${s.id}-${i}`, l.art, l.tip, l.url, ink))));
   }
 
   // Opens a page in the default browser; the click doesn't select the space.

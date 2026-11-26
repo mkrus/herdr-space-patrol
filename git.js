@@ -29,20 +29,44 @@ export function parseStatus(text) {
   return g;
 }
 
-// The GitHub page of a repo from `git remote -v`: origin first, else the first
-// GitHub remote. Handles git@github.com:o/r.git, ssh://git@github.com/o/r and https.
-export function githubOf(remotes) {
+// Web pages for a repo, from `git remote -v` (origin first), as [{ art, tip, url }]:
+// GitHub's pull requests and issues, or a Gerrit server's open changes. Gerrit is
+// told by its SSH port (29418) or an /a/ path, and serves its web pages on https.
+export function webLinks(remotes) {
+  for (const { url } of fetchUrls(remotes)) {
+    const github = githubUrl(url);
+    if (github) return [
+      { art: "pull-request", tip: "Pull requests on GitHub", url: `${github}/pulls` },
+      { art: "issue", tip: "Issues on GitHub", url: `${github}/issues` },
+    ];
+    const gerrit = gerritUrl(url);
+    if (gerrit) return [
+      { art: "pull-request", tip: `Open changes on ${gerrit.host}`, url: `https://${gerrit.host}/q/project:${gerrit.project}+status:open` },
+    ];
+  }
+  return [];
+}
+
+function fetchUrls(remotes) {
   const urls = [];
   for (const line of remotes.split("\n")) {
     const m = /^(\S+)\s+(\S+)\s+\(fetch\)$/.exec(line);
     if (m) urls.push({ name: m[1], url: m[2] });
   }
-  urls.sort((a, b) => (b.name === "origin") - (a.name === "origin"));
-  for (const { url } of urls) {
-    const m = /github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(url);
-    if (m) return `https://github.com/${m[1]}/${m[2]}`;
-  }
-  return null;
+  return urls.sort((a, b) => (b.name === "origin") - (a.name === "origin"));
+}
+
+// ssh://user@host:29418/a/b, https://host/a/a/b -> { host, project: "a/b" }
+function gerritUrl(url) {
+  const m = /^ssh:\/\/(?:[^@/]+@)?([\w.-]+):29418\/(.+?)(?:\.git)?\/?$/.exec(url)
+    ?? /^https?:\/\/(?:[^@/]+@)?([\w.-]+)\/a\/(.+?)(?:\.git)?\/?$/.exec(url);
+  return m ? { host: m[1], project: m[2] } : null;
+}
+
+// git@github.com:o/r.git, ssh://git@github.com/o/r or https -> https://github.com/o/r
+function githubUrl(url) {
+  const m = /github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(url);
+  return m ? `https://github.com/${m[1]}/${m[2]}` : null;
 }
 
 export class Git {
@@ -97,8 +121,8 @@ export class Git {
       ]);
       if (paths.code !== 0 || status.code !== 0) { this.info.set(folder, null); return; }
       const [top, gitDir, common] = paths.stdout.split("\n");
-      const github = remotes.code === 0 ? githubOf(remotes.stdout) : null;
-      this.info.set(folder, { ...parseStatus(status.stdout), top, worktree: gitDir !== common, github });
+      const links = remotes.code === 0 ? webLinks(remotes.stdout) : [];
+      this.info.set(folder, { ...parseStatus(status.stdout), top, worktree: gitDir !== common, links });
       this.watch(top, cx);
     } catch {
       // The folder is gone or git is missing: keep what was shown.
