@@ -13,10 +13,13 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
-import { MOD, PENDING, data, save, activeProfile, profileOf, newId, migrate } from "./store.js";
+import { spaces as herdrSpaces, panes, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
+import { MOD, PENDING, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, newTab, homeTab, addHome } from "./launch.js";
+
+// Every space in this file carries the mod's own folder for it (see folderOf).
+const spaces = () => withFolders(herdrSpaces());
 
 const CHROME = "mods/workspace-chrome/";
 const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
@@ -106,7 +109,7 @@ export default class SpacesPlus extends View {
 
   initSidebar(cx) {
     this.role = "sidebar";
-    this.known = new Set(spaces().map((s) => s.id));
+    this.known = new Set(herdrSpaces().map((s) => s.id));
     this.git = new Git();
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     if (checking()) return;
@@ -122,6 +125,18 @@ export default class SpacesPlus extends View {
         cx.notify();
       }
     });
+  }
+
+  // A space with no folder of its own yet takes its first terminal's, once.
+  recordFolders() {
+    const d = data(), ps = panes(), folders = { ...d.folders };
+    let changed = false;
+    for (const s of herdrSpaces()) {
+      if (folders[s.id] || s.machine) continue;
+      const live = liveFolder(s, ps);
+      if (live) { folders[s.id] = live; changed = true; }
+    }
+    if (changed) save({ folders });
   }
 
   // The shown space changed (Herdr's keys, the picker, a click): show its profile.
@@ -163,6 +178,7 @@ export default class SpacesPlus extends View {
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
+    this.recordFolders();
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
@@ -183,6 +199,7 @@ export default class SpacesPlus extends View {
       if (made) {
         setShared(PENDING, null);
         if (d.profiles.some((p) => p.id === want.profile)) of[made.id] = want.profile;
+        if (want.folder) save({ folders: { ...data().folders, [made.id]: want.folder } });
         if (want.pin) addHome(made.id);
       }
     }
@@ -370,6 +387,8 @@ export default class SpacesPlus extends View {
       .child(separator(t))
       .child(popupItem(t, o, "m-rename", "Rename…", () => run("space.rename", { id: s.id })))
       .child(home ? popupItem(t, o, "m-unpin", "Unpin", unpin) : popupItem(t, o, "m-pin", "Pin (keep when empty)", () => addHome(s.id)))
+      .when(!s.machine, (el) => el.child(popupItem(t, o, "m-folder", "Change folder…", () => pickFolder({ prompt: "Use folder" })
+        .then((path) => { if (path) save({ folders: { ...data().folders, [s.id]: path } }); }).catch(() => null))))
       .when(Boolean(s.folder) && !s.machine, (el) => el.child(popupItem(t, o, "m-finder", "Open in Finder", () => exec("open", [s.folder]).catch(() => null))))
       .child(separator(t))
       .child(section(t, "Profile"))
@@ -519,7 +538,7 @@ export default class SpacesPlus extends View {
   makeSpace() {
     const folder = expand(this.folder.value().trim()) || null;
     const name = this.name.value().trim();
-    setShared(PENDING, { before: spaces().map((s) => s.id), until: Date.now() + 10000, profile: data().active, pin: this.pin });
+    setShared(PENDING, { before: herdrSpaces().map((s) => s.id), until: Date.now() + 10000, profile: data().active, pin: this.pin, folder });
     run("space.new", { ...(name ? { name } : {}), ...(folder ? { folder } : {}) });
     closeOverlay(this.overlay);
   }

@@ -3,21 +3,21 @@
 // (the sidebar, its popups, home tabs) sees a change at once, and it persists.
 //
 // { active, profiles: [{ id, name, icon, agent: { run: [...], env: {} } | null }],
-//   of: { spaceId: profileId }, folded: { spaceId: true } }
+//   of: { spaceId: profileId }, folded: { spaceId: true }, folders: { spaceId: path } }
 
-import { shared, setShared, readTextFile, home, spaces } from "herdr";
+import { shared, setShared, readTextFile, home, spaces, panes } from "herdr";
 
 export const MOD = "spaces-plus";
 export const KEY = "spaces-plus";
-// A space being made from this mod: { before: [ids], until, profile, pin }.
+// A space being made from this mod: { before: [ids], until, profile, pin, folder }.
 export const PENDING = "spaces-plus.pending";
 
 const FIRST = { id: "default", name: "Default", icon: "◆", agent: null };
 
 export function data() {
   const s = shared(KEY);
-  if (s && Array.isArray(s.profiles) && s.profiles.length) return { of: {}, folded: {}, ...s };
-  return { active: FIRST.id, profiles: [FIRST], of: {}, folded: {} };
+  if (s && Array.isArray(s.profiles) && s.profiles.length) return { of: {}, folded: {}, folders: {}, ...s };
+  return { active: FIRST.id, profiles: [FIRST], of: {}, folded: {}, folders: {} };
 }
 
 export function save(change) {
@@ -30,6 +30,27 @@ export const activeProfile = (d = data()) => d.profiles.find((p) => p.id === d.a
 export function profileOf(spaceId, d = data()) {
   const id = d.of[spaceId];
   return d.profiles.some((p) => p.id === id) ? id : null;
+}
+
+// The live folder of a space's first terminal, by tab order.
+export function liveFolder(s, ps) {
+  for (const tab of [...(s.tabs ?? [])].sort((a, b) => a.index - b.index)) {
+    const p = ps.find((x) => x.tab === tab.id && x.terminal && x.cwd);
+    if (p) return p.cwd;
+  }
+  return null;
+}
+
+// A space's own folder. Herdr's `folder` is only where the space was made from
+// (often another space's folder), so the mod keeps one: chosen when the space
+// was made here, else its first terminal's folder, recorded once.
+export function folderOf(s, d = data(), ps = panes()) {
+  return d.folders[s.id] || liveFolder(s, ps) || s.folder || "";
+}
+
+// Herdr's spaces, each with its own folder in `folder`.
+export function withFolders(list, d = data(), ps = panes()) {
+  return list.map((s) => ({ ...s, folder: folderOf(s, d, ps) }));
 }
 
 export const newId = (prefix) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
