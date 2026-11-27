@@ -1,0 +1,76 @@
+# Space Patrol
+
+A sidebar for the [Herdr](https://herdr.dev) app.
+It shows your spaces grouped by profile, each in a frame with its tabs, panes and agents.
+A pinned space stays when its last terminal closes.
+
+![Space Patrol](preview.png)
+
+## Features
+
+- **Persistent spaces.**
+  Pinning a space adds a small ⌂ home tab, so Herdr never closes the space.
+  The home tab offers a new terminal, the profile's agent, and recently closed sessions.
+- **Profiles.**
+  A segmented selector at the bottom switches between profiles, each with a name and an icon.
+  A profile has its own default agent and environment,
+  for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
+  Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
+- **Agents in detail.**
+  Each agent shows its status, its last tool call, running sub-agents and background shells.
+  Its tooltip gives the model, effort and context size.
+  A program in a plain terminal shows its command line.
+- **Git line.**
+  Branch, changed and untracked files, ahead and behind, and conflicts.
+  Icons open the repo's pull requests and issues on GitHub, or its open changes on Gerrit.
+- **Recently closed sessions.**
+  A Claude session that ends can be resumed from the space's + menu or its home tab.
+- **git loom.**
+  In a git repo with [git-loom](https://github.com/narnaud/git-loom) installed,
+  the + menu opens `git-loom tui` in a tab that closes when it quits.
+- **Keyboard.**
+  `cmd-shift-e` moves the keyboard to the sidebar.
+  Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.
+
+## Install
+
+1. Clone this repo and run `./install.sh`.
+   It copies `mods/space-patrol` into `~/.config/herdr-app/mods/`.
+   Run it again to update.
+2. Put the mod in a personal layout.
+   Clone the shipped one first (`layout.clone {name: "main", as: "main-patrol"}`),
+   then replace the sidebar's lists with one block:
+
+   ```json
+   { "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }
+   ```
+
+3. Merge `keys.json` into `~/.config/herdr-app/keys.json`.
+   It binds `cmd-t`, `cmd-shift-t`, `cmd-n` and `cmd-shift-e`.
+   These keys work only while a layout with the mod shows.
+4. Optional: give git loom tabs a git-branch icon in `~/.config/herdr-app/programs.json`:
+
+   ```json
+   { "programs": { "git-loom": { "name": "git loom", "icon": "mods/workspace-chrome/git-branch.svg", "tint": true } } }
+   ```
+
+If you used the `space-folders` mod, its folder groups become profiles on the first start.
+
+## Notes
+
+- Herdr's own folder for a space is where it was made from.
+  The mod keeps its own folder for each space: the one chosen in its new space dialog,
+  else the first terminal's folder.
+  The space menu's **Change folder…** corrects it.
+- Agent details, the git line and folder checks work for spaces on this computer only.
+- `space-patrol.demo` (for example `herdr-app do space-patrol.demo`) toggles made-up data, for screenshots.
+
+## Credits
+
+The agent probe in `mods/space-patrol/probe.js` comes from Jeff Arese's
+[herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar), under the MIT License.
+See `THIRD-PARTY-NOTICES`.
+
+## License
+
+MIT. See `LICENSE`.

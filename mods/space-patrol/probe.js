@@ -1,5 +1,7 @@
-// Copied unchanged from the agent-sidebar mod's background.js: the agent probe (PROBE)
-// and the functions that read its output. Kept apart so it can be refreshed from there.
+// From Jeff Arese's herdr-agents-sidebar (https://github.com/jeffarese/herdr-agents-sidebar),
+// mods/agent-sidebar/background.js, MIT License, Copyright (c) 2026 Jeff Arese:
+// the agent probe (PROBE) and the functions that read its output, copied unchanged.
+// See THIRD-PARTY-NOTICES at the repo root.
 
 // Work Herdr's status cannot see: what an agent left running after its turn ended, and the
 // sub-agents running inside it. Read on the agent's own machine from its process tree and

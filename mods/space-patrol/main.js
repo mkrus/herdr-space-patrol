@@ -15,8 +15,9 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
-import { MOD, OLD_MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
+import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
+import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens } from "./agents.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome } from "./launch.js";
 
@@ -156,10 +157,13 @@ export default class SpacesPlus extends View {
     this.cursor = null;
     this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
     this.pruned = 0;
-    this.replaced = new Set(); // old home tabs already replaced
     this.pressed = null; // a space whose header is held down (a drag)
     this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
+    // Where the sidebar reads what it draws: Herdr and the mod's readings, or the demo's.
+    this.live = { spaces, panes, terminals, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a) };
+    this.demo = null;
+    this.src = this.live;
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
     cx.timer.every(400, (cx) => this.tick(cx));
@@ -171,6 +175,7 @@ export default class SpacesPlus extends View {
         else if (c === "newAgent") newTab(front, agentArgv(this.profileFor(front)));
         else if (c === "newSpace") this.openNewSpace();
         else if (c === "focus" || c === "focusSidebar") this.takeFocus();
+        else if (c === "demo") this.demo = this.demo ? null : demoSource();
         cx.notify();
       }
     });
@@ -222,20 +227,6 @@ export default class SpacesPlus extends View {
       changed = true;
     }
     if (changed) setShared(CLOSED, all);
-  }
-
-  // Home tabs made under the mod's earlier name: a new one first, so the space
-  // never has no tab, then the old one goes.
-  replaceOldHomes() {
-    const sp = herdrSpaces();
-    for (const p of panes()) {
-      if (p.mod !== OLD_MOD || p.terminal || this.replaced.has(p.tab)) continue;
-      const s = sp.find((x) => x.tabs.some((tab) => tab.id === p.tab));
-      if (!s) continue;
-      this.replaced.add(p.tab);
-      addHome(s.id);
-      run("tab.close", { id: p.tab, confirmed: true });
-    }
   }
 
   // What the mod keeps about spaces that are gone, now and then. Only spaces of
@@ -324,7 +315,6 @@ export default class SpacesPlus extends View {
     this.agents.tick(cx, this.configDirs());
     this.trackSessions();
     this.prune();
-    this.replaceOldHomes();
     const sp = spaces();
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
@@ -451,7 +441,7 @@ export default class SpacesPlus extends View {
       .when(folded, (el) => el.child(div().flex_none().text_size(11).text_color(ink.dim).child(String(tabs.length))).child(mark(t, s.status, `fold-${s.id}`)))
       .child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12)))
       .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
-    const g = s.machine ? null : this.git?.get(s.folder);
+    const g = s.machine ? null : this.src.git(s.folder);
     const path = folded ? null : g ? this.gitLine(t, s, g, ink)
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
@@ -518,7 +508,7 @@ export default class SpacesPlus extends View {
 
   // A pane's label: an agent's title, the command line of a program, or the shell and its title.
   label(p) {
-    if (!p.name && !p.program?.agent && !p.program?.shell && p.terminal) return this.agents.command(p.terminal) ?? paneLabel(p);
+    if (!p.name && !p.program?.agent && !p.program?.shell && p.terminal) return this.src.command(p.terminal) ?? paneLabel(p);
     return paneLabel(p);
   }
 
@@ -531,7 +521,7 @@ export default class SpacesPlus extends View {
   // Under an agent: what it is doing, its running sub-agents, and the shells it left running.
   details(t, s, tab, p, pad) {
     if (!p.terminal || !(p.status || p.program?.agent)) return [];
-    const w = this.agents.get(p.terminal);
+    const w = this.src.work(p.terminal);
     // Terminals it started that have no pane (hc run): peeked at on a click.
     const kids = this.terms.filter((k) => k.parent === p.terminal && k.state === "live" && !this.inPane.has(k.address));
     if (!w && !kids.length) return [];
@@ -578,7 +568,7 @@ export default class SpacesPlus extends View {
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`t:${tab.id}`), (el) => el.border_1().border_color(t.foreground))
-      .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.agents.get(first.terminal))))
+      .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.src.work(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
       .child(single ? programIcon(t, first?.program) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
@@ -588,7 +578,7 @@ export default class SpacesPlus extends View {
     return [row, ...mine.flatMap((p, i) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .hover((st) => st.bg(t.hover))
       .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
-      .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.agents.get(p.terminal))))
+      .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
       .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
       .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
       .child(programIcon(t, p.program, 13))
@@ -598,7 +588,7 @@ export default class SpacesPlus extends View {
   }
 
   emptyRow(t, s) {
-    const profile = this.profileFor(s);
+    const profile = this.profileFor(s, this.src.data());
     const chip = (key, label, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(6).border_1().border_color(t.border)
       .text_size(12).text_color(t.muted).cursor_pointer().hover((st) => st.bg(t.hover).text_color(t.foreground))
       .on_click(action).child(icon("plus", 10)).child(label);
@@ -616,8 +606,9 @@ export default class SpacesPlus extends View {
 
   sidebar(t) {
     this.nav = [];
-    const d = data(), sp = spaces(), ps = panes();
-    this.terms = terminals();
+    const src = this.src = this.demo ?? this.live;
+    const d = src.data(), sp = src.spaces(), ps = src.panes();
+    this.terms = src.terminals();
     this.inPane = new Set(ps.map((p) => p.terminal).filter(Boolean));
     const active = activeProfile(d);
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
