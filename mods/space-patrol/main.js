@@ -52,12 +52,20 @@ function ago(at) {
 const SHELLS_SHOWN = 2;
 const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
 
+// "#rrggbb" darkened to `f` of its brightness; anything else as it is.
+function shade(hex, f) {
+  const m = /^#([0-9a-f]{6})/i.exec(hex ?? "");
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return "#" + [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * f).toString(16).padStart(2, "0")).join("");
+}
+
 // Status as a shape, never only a color.
 function mark(t, status, key) {
   const box = h_flex().id(`mark-${key}`).w(14).flex_none().items_center().justify_center();
   if (status === "working") return box.tooltip(WORDS.working).child(icon("spinner", 12).text_color(t.working).spin(900));
-  if (status === "blocked") return box.tooltip(WORDS.blocked).child(div().size(14).rounded(4).bg(t.blocked + "26")
-    .text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!"));
+  if (status === "blocked") return box.tooltip(WORDS.blocked).child(div().size(14).rounded(4).bg(shade(t.blocked, 0.72))
+    .text_size(10).font_bold().text_color("#ffffff").flex().items_center().justify_center().child("!"));
   if (status === "done") return box.tooltip(WORDS.done).child(icon("check", 12).text_color(t.done));
   if (status === "idle") return box.tooltip(WORDS.idle).child(div().size(7).rounded(4).border(1.5).border_color(t.idle ?? t.dim));
   return box;

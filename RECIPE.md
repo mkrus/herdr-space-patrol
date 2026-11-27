@@ -42,7 +42,7 @@ A segmented profile selector sits at the bottom.
 ## How it behaves
 
 - **Status marks** are shapes, never only colors: working is a spinning `spinner.svg`,
-  blocked is a "!" tile, done is a check, idle is a ring.
+  blocked is a white "!" on a solid tile of `blocked` at 72% brightness, done is a check, idle is a ring.
 - **Clicks**: a header selects the space; a tab row selects its tab; a pane row focuses the pane;
   a pane-less terminal row opens `terminal.peek`.
   Right-click on a header opens the space menu.
