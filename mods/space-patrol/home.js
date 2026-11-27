@@ -16,6 +16,17 @@ const GIT_MS = 60000;
 const TWO_COLUMNS = 760;
 const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
 
+// Where the view reads what it draws: Herdr and the readings, or demo.js's while demo mode is on.
+// Set at the start of each render, which runs to its end without a pause.
+const LIVE_SOURCE = {
+  spaces: () => withFolders(herdrSpaces()), agents, panes, data, closed: closedIn,
+  git: (folder) => LIVE.git?.get(folder) ?? null, gitReady: () => Boolean(LIVE.git),
+  work: (address) => LIVE.work?.get(address) ?? null, tokens: (id) => USAGE.claude.of(id),
+  limits: (dir) => USAGE.limits.get(dir), codexLimits: () => USAGE.codex.limits,
+  codexSession: (cwd) => USAGE.codex.sessions.get(cwd) ?? null,
+};
+let src = LIVE_SOURCE;
+
 const icon = (name, size = 12) => svg(`mods/workspace-chrome/${name}.svg`).size(size).flex_none();
 
 function programIcon(t, p, size = 16) {
@@ -101,7 +112,7 @@ function homeTick(view, cx) {
     cx.spawn(async (cx) => { view.extra = await repoExtra(folder); cx.notify(); });
   }
   // The sidebar's probe updates what an agent is doing: redraw when the cards would change.
-  const seen = JSON.stringify(mine.map((a) => [a.address, a.status, LIVE.work?.get(a.address)]));
+  const seen = JSON.stringify([Boolean(LIVE.demo), mine.map((a) => [a.address, a.status, LIVE.work?.get(a.address)])]);
   if (seen !== view.seen) { view.seen = seen; cx.notify(); }
 }
 
@@ -128,12 +139,16 @@ async function repoExtra(folder) {
   return extra;
 }
 
-const spaceAgents = (s) => agents().filter((a) => a.space === s.id && a.pane);
+const spaceAgents = (s, from = LIVE_SOURCE) => from.agents().filter((a) => a.space === s.id && a.pane);
 
 export function homeView(view, t) {
-  const s = withFolders(herdrSpaces()).find((x) => x.id === view.spaceId);
+  const demo = LIVE.demo?.home ?? null;
+  src = demo ?? LIVE_SOURCE;
+  const s = src.spaces().find((x) => x.id === (demo ? demo.spaceId : view.spaceId));
   if (!s) return div();
-  const d = data();
+  const d = src.data();
+  // Demo mode draws only: its buttons start nothing.
+  const act = (fn) => () => { if (!demo) fn(); };
   const profile = d.profiles.find((p) => p.id === d.of[s.id]) ?? d.profiles.find((p) => p.id === d.active) ?? d.profiles[0];
   const agentName = agentRun(profile)[0];
   const wide = view.width === 0 || view.width >= TWO_COLUMNS;
@@ -144,21 +159,22 @@ export function homeView(view, t) {
       .child(div().text_size(12.5).text_color(t.muted).child(`${profile.icon || ""} ${profile.name}`.trim()))
       .child(div().text_size(12).text_color(t.dim).truncate().child(shortPath(s.folder) || "~")))
     .child(v_flex().gap(8)
-      .child(bigButton(t, "home-term", "Terminal", "T", () => newTab(s)))
-      .child(bigButton(t, "home-agent", agentName, "A", () => newTab(s, agentArgv(profile)))))
+      .child(bigButton(t, "home-term", "Terminal", "T", act(() => newTab(s))))
+      .child(bigButton(t, "home-agent", agentName, "A", act(() => newTab(s, agentArgv(profile))))))
     .child(usageCard(t))
-    .when(!s.machine, (el) => el.child(gitCard(t, s, view.extra)))
-    .child(card(t, "home-notes", "Notes").child(Textarea.new(view.notes).w_full().text_size(12.5)));
+    .when(!s.machine, (el) => el.child(gitCard(t, s, demo ? demo.extra : view.extra)))
+    .child(card(t, "home-notes", "Notes")
+      .child(demo ? div().text_size(12.5).child(demo.notes) : Textarea.new(view.notes).w_full().text_size(12.5)));
 
   const right = v_flex().gap(14).flex_1().min_w(0).when(!wide, (el) => el.w_full())
     .child(agentsSection(t, s, view))
-    .when(closedIn(s.id).length > 0, (el) => el.child(closedCard(t, s, profile)));
+    .when(src.closed(s.id).length > 0, (el) => el.child(closedCard(t, s, profile, act)));
 
   return v_flex().id("home").track_focus(view.handle).size_full().bg(t.background).text_color(t.foreground)
     .on_size_change((size, cx) => { view.width = size.width; cx.notify(); })
     .on_key_down((e, cx) => {
       // Keys typed in the notes stay there.
-      if (!view.handle.is_focused()) return;
+      if (!view.handle.is_focused() || demo) return;
       if (e.key === "enter" || e.key === "t") { newTab(s); cx.stop_propagation(); }
       else if (e.key === "a") { newTab(s, agentArgv(profile)); cx.stop_propagation(); }
     })
@@ -206,19 +222,19 @@ function limitRows(t, key, fiveRead, weekRead) {
 
 function usageCard(t) {
   const c = card(t, "home-usage", "Plan usage");
-  const accounts = claudeAccounts();
+  const accounts = claudeAccounts(src.data());
   const head = (name, note) => h_flex().gap(8).text_size(12.5)
     .child(div().flex_1().min_w(0).truncate().font_medium().child(name))
     .when(Boolean(note), (el) => el.child(div().text_color(t.dim).child(note)));
   accounts.forEach((a, i) => {
-    const info = USAGE.limits.get(a.dir);
+    const info = src.limits(a.dir);
     const name = accounts.length > 1 ? `Claude · ${a.names.join(", ")}` : "Claude";
     c.child(v_flex().gap(6).child(head(name, info?.plan))
       .child(!info ? div().text_size(11.5).text_color(t.dim).child("Reading…")
         : info.error && !info.five ? div().text_size(11.5).text_color(t.dim).child(info.error)
         : limitRows(t, `lim-claude-${i}`, info.five, info.week)));
   });
-  const codex = USAGE.codex.limits;
+  const codex = src.codexLimits();
   if (codex) {
     c.child(v_flex().gap(6).child(head("Codex", codex.plan)).child(limitRows(t, "lim-codex", codex.five, codex.week))
       .child(div().text_size(11).text_color(t.dim).child(`as of its last turn, ${ago(codex.at)} ago`)));
@@ -227,9 +243,9 @@ function usageCard(t) {
 }
 
 function gitCard(t, s, extra) {
-  const g = LIVE.git?.get(s.folder);
+  const g = src.git(s.folder);
   const c = card(t, "home-git", "Git");
-  if (!g) return c.child(div().text_size(12).text_color(t.dim).child(LIVE.git ? "Not a git repository" : "Reading…"));
+  if (!g) return c.child(div().text_size(12).text_color(t.dim).child(src.gitReady() ? "Not a git repository" : "Reading…"));
   const row = (key, a, b) => h_flex().id(key).gap(8).text_size(12.5).child(div().flex_none().text_color(t.dim).child(a)).child(div().flex_1().min_w(0).text_right().truncate().child(b));
   const edits = g.staged + g.changed;
   const changes = [edits ? `${edits} changed` : "", g.untracked ? `${g.untracked} untracked` : "", g.conflicts ? `${g.conflicts} conflicts` : ""].filter(Boolean).join(" · ") || "clean";
@@ -254,17 +270,17 @@ function gitCard(t, s, extra) {
 
 // Each agent's card, and what they all used together.
 function agentsSection(t, s, view) {
-  const list = spaceAgents(s);
-  const ps = panes();
+  const list = spaceAgents(s, src);
+  const ps = src.panes();
   const rows = list.map((a) => {
     const p = ps.find((x) => x.pane === a.pane);
     if (isCodex(a)) {
-      const u = p?.cwd ? USAGE.codex.sessions.get(p.cwd) : null;
+      const u = p?.cwd ? src.codexSession(p.cwd) : null;
       return { a, p, w: null, model: u?.model ?? null, effort: null, context: null, window: null,
         use: u ? { input: u.input, read: u.read, output: u.output, cost: null } : null };
     }
-    const w = LIVE.work?.get(a.address) ?? null;
-    const used = w?.id ? USAGE.claude.of(w.id) : null;
+    const w = src.work(a.address);
+    const used = w?.id ? src.tokens(w.id) : null;
     // The transcript's last turn wins: it follows a conversation moved to a background job.
     const model = used?.model ?? w?.model ?? null;
     return { a, p, w, model, effort: w?.effort ?? null, context: used?.context ?? w?.context ?? null,
@@ -298,7 +314,7 @@ function agentCard(t, s, r, view) {
     w?.subagents?.length ? `${w.subagents.length} sub-agent${w.subagents.length > 1 ? "s" : ""}` : "",
     w?.shells?.length ? `${w.shells.length} shell${w.shells.length > 1 ? "s" : ""}` : "",
   ].filter(Boolean).join(" · ");
-  const open = () => { run("tab.select", { id: a.tab }); run("pane.focus", { pane: a.pane }); };
+  const open = () => { if (LIVE.demo) return; run("tab.select", { id: a.tab }); run("pane.focus", { pane: a.pane }); };
   const stat = (key, value, name, tip = null) => v_flex().id(key).flex_1().min_w(0).gap(2)
     .when(Boolean(tip), (el) => el.tooltip(tip))
     .child(div().text_size(15).font_medium().truncate().child(value || "–"))
@@ -355,11 +371,11 @@ function steps(t, view, key, tasks) {
   return v_flex().gap(6).pt(10).border_t_1().border_color(t.border).child(head).when(open, (el) => el.children(tasks.map(row)));
 }
 
-function closedCard(t, s, profile) {
-  return card(t, "home-closed", "Recently closed").children(closedIn(s.id).map((e) =>
+function closedCard(t, s, profile, act) {
+  return card(t, "home-closed", "Recently closed").children(src.closed(s.id).map((e) =>
     h_flex().id(`home-resume-${e.session}`).h(28).px(6).gap(8).items_center().rounded(7)
       .cursor_pointer().hover((st) => st.bg(t.hover))
-      .on_click(() => { forgetClosed(s.id, e.session); newTab(s, resumeArgv(profile, e)); })
+      .on_click(act(() => { forgetClosed(s.id, e.session); newTab(s, resumeArgv(profile, e)); }))
       .child(div().flex_1().min_w(0).truncate().text_size(12.5).child(e.title))
       .child(div().text_size(11.5).text_color(t.accent).child(`Resume · ${ago(e.at)}`))));
 }

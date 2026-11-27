@@ -6,10 +6,11 @@ import { MOD } from "./store.js";
 
 const claude = { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: false, agent: true, shell: false };
 const zsh = { key: "shell", name: "zsh", icon: "icons/shell.svg", tint: true, agent: false, shell: true };
+const codex = { key: "codex", name: "Codex", icon: "icons/codex.svg", tint: false, agent: true, shell: false };
 const npm = { key: "npm", name: "npm", icon: "icons/npm.svg", tint: false, agent: false, shell: false };
 
 const tab = (id, index, extra = {}) => ({ id, index, name: String(index), named: false, active: false, status: null, ...extra });
-const home = (id, index) => tab(id, index, { name: "⌂", named: true });
+const home = (id, index) => tab(id, index, { name: "🛸", named: true });
 
 const SPACES = [
   { id: "d-web", name: "web-app", folder: "~/code/web-app", machine: null, active: true, status: "working",
@@ -24,12 +25,13 @@ const SPACES = [
     tabs: [tab("d-blog-1", 1, { status: "blocked" }), home("d-blog-h", 2)] },
 ];
 
-const pane = (pane, tab, terminal, program, title, status = null, focused = false) =>
-  ({ pane, tab, terminal, program, title, status, focused, name: null, cwd: null, branch: null, zoomed: false });
+const pane = (pane, tab, terminal, program, title, status = null, focused = false, cwd = null) =>
+  ({ pane, tab, terminal, program, title, status, focused, name: null, cwd, branch: null, zoomed: false });
 
 const PANES = [
   pane("dp1", "d-web-1", "dt1", claude, "Add the login form", "working", true),
   pane("dp2", "d-web-1", "dt2", zsh, "~/code/web-app"),
+  pane("dp7", "d-web-1", "dt7", codex, "Write the API tests", "idle", false, "~/code/web-app"),
   pane("dp3", "d-web-2", "dt3", npm, "npm run dev"),
   pane("dp4", "d-api-1", "dt4", claude, "Move to Postgres", "blocked"),
   pane("dp5", "d-infra-1", "dt5", claude, "Tidy the deploy script", "done"),
@@ -59,12 +61,53 @@ const GIT = {
 };
 
 const WORK = {
-  dt1: { model: "claude-opus-5-5", effort: "high", context: 84000, activity: { tool: "Edit", detail: "LoginForm.tsx" },
+  dt1: { id: "demo-s1", model: "claude-opus-5-5", effort: "high", context: 84000, activity: { tool: "Edit", detail: "LoginForm.tsx" },
     subagents: [{ id: "s1", type: "Explore", description: "Find the auth handlers", background: false }],
     shells: [{ text: "npm test -- --watch" }], codex: [] },
   dt4: { model: "claude-opus-5-5", effort: "medium", context: 41000, activity: { tool: "AskUserQuestion", detail: "Keep the old tables?" },
     subagents: [], shells: [], codex: [] },
 };
+
+// The home tab's own readings, for the web-app space.
+const now = Date.now(), HOUR = 3600000;
+const HOME = {
+  spaceId: "d-web",
+  notes: "Ship the login form before Friday's demo. Ask the team about SSO.",
+  extra: {
+    commit: { subject: "Add the login form skeleton", at: now - 0.7 * HOUR },
+    pr: { number: 42, title: "Add the login form", url: "https://github.com/example/web-app/pull/42", state: "OPEN", checks: "passing" },
+  },
+  tokens: (id) => id !== "demo-s1" ? null : {
+    input: 4_210_000, read: 3_950_000, output: 61_000, cost: 3.84, priced: true, turns: 58,
+    model: "claude-opus-5-5", context: 84000,
+    tasks: [
+      { id: "1", subject: "Build the login form component", status: "completed" },
+      { id: "2", subject: "Wire it to the auth API", status: "completed" },
+      { id: "3", subject: "Show errors under each field", status: "in_progress" },
+      { id: "4", subject: "Add the browser test", status: "pending" },
+    ],
+  },
+  limits: (dir) => dir.endsWith("-work")
+    ? { plan: "Max", five: { used: 42, resets: now + 2 * HOUR }, week: { used: 18, resets: now + 70 * HOUR }, error: null }
+    : { plan: "Pro", five: { used: 8, resets: now + 4 * HOUR }, week: { used: 31, resets: now + 110 * HOUR }, error: null },
+  codexLimits: () => ({ plan: "Plus", five: { used: 12, resets: now + 3 * HOUR }, week: { used: 46, resets: now + 90 * HOUR }, at: now - 0.3 * HOUR }),
+  codexSession: (cwd) => cwd === "~/code/web-app" ? { input: 310_000, read: 236_000, output: 9_400, model: null } : null,
+  closed: (id) => id !== "d-web" ? [] : [
+    { session: "demo-c1", title: "Fix the session timeout", at: now - 3 * HOUR },
+    { session: "demo-c2", title: "Bump the test runner", at: now - 26 * HOUR },
+  ],
+};
+
+// Herdr's agents() from the demo panes.
+function agents() {
+  return PANES.filter((p) => p.terminal && p.program?.agent).map((p) => {
+    const s = SPACES.find((x) => x.tabs.some((t) => t.id === p.tab));
+    const t = s.tabs.find((x) => x.id === p.tab);
+    return { address: p.terminal, pane: p.pane, space: s.id, space_name: s.name, tab: t.id, tab_index: t.index, tab_name: t.name,
+      status: p.status ?? "idle", app: p.program.key === "codex" ? "codex" : "claude-code", program: p.program,
+      title: p.title, pane_name: null, seq: 0, pinned: false, focused: p.focused };
+  });
+}
 
 export function demoSource() {
   return {
@@ -75,5 +118,9 @@ export function demoSource() {
     git: (folder) => GIT[folder] ?? null,
     work: (address) => WORK[address] ?? null,
     command: (address) => (address === "dt3" ? "npm run dev" : null),
+    home: {
+      ...HOME, spaces: () => SPACES, agents, panes: () => PANES, data: () => DATA,
+      git: (folder) => GIT[folder] ?? null, gitReady: () => true, work: (address) => WORK[address] ?? null,
+    },
   };
 }

@@ -196,7 +196,7 @@ export default class SpacesPlus extends View {
         else if (c === "focusSidebar") this.cycleFocus();
         else if (c === "back") { this.inTabs = null; this.goBack(); }
         else if (c === "settings") openSettings();
-        else if (c === "demo") this.demo = this.demo ? null : demoSource();
+        else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
         cx.notify();
       }
     });

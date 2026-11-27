@@ -156,7 +156,8 @@ A segmented profile selector sits at the bottom.
   - Codex: the newest `token_count` record with `rate_limits` in `~/.codex/sessions`,
     and for each Codex agent, the newest session file started in its folder.
     A window whose reset time has passed shows 0%.
-- `demo.js`: made-up data drawn while `space-patrol.demo` is on.
+- `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
+  The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
