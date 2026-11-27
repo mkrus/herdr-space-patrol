@@ -53,6 +53,7 @@ A segmented profile selector sits at the bottom.
   Unpin closes it, after a confirm if it is the only tab.
   The sidebar marks a pinned space with Herdr's pin icon.
   Home tabs named "⌂" or "📌" by older versions are renamed.
+  The sidebar's tick keeps the home tab last: `tab.move {id, index: <tab count>}`, at most once a second per tab.
 - **The home tab** has two columns, which stack below 760px.
   The left one, 300px: the space name (22px), profile and folder;
   Terminal (Enter or T) and agent (A) buttons;
@@ -203,6 +204,7 @@ A segmented profile selector sits at the bottom.
 - `cmd-alt-]` walks the active profile's spaces in sidebar order, then the next profile's, and the selector follows.
 - An agent row shows its last tool call, and a running sub-agent shows as a `↳` row.
 - In a GitHub repo, the git line's icons open its pull requests and issues in the browser.
+- A new or dragged tab in a pinned space ends up before its home tab.
 - Quitting git loom (`q`) closes its tab.
 - "Right sidebar panels in tabs" off stacks the panels, and on puts them back in tabs, with no other change to the layout.
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.

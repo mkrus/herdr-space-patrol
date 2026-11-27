@@ -355,6 +355,19 @@ export default class SpacesPlus extends View {
     }
   }
 
+  // A home tab goes after the space's other tabs, wherever a new or dragged tab lands.
+  // A move is asked at most once a second per tab, while Herdr's tab list catches up.
+  homesLast(sp) {
+    this.homeMoves ??= new Map();
+    for (const s of sp) {
+      const home = homeTab(s);
+      if (!home || home.index === s.tabs.length) continue;
+      if (Date.now() - (this.homeMoves.get(home.id) ?? 0) < 1000) continue;
+      this.homeMoves.set(home.id, Date.now());
+      run("tab.move", { id: home.id, index: s.tabs.length });
+    }
+  }
+
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
@@ -367,6 +380,7 @@ export default class SpacesPlus extends View {
     this.prune();
     const sp = spaces();
     this.renameHomes(sp);
+    this.homesLast(sp);
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
     this.groupOrder(sp, data());
