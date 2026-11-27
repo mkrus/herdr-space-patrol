@@ -284,7 +284,7 @@ function agentsSection(t, s, view) {
     // The transcript's last turn wins: it follows a conversation moved to a background job.
     const model = used?.model ?? w?.model ?? null;
     return { a, p, w, model, effort: w?.effort ?? null, context: used?.context ?? w?.context ?? null,
-      window: model ? contextWindow(model) : null, tasks: used?.tasks ?? [],
+      window: model ? contextWindow(model) : null, tasks: used?.tasks ?? [], subUse: used?.subagents ?? {},
       use: used ? { input: used.input, read: used.read, output: used.output, cost: used.priced ? used.cost : null, partial: !used.priced ? used.cost : 0 } : null };
   });
   const sum = rows.reduce((acc, r) => {
@@ -310,10 +310,7 @@ function agentCard(t, s, r, view) {
   const title = a.pane_name || (a.title || "").replace(/^[^\p{L}\p{N}]+/u, "") || a.program?.name || a.address;
   const what = [a.program?.name, modelName(r.model), r.effort].filter(Boolean).join(" · ");
   const doing = w ? activityText(w.activity, a.status) : "";
-  const extras = [
-    w?.subagents?.length ? `${w.subagents.length} sub-agent${w.subagents.length > 1 ? "s" : ""}` : "",
-    w?.shells?.length ? `${w.shells.length} shell${w.shells.length > 1 ? "s" : ""}` : "",
-  ].filter(Boolean).join(" · ");
+  const extras = w?.shells?.length ? `${w.shells.length} shell${w.shells.length > 1 ? "s" : ""}` : "";
   const open = () => { if (LIVE.demo) return; run("tab.select", { id: a.tab }); run("pane.focus", { pane: a.pane }); };
   const stat = (key, value, name, tip = null) => v_flex().id(key).flex_1().min_w(0).gap(2)
     .when(Boolean(tip), (el) => el.tooltip(tip))
@@ -338,6 +335,7 @@ function agentCard(t, s, r, view) {
       .child(stat(`hit-${a.address}`, u && u.input ? percent((100 * u.read) / u.input) : "", "cache hits", "Share of input read from the prompt cache"))
       .child(stat(`cost-${a.address}`, cost, isCodex(a) ? "no price" : "at API price", "What these tokens would cost on the API, at list prices")))
     .when(r.tasks?.length > 0, (el) => el.child(steps(t, view, a.address, r.tasks)))
+    .when(w?.subagents?.length > 0, (el) => el.child(subagents(t, a.address, w.subagents, r.subUse ?? {})))
     .child(h_flex().gap(12).pt(10).border_t_1().border_color(t.border).text_size(12)
       .child(div().flex_1().min_w(0).truncate().text_color(a.status === "blocked" ? t.foreground : t.muted).child(doing || WORDS[a.status] || ""))
       .when(Boolean(extras), (el) => el.child(div().flex_none().text_color(t.dim).child(extras)))
@@ -369,6 +367,28 @@ function steps(t, view, key, tasks) {
     .child(div().flex_1().min_w(0).truncate()
       .text_color(x.status === "completed" ? t.dim : x.status === "in_progress" ? t.foreground : t.muted).child(x.subject));
   return v_flex().gap(6).pt(10).border_t_1().border_color(t.border).child(head).when(open, (el) => el.children(tasks.map(row)));
+}
+
+// The agent's running sub-agents: what each does, its model, tokens and cost, and how long it runs.
+// Their tokens are in the agent's totals too.
+function subagents(t, key, list, used) {
+  const row = (sub) => {
+    const u = used[sub.id];
+    const cost = !u || !u.input ? "" : u.priced ? `≈ ${dollars(u.cost)}` : u.cost ? `≈ ${dollars(u.cost)}+` : "";
+    const use = [modelName(u?.model), u?.input ? `${tokens(u.input)} in · ${tokens(u.output) || "0"} out` : "", cost].filter(Boolean).join(" · ");
+    return h_flex().id(`sub-${key}-${sub.id}`).gap(8).items_center().text_size(12.5).pl(19)
+      .child(h_flex().w(12).flex_none().justify_center().child(div().size(7).rounded_full().bg(t.working)))
+      .when(Boolean(sub.type), (el) => el.child(div().flex_none().font_medium().child(sub.type)))
+      .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(sub.description || (sub.type ? "" : "Sub-agent")))
+      .when(sub.background, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child("bg")))
+      .when(Boolean(use), (el) => el.child(div().flex_none().text_size(12).text_color(t.dim).child(use)))
+      .child(div().w(30).flex_none().text_right().text_size(12).text_color(t.dim).child(ago(sub.started)));
+  };
+  return v_flex().gap(6).pt(10).border_t_1().border_color(t.border)
+    .child(h_flex().gap(8).items_center().text_size(12)
+      .child(div().flex_none().text_color(t.dim).child("Sub-agents"))
+      .child(div().flex_none().child(`${list.length} running`)))
+    .children(list.map(row));
 }
 
 function closedCard(t, s, profile, act) {

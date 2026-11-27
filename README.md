@@ -20,6 +20,7 @@ A pinned space stays when its last terminal closes.
   An agent that keeps a task list (Claude Code's TaskCreate) shows its steps and how many are done,
   in a section that folds with a click.
   A finished list goes away after your next prompt to that agent.
+  Below it, each running sub-agent shows what it does, its model, tokens and cost, and how long it runs.
 - **Profiles.**
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   A profile has its own default agent and environment,

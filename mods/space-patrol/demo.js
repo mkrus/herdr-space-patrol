@@ -62,7 +62,7 @@ const GIT = {
 
 const WORK = {
   dt1: { id: "demo-s1", model: "claude-opus-5-5", effort: "high", context: 84000, activity: { tool: "Edit", detail: "LoginForm.tsx" },
-    subagents: [{ id: "s1", type: "Explore", description: "Find the auth handlers", background: false }],
+    subagents: [{ id: "s1", type: "Explore", description: "Find the auth handlers", background: false, started: Date.now() - 4 * 60000 }],
     shells: [{ text: "npm test -- --watch" }], codex: [] },
   dt4: { model: "claude-opus-5-5", effort: "medium", context: 41000, activity: { tool: "AskUserQuestion", detail: "Keep the old tables?" },
     subagents: [], shells: [], codex: [] },
@@ -86,6 +86,7 @@ const HOME = {
       { id: "3", subject: "Show errors under each field", status: "in_progress" },
       { id: "4", subject: "Add the browser test", status: "pending" },
     ],
+    subagents: { s1: { input: 182_000, read: 151_000, output: 4_300, cost: 0.03, priced: true, turns: 9, model: "claude-haiku-5-5", context: 31000 } },
   },
   limits: (dir) => dir.endsWith("-work")
     ? { plan: "Max", five: { used: 42, resets: now + 2 * HOUR }, week: { used: 18, resets: now + 70 * HOUR }, error: null }

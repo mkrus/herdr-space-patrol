@@ -62,7 +62,7 @@ A segmented profile selector sits at the bottom.
   a Notes card kept per space.
   The right one: "Agents · N" with the tokens and cost of all of them,
   a card per agent (program, model, effort, status chip; context bar; tokens in, out, cache hits, cost;
-  what it is doing, its sub-agents and shells, its tab), then "Recently closed" sessions to resume.
+  what it is doing, its shells, its tab), then "Recently closed" sessions to resume.
   A click on a card focuses the agent's pane.
   A card whose agent keeps a task list has a Steps section above its last line:
   a chevron, "Steps", "N of M done" and a 64px bar in `done`, then a row per task.
@@ -70,6 +70,11 @@ A segmented profile selector sits at the bottom.
   and a waiting one an empty square.
   A click on the head folds the section to that line, with the task in progress after it.
   It starts open while a task is left, and folded once all are done.
+  A card whose agent has sub-agents running has a Sub-agents section after that:
+  "Sub-agents" and "N running", then a row per sub-agent from the probe, in the order they started.
+  A row has a 7px dot in `working`, the agent type, the description, "bg" for a background one,
+  then its model, tokens in and out and cost, and how long it runs.
+  Its tokens come from its own transcript, `subagents/agent-<id>.jsonl`, and count in the agent's totals too.
   At the bottom: "This tab keeps the space open while it is pinned. Unpin it from the space menu."
 - **Space menu**: New terminal, New <agent>, Rename…, Pin/Unpin, Change folder…, Open in Finder,
   Profile (move to a profile or to Other), Delete space….
@@ -148,6 +153,8 @@ A segmented profile selector sits at the bottom.
     A finished list shows only until the person's next prompt: a line with `"origin":{"kind":"human"}`.
     Sub-agents' messages (`"kind":"peer"`) and system reminders don't count.
     A deleted task goes. Sub-agents' lists are left out.
+  - Each sub-agent's transcript is also kept on its own, by the id in its file name,
+    with its last turn's model and context, for its row in the card.
   - Cost: input, 5-minute and 1-hour cache writes (1.25x and 2x input), cache reads and output,
     at API list prices by model. It is an estimate, labeled "at API price".
   - Claude limits: every 5 minutes per account, `GET https://api.anthropic.com/api/oauth/usage`

@@ -163,7 +163,9 @@ export class ClaudeTokens {
         if (kind === "Z") {
           const [session, ...path] = rest, file = path.join(" ");
           listed.add(file);
-          if (!this.files.has(file)) this.files.set(file, { session, offset: 0, last: "-", models: {}, model: null, context: null, tasks: new Map() });
+          // `sub`: the sub-agent's id, as the probe names it, for a sub-agent's transcript.
+          const sub = /\/subagents\/agent-([^/]+)\.jsonl$/.exec(file)?.[1] ?? null;
+          if (!this.files.has(file)) this.files.set(file, { session, sub, offset: 0, last: "-", models: {}, model: null, context: null, tasks: new Map() });
         } else if (kind === "T") {
           const m = /^T (.+?\.jsonl) ([cs]) (\d+) (.*)$/.exec(line);
           const f = m && !m[1].includes("/subagents/") ? this.files.get(m[1]) : null;
@@ -174,7 +176,7 @@ export class ClaudeTokens {
         } else if (kind === "C") {
           const context = Number(rest[rest.length - 1]), model = rest[rest.length - 2], file = rest.slice(0, -2).join(" ");
           const f = this.files.get(file);
-          if (f && !file.includes("/subagents/")) Object.assign(f, { model, context });
+          if (f) Object.assign(f, { model, context });
         } else if (kind === "U") {
           const nums = rest.slice(-6).map(Number), model = rest[rest.length - 7], file = rest.slice(0, -7).join(" ");
           const f = this.files.get(file);
@@ -196,31 +198,45 @@ export class ClaudeTokens {
     }
   }
 
-  // { input, output, read, cost, priced, turns, model, context, tasks } for a session, or null
-  // before its first read. `model` and `context`: its last turn's.
+  // { input, output, read, cost, priced, turns, model, context, tasks, subagents } for a
+  // session, or null before its first read. `model` and `context`: its last turn's.
   // `tasks`: its current task list, [{ id, subject, status }] in order.
+  // `subagents`: sub-agent id -> { input, output, read, cost, priced, turns, model, context },
+  // each a share of the session's totals.
   of(session) {
     let found = false;
-    const t = { input: 0, output: 0, read: 0, cost: 0, priced: true, turns: 0, model: null, context: null, tasks: [] };
+    const t = { ...used(), tasks: [], subagents: {} };
     for (const f of this.files.values()) {
       if (f.session !== session) continue;
       found = true;
+      add(t, f.models);
+      if (f.sub) {
+        t.subagents[f.sub] = add({ ...used(), model: f.model, context: f.context }, f.models);
+        continue;
+      }
       if (f.context) Object.assign(t, { model: f.model, context: f.context });
       // A finished list goes once the person has sent a prompt after it.
       const finished = [...(f.tasks?.values() ?? [])].every((x) => x.status === "completed");
       if (f.tasks?.size && !(finished && f.promptSince)) t.tasks = [...f.tasks].map(([id, task]) => ({ id, ...task })).sort((a, b) => Number(a.id) - Number(b.id));
-      for (const [model, c] of Object.entries(f.models)) {
-        t.input += c.input + c.write5 + c.write1 + c.read;
-        t.read += c.read;
-        t.output += c.output;
-        t.turns += c.turns;
-        const cost = costOf(model, c);
-        if (cost === null) t.priced = false;
-        else t.cost += cost;
-      }
     }
     return found ? t : null;
   }
+}
+
+const used = () => ({ input: 0, output: 0, read: 0, cost: 0, priced: true, turns: 0, model: null, context: null });
+
+// Adds one transcript's counts by model to `t`.
+function add(t, models) {
+  for (const [model, c] of Object.entries(models)) {
+    t.input += c.input + c.write5 + c.write1 + c.read;
+    t.read += c.read;
+    t.output += c.output;
+    t.turns += c.turns;
+    const cost = costOf(model, c);
+    if (cost === null) t.priced = false;
+    else t.cost += cost;
+  }
+  return t;
 }
 
 // POSIX sh. Argument: the Claude config folder. Prints the account's stored login, as
