@@ -21,8 +21,9 @@ import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetC
 import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
-import { AgentWork, activityText, tokens } from "./agents.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome } from "./launch.js";
+import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
+import { initHome, homeView } from "./home.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAME } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -166,6 +167,8 @@ export default class SpacesPlus extends View {
     this.git = new Git();
     this.recording = new Set();
     this.agents = new AgentWork();
+    LIVE.work = this.agents;
+    LIVE.git = this.git;
     this.handle = cx.focus_handle();
     this.nav = [];
     this.cursor = null;
@@ -325,6 +328,14 @@ export default class SpacesPlus extends View {
     }
   }
 
+  // Home tabs made before the pin got their name.
+  renameHomes(sp) {
+    for (const s of sp) {
+      const home = homeTab(s);
+      if (home?.name === OLD_HOME_NAME) run("tab.rename", { id: home.id, name: HOME_NAME });
+    }
+  }
+
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
@@ -335,6 +346,7 @@ export default class SpacesPlus extends View {
     this.trackSessions();
     this.prune();
     const sp = spaces();
+    this.renameHomes(sp);
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
     this.groupOrder(sp, data());
@@ -1061,42 +1073,10 @@ export default class SpacesPlus extends View {
         .child(button(t, "set-done", "Done", true, () => closeOverlay(o))));
   }
 
-  // ---- home tab ----
+  // ---- home tab (home.js) ----
 
   initHome(p, cx) {
-    this.role = "home";
-    this.spaceId = p.home;
-    this.handle = cx.focus_handle();
-  }
-
-  homeView(t) {
-    const s = spaces().find((x) => x.id === this.spaceId);
-    if (!s) return div();
-    const profile = this.profileFor(s);
-    const agent = agentRun(profile)[0];
-    const big = (key, label, hint, action) => v_flex().id(key).w(180).p(14).gap(4).rounded(10).border_1().border_color(t.border)
-      .bg(t.surface).cursor_pointer().hover((st) => st.bg(t.hover)).on_click(action)
-      .child(h_flex().gap(6).items_center().child(icon("plus", 13)).child(div().font_semibold().child(label)))
-      .child(div().text_size(11.5).text_color(t.dim).child(hint));
-    return v_flex().id("home").track_focus(this.handle).size_full().items_center().justify_center().gap(18).bg(t.background).text_color(t.foreground)
-      .on_key_down((e, cx) => {
-        if (e.key === "enter" || e.key === "t") { newTab(s); cx.stop_propagation(); }
-        else if (e.key === "a") { newTab(s, agentArgv(profile)); cx.stop_propagation(); }
-      })
-      .child(v_flex().items_center().gap(4)
-        .child(div().text_size(20).font_semibold().child(s.name))
-        .child(div().text_size(12).text_color(t.dim).child(`${profile.icon || ""} ${profile.name} · ${shortPath(s.folder) || "~"}`)))
-      .child(h_flex().gap(12)
-        .child(big("home-term", "Terminal", "Enter or T", () => newTab(s)))
-        .child(big("home-agent", agent, "A", () => newTab(s, agentArgv(profile)))))
-      .when(closedIn(s.id).length > 0, (el) => el.child(v_flex().w(372).gap(2)
-        .child(div().pb(4).text_size(11.5).text_color(t.dim).child("Recently closed"))
-        .children(closedIn(s.id).map((e) => h_flex().id(`home-resume-${e.session}`).h(28).px(10).gap(8).items_center().rounded(7)
-          .cursor_pointer().hover((st) => st.bg(t.hover))
-          .on_click(() => { forgetClosed(s.id, e.session); newTab(s, resumeArgv(profile, e)); })
-          .child(div().flex_1().min_w(0).truncate().child(e.title))
-          .child(div().text_size(11).text_color(t.dim).child(`Resume · ${ago(e.at)}`))))))
-      .child(div().text_size(11.5).text_color(t.dim).child("This tab keeps the space open. Unpin it from the space menu."));
+    initHome(this, p, cx);
   }
 
   // Another layout (or quitting): the tab bar gets its Files and Changes buttons back.
@@ -1107,7 +1087,7 @@ export default class SpacesPlus extends View {
   render() {
     const t = theme();
     switch (this.role) {
-      case "home": return this.homeView(t);
+      case "home": return homeView(this, t);
       case "menu": return this.menuView(t);
       case "add": return this.addView(t);
       case "profileMenu": return this.profileMenuView(t);

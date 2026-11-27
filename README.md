@@ -9,8 +9,17 @@ A pinned space stays when its last terminal closes.
 ## Features
 
 - **Persistent spaces.**
-  Pinning a space adds a small ⌂ home tab, so Herdr never closes the space.
-  The home tab offers a new terminal, the profile's agent, and recently closed sessions.
+  Pinning a space adds a small 📌 home tab, so Herdr never closes the space.
+- **Home tab.**
+  On the left: the space, buttons for a terminal and the profile's agent,
+  each Claude account's 5-hour and 7-day limits, Codex's limits,
+  the git state with the last commit and the branch's pull request, and notes kept with the space.
+  On the right: a card for each agent, with its model, context, tokens in and out, cache hits,
+  and an estimate of its cost at API list prices,
+  then recently closed sessions to resume.
+  An agent that keeps a task list (Claude Code's TaskCreate) shows its steps and how many are done,
+  in a section that folds with a click.
+  A finished list goes away after your next prompt to that agent.
 - **Profiles.**
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   A profile has its own default agent and environment,

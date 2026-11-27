@@ -48,11 +48,28 @@ A segmented profile selector sits at the bottom.
   Right-click on a header opens the space menu.
 - **Drag** a header onto another header of the same profile to move it (`space.move`).
   A 2px accent line shows where it lands.
-- **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "⌂", focus: false}`.
+- **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "📌", focus: false}`.
   A space with a home tab never closes.
   Unpin closes it, after a confirm if it is the only tab.
-  The home tab shows the space name, profile and folder,
-  Terminal (Enter or T) and agent (A) buttons, and "Recently closed" sessions to resume.
+  Home tabs named "⌂" by older versions are renamed.
+- **The home tab** has two columns, which stack below 760px.
+  The left one, 300px: the space name (22px), profile and folder;
+  Terminal (Enter or T) and agent (A) buttons;
+  a Plan usage card with a 5h and a 7d bar for each Claude account and Codex
+  (`accent` below 50%, `working` below 80%, else `blocked`) and when each resets;
+  a Git card (branch, ahead/behind, changes, last commit, the branch's pull request and its checks);
+  a Notes card kept per space.
+  The right one: "Agents · N" with the tokens and cost of all of them,
+  a card per agent (program, model, effort, status chip; context bar; tokens in, out, cache hits, cost;
+  what it is doing, its sub-agents and shells, its tab), then "Recently closed" sessions to resume.
+  A click on a card focuses the agent's pane.
+  A card whose agent keeps a task list has a Steps section above its last line:
+  a chevron, "Steps", "N of M done" and a 64px bar in `done`, then a row per task.
+  A done task has a check in `done` and dim text, the task in progress a filled 9px square in `working`,
+  and a waiting one an empty square.
+  A click on the head folds the section to that line, with the task in progress after it.
+  It starts open while a task is left, and folded once all are done.
+  At the bottom: "This tab keeps the space open while it is pinned. Unpin it from the space menu."
 - **Space menu**: New terminal, New <agent>, Rename…, Pin/Unpin, Change folder…, Open in Finder,
   Profile (move to a profile or to Other), Delete space….
 - **+ menu**: Terminal, the profile's agent, other installed agents (`knownAgents()`),
@@ -110,6 +127,34 @@ A segmented profile selector sits at the bottom.
 - `agents.js` + `probe.js`: the agent probe from herdr-agents-sidebar,
   run every 10s and within 1s of a status change, once per Claude config folder
   (the default and each profile's `CLAUDE_CONFIG_DIR`); `ps` every 5s for programs in plain terminals.
+- `home.js`: the home tab. It reads only while its tab shows, on a 3s timer,
+  and redraws when what its cards show changes.
+  It uses the sidebar's probe and git readings through `LIVE` in `agents.js`, which the copies share.
+  Notes in `shared("space-patrol.notes")`: `{space: text}`, saved on blur.
+  The last commit with `git log -1`, and the pull request with `gh pr view`, every 60s.
+- `usage.js`, one set of readers for every home tab:
+  - Tokens: an `awk` over each Claude session's transcript and its sub-agents' transcripts,
+    reading only the whole lines added since the last read, every 10s.
+    It counts each `requestId` once, since Claude Code writes a streamed message several times.
+    A session whose file in `sessions/` has a `parkedJobId` is read from that job's transcript instead,
+    which holds the whole conversation; the last turn there gives the live model and context.
+  - Task lists: the same `awk` picks the `toolUseResult` of TaskCreate (`{"task":{"id","subject"}}`)
+    and TaskUpdate (`{"success":true,"taskId",…,"statusChange":{"from","to"}}`) and replays them.
+    Claude Code deletes a finished list from `~/.claude/tasks/<session>/` between turns,
+    so the replayed list stays until the next plan: the first task made once all are done.
+    A finished list shows only until the person's next prompt: a line with `"origin":{"kind":"human"}`.
+    Sub-agents' messages (`"kind":"peer"`) and system reminders don't count.
+    A deleted task goes. Sub-agents' lists are left out.
+  - Cost: input, 5-minute and 1-hour cache writes (1.25x and 2x input), cache reads and output,
+    at API list prices by model. It is an estimate, labeled "at API price".
+  - Claude limits: every 5 minutes per account, `GET https://api.anthropic.com/api/oauth/usage`
+    with the account's login (`Authorization: Bearer`, `anthropic-beta: oauth-2025-04-20`).
+    The login is the macOS keychain item `Claude Code-credentials`,
+    with `-<first 8 hex of sha256(config folder)>` for a `CLAUDE_CONFIG_DIR`, else `<folder>/.credentials.json`.
+    An expired login is left to Claude Code to renew.
+  - Codex: the newest `token_count` record with `rate_limits` in `~/.codex/sessions`,
+    and for each Codex agent, the newest session file started in its folder.
+    A window whose reset time has passed shows 0%.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
@@ -124,6 +169,10 @@ A segmented profile selector sits at the bottom.
 - `tab.new` with `argv` starts the program in a login shell that stays when it ends.
   Use `hc run` with Herdr's labels for a tab that closes with its program.
 - A popup's async work stops when the popup closes.
+- A mod pane has no `program`, so the shipped tab bar shows no icon for the home tab: its name is the pin.
+- Keys typed in the home tab's notes reach its root's `on_key_down` too: act on T and A only while the root has focus.
+- Claude Code's interactive client can park its conversation in a background job.
+  The probe then finds the client's session, whose transcript stops at the parking.
 - The shipped tab bar hides `panel` on a space switch when that space had no panel open.
   Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar waits.

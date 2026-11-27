@@ -20,6 +20,10 @@ export function activityText(activity, status) {
   return [what, activity.detail].filter(Boolean).join(" · ");
 }
 
+// The sidebar's readings, for the home tabs: { work: AgentWork, git: Git }.
+// Copies share this module; the sidebar copy fills it.
+export const LIVE = { work: null, git: null };
+
 // "159k", "1.2M": tokens of context.
 export const tokens = (n) => !Number.isFinite(n) || n <= 0 ? "" : n >= 999500 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
 
