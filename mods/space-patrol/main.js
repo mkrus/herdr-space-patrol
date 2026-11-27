@@ -14,7 +14,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces as herdrSpaces, panes, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
@@ -155,6 +155,7 @@ export default class SpacesPlus extends View {
     this.handle = cx.focus_handle();
     this.nav = [];
     this.cursor = null;
+    this.back = null; // where Esc returns: { pane, terminal } from focused()
     this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
     this.pruned = 0;
     this.pressed = null; // a space whose header is held down (a drag)
@@ -378,18 +379,31 @@ export default class SpacesPlus extends View {
 
   // ---- keyboard ----
   // Up/Down (or K/J) move, Enter opens, Left/Right (H/L) fold, T and A open a
-  // terminal or an agent in the space, Esc goes back to the terminal.
+  // terminal or an agent in the space, Esc goes back to the pane that had focus.
 
   cursorOn(key) {
     return this.cursor === key && Boolean(this.handle?.is_focused());
   }
 
   takeFocus() {
+    if (!this.handle.is_focused()) {
+      const f = focused();
+      const own = f?.pane && panes().find((p) => p.pane === f.pane)?.mod === MOD;
+      this.back = f && !own ? { pane: f.pane, terminal: f.terminal } : null;
+    }
     this.handle.focus();
     if (!this.nav.some((n) => n.key === this.cursor)) {
       const front = herdrSpaces().find((x) => x.active);
       this.cursor = front ? `s:${front.id}` : this.nav[0]?.key ?? null;
     }
+  }
+
+  goBack() {
+    const b = this.back;
+    this.back = null;
+    if (b?.pane && panes().some((p) => p.pane === b.pane)) run("pane.focus", { pane: b.pane });
+    else if (b?.terminal && terminals().some((t) => t.address === b.terminal)) run("pane.focus", { terminal: b.terminal });
+    else run("pane.go", { direction: "right" });
   }
 
   navKey(e, cx) {
@@ -400,7 +414,7 @@ export default class SpacesPlus extends View {
     const done = () => { cx.stop_propagation(); cx.notify(); };
     if (key === "down" || key === "j") { go(at < 0 ? 0 : at + 1); return done(); }
     if (key === "up" || key === "k") { go(at < 0 ? 0 : at - 1); return done(); }
-    if (key === "escape") { run("pane.go", { direction: "right" }); return done(); }
+    if (key === "escape") { this.goBack(); return done(); }
     if (!item) return;
     if (key === "enter") {
       if (item.pane) { selectTab(item.space, item.tab); run("pane.focus", { pane: item.pane.pane }); }
