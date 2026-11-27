@@ -37,7 +37,9 @@ function parentOf(node, test) {
   return null;
 }
 
-const official = (n) => n?.type === "block" && (n.content?.mod === "files" || n.content?.mod === "changes");
+// Herdr's Files and Changes slots, also when a mod such as gitview or better-files takes one over.
+const SLOTS = ["files", "changes"];
+const official = (n) => n?.type === "block" && (SLOTS.includes(n.content?.mod) || SLOTS.includes(n.id));
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 // The layout as the settings want it, or null when it is so already (or has no right sidebar).
@@ -158,11 +160,12 @@ export function tabStrip(t, view) {
     const next = children[(i + by + children.length) % children.length];
     if (next && next.id !== active) run("layout.select", { stack: stackId, child: next.id });
   };
-  const title = (c) => c.title ?? TITLES[c.content?.mod] ?? c.content?.mod ?? c.id;
-  const need = children.reduce((sum, c) => sum + 22 + (ICONS[c.content?.mod] ? 20 : 0) + title(c).length * 7.2, 8);
+  const title = (c) => c.title ?? TITLES[c.content?.mod] ?? TITLES[c.id] ?? c.content?.mod ?? c.id;
+  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id];
+  const need = children.reduce((sum, c) => sum + 22 + (icon(c) ? 20 : 0) + title(c).length * 7.2, 8);
   const compact = view.width > 0 && need > view.width;
   const tab = (c) => {
-    const on = c.id === active, art = ICONS[c.content?.mod];
+    const on = c.id === active, art = icon(c);
     const short = compact && !on && Boolean(art);
     return h_flex().id(`tab-${c.id}`).h_full().px(10).gap(6).items_center().flex_none().text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
