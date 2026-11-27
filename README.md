@@ -28,9 +28,17 @@ A pinned space stays when its last terminal closes.
 - **git loom.**
   In a git repo with [git-loom](https://github.com/narnaud/git-loom) installed,
   the + menu opens `git-loom tui` in a tab that closes when it quits.
+- **Right sidebar.**
+  In a layout with a `sidebar-right` column, its panels show as tabs with icons, or stacked.
+  Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
+- **Settings.**
+  The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.
   Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.
+  When the right sidebar shows tabs, `cmd-shift-e` again moves the keyboard to them,
+  and once more back to the sidebar.
+  There, `cmd-shift-left`/`right` (or the arrows) switch tabs, and Esc goes back.
 
 ## Install
 
@@ -63,6 +71,9 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
   else the first terminal's folder.
   The space menu's **Change folder…** corrects it.
 - Agent details, the git line and folder checks work for spaces on this computer only.
+- The mod rearranges the shown layout's `sidebar-right` column to match its settings.
+  While Files and Changes are tabs there, Herdr's tab bar hides its buttons for them, in every layout.
+  They come back when the switch is off, or when another layout shows.
 - `space-patrol.demo` (for example `herdr-app do space-patrol.demo`) toggles made-up data, for screenshots.
 
 ## Credits

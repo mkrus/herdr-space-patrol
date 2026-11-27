@@ -21,6 +21,11 @@
       "title": "Focus the spaces sidebar",
       "command": "space-patrol.focusSidebar",
       "words": "keyboard navigate"
+    },
+    {
+      "title": "Space Patrol settings",
+      "command": "space-patrol.settings",
+      "words": "preferences color tabs panels"
     }
   ],
   "focusable": true

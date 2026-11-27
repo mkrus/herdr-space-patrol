@@ -1,0 +1,192 @@
+// The right sidebar (the column `sidebar-right`): its panels stacked, or in tabs
+// with this mod as the strip, and Herdr's Files and Changes panels among the tabs
+// if wanted. The sidebar copy rearranges the shown layout with layout.set.
+
+import { div, svg } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { layout, run, shared, setShared, settings } from "herdr";
+import { MOD } from "./store.js";
+
+export const RIGHT = "sidebar-right";
+export const STACK = "sidebar-right-tabs";
+const PANEL = "panel", BODY = "panel-body";
+// What layout.set takes away and puts back: { panels: { layoutName: node }, buttons: [...] | null }.
+const KEPT = "space-patrol.layout";
+
+const TITLES = { "github-prs": "Pull requests", "herdr-stats": "System", files: "Files", changes: "Changes" };
+const ICONS = {
+  "github-prs": "mods/github-prs/pr.svg", "herdr-stats": "mods/herdr-stats/activity.svg",
+  files: "mods/files/file.svg", changes: "mods/changes/changes.svg",
+};
+
+export function find(node, id) {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function parentOf(node, test) {
+  for (const child of node?.children ?? []) {
+    if (test(child)) return node;
+    const found = parentOf(child, test);
+    if (found) return found;
+  }
+  return null;
+}
+
+const official = (n) => n?.type === "block" && (n.content?.mod === "files" || n.content?.mod === "changes");
+const copy = (x) => JSON.parse(JSON.stringify(x));
+
+// The layout as the settings want it, or null when it is so already (or has no right sidebar).
+// `kept` is the Files and Changes column taken out before, to put back.
+export function arrange(current, prefs, kept) {
+  const root = copy(current);
+  const right = find(root, RIGHT);
+  if (!right) return null;
+  const stack = (right.children ?? []).find((c) => c.id === STACK && c.type === "stack");
+  // A mod that adds itself to the column lands beside the stack: it joins the tabs.
+  const blocks = (right.children ?? []).flatMap((c) => (c === stack ? c.children ?? [] : [c]));
+  const body = find(root, BODY);
+  const panels = [...blocks.filter(official), ...(body?.children ?? []).filter(official)];
+  const inTabs = prefs.rightTabs && prefs.panelsInTabs && panels.length > 0;
+  const list = [...blocks.filter((c) => !official(c)), ...(inTabs ? panels : [])];
+  let removed = null;
+
+  if (prefs.rightTabs) {
+    const active = list.some((c) => c.id === stack?.active) ? stack.active : list[0]?.id;
+    right.children = list.length ? [{
+      ...(stack ?? {}), id: STACK, type: "stack",
+      header: { content: { mod: MOD, props: { tabs: STACK } }, height: 34 },
+      ...(active ? { active } : {}), size: stack?.size ?? { weight: 1 }, children: list,
+    }] : [];
+  } else right.children = list.map((c) => ({ ...c, size: c.size ?? { weight: 1 } }));
+
+  if (inTabs && body) {
+    body.children = body.children.filter((c) => !official(c));
+    const panel = find(root, PANEL);
+    // A column left with an empty stack goes, kept to put back.
+    if (!body.children.length && panel && panel.children?.length === 1 && panel.children[0] === body) {
+      const parent = parentOf(root, (c) => c === panel);
+      parent.children = parent.children.filter((c) => c !== panel);
+      removed = panel;
+    }
+  } else if (!inTabs && panels.length) {
+    let home = find(root, BODY);
+    if (!home) {
+      const panel = kept ? copy(kept)
+        : { id: PANEL, type: "column", size: { px: 368 }, min: 280, max: 900, children: [{ id: BODY, type: "stack", children: [] }] };
+      panel.hidden = true;
+      home = find(panel, BODY);
+      const isMain = (c) => c.id === "main" || c.content?.tab === "active";
+      const row = parentOf(root, isMain);
+      if (!row || !home) return null;
+      row.children.splice(row.children.findIndex(isMain) + 1, 0, panel);
+    }
+    home.children = [...(home.children ?? []).filter((c) => !official(c)), ...panels];
+    if (!home.children.some((c) => c.id === home.active)) home.active = panels[0].id;
+  }
+  return JSON.stringify(root) === JSON.stringify(current) ? null : { root, removed };
+}
+
+// Run by the sidebar copy on its tick. The same change isn't sent twice,
+// so a layout that refuses it (a shipped one) isn't asked again and again.
+export function syncLayout(self, prefs) {
+  const current = layout();
+  if (!current) return;
+  const name = shared("layout") ?? "";
+  const kept = shared(KEPT) ?? {};
+  const next = arrange(current, prefs, kept.panels?.[name]);
+  const key = next && JSON.stringify([current, next.root]);
+  if (next && key !== self.layoutSent) {
+    self.layoutSent = key;
+    if (next.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
+    run("layout.set", { layout: next.root });
+    return;
+  }
+  syncButtons(current);
+}
+
+// The tab bar's Files and Changes buttons open the column taken out:
+// while the panels are tabs, they are hidden (shared "workspace.panels"), and come back after.
+export function syncButtons(current, out = false) {
+  const kept = shared(KEPT) ?? {};
+  const moved = !out && (find(current, RIGHT)?.children ?? []).some((c) => official(c) || (c.children ?? []).some(official));
+  const buttons = shared("workspace.panels") ?? ["files", "changes"];
+  if (moved && buttons.length) {
+    setShared(KEPT, { ...kept, buttons });
+    setShared("workspace.panels", []);
+  } else if (!moved && kept.buttons) {
+    setShared("workspace.panels", kept.buttons);
+    setShared(KEPT, { ...kept, buttons: null });
+  }
+}
+
+export const hasRight = () => Boolean(find(layout(), RIGHT));
+
+// Tab strips waiting for the keyboard. Copies share this module, so the sidebar
+// wakes them here: a mod command reaches only one copy, and focus() can't run in render.
+const waiting = new Set();
+export const focusAsked = () => new Promise((resolve) => waiting.add(resolve));
+export function askFocus() {
+  const all = [...waiting];
+  waiting.clear();
+  for (const resolve of all) resolve();
+  return all.length > 0;
+}
+
+// Whether the tab strip shows, so it can take the keyboard.
+export function tabsShown() {
+  const root = layout(), stack = find(root, STACK);
+  return !find(root, RIGHT)?.hidden && stack?.header?.content?.mod === MOD && (stack.children ?? []).some((c) => !c.hidden);
+}
+
+// The stack's header: each panel's icon and title.
+// When the titles don't fit, the tabs not shown keep only their icon.
+// With the keyboard (cmd-shift-e from the sidebar), cmd-shift-left/right or the arrows
+// switch tabs, and Esc goes back to the pane that had focus.
+export function tabStrip(t, view) {
+  const stackId = view.stack;
+  const stack = find(layout(), stackId);
+  const children = (stack?.children ?? []).filter((c) => !c.hidden);
+  const active = stack?.active ?? children[0]?.id;
+  const keyed = view.handle.is_focused();
+  const step = (by) => {
+    const i = children.findIndex((c) => c.id === active);
+    const next = children[(i + by + children.length) % children.length];
+    if (next && next.id !== active) run("layout.select", { stack: stackId, child: next.id });
+  };
+  const title = (c) => c.title ?? TITLES[c.content?.mod] ?? c.content?.mod ?? c.id;
+  const need = children.reduce((sum, c) => sum + 22 + (ICONS[c.content?.mod] ? 20 : 0) + title(c).length * 7.2, 8);
+  const compact = view.width > 0 && need > view.width;
+  const tab = (c) => {
+    const on = c.id === active, art = ICONS[c.content?.mod];
+    const short = compact && !on && Boolean(art);
+    return h_flex().id(`tab-${c.id}`).h_full().px(10).gap(6).items_center().flex_none().text_size(12.5)
+      .border_b(2).border_color(on ? t.accent : "#00000000")
+      .when(on && keyed, (el) => el.bg(t.selected))
+      .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
+      .hover((s) => s.text_color(t.foreground))
+      .when(short, (el) => el.tooltip(title(c)))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })
+      .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
+      .when(!short, (el) => el.child(div().truncate().child(title(c))));
+  };
+  return h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).px(4).gap(2).items_end().overflow_hidden()
+    .when(!keyed, (el) => el.bg(t.chrome).border_b(1).border_color(t.border))
+    // With the keyboard: framed and tinted in the accent color.
+    .when(keyed, (el) => el.bg(`${t.accent}26`).border_2().border_color(t.accent))
+    .on_key_down((e, cx) => {
+      const k = e.keystroke;
+      if (k === "cmd-shift-left" || k === "left" || k === "h") step(-1);
+      else if (k === "cmd-shift-right" || k === "right" || k === "l") step(1);
+      else if (k === "escape") run(`${MOD}.back`);
+      else return;
+      cx.stop_propagation();
+    })
+    .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
+    .children(children.map(tab));
+}

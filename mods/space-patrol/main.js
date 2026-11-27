@@ -11,11 +11,14 @@
 //   profileDelete the dialog deleting a profile
 //   profileEdit   a profile's dialog
 //   newSpace      the new space dialog
+//   settings      the settings dialog
+//   tabs          the right sidebar's tab strip (a stack's header)
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
-import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders } from "./store.js";
+import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
+import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens } from "./agents.js";
@@ -25,10 +28,17 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 const spaces = () => withFolders(herdrSpaces());
 
 const CHROME = "mods/workspace-chrome/";
-// The active space's header and frame: burnt yellow, in light and dark themes alike,
-// with dark text on it (white on yellow is hard to read).
-const ACTIVE = "#d4a017";
-const ACTIVE_INK = { fg: "#1a1405", dim: "#1a1405bb", hover: "#1a14052e" };
+// The active space's header and frame: one color in light and dark themes alike
+// (burnt yellow unless the settings say otherwise), with dark or white text,
+// whichever reads better on it.
+function inkOn(hex) {
+  const lin = (i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const base = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5) > 0.18 ? "#1a1405" : "#ffffff";
+  return { fg: base, dim: `${base}bb`, hover: `${base}2e` };
+}
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const highlight = () => (HEX.test(prefs().highlight) ? prefs().highlight : PREFS_DEFAULT.highlight);
+const SWATCHES = ["#d4a017", "#e07b39", "#d9534f", "#d6589b", "#8e6bd8", "#4a7fd6", "#1f9e9e", "#4a9e52"];
 const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
 // "<1m", "4m", "2h", "3d".
@@ -125,6 +135,8 @@ function moveProfile(id, by) {
   save({ profiles });
 }
 
+const openSettings = () => openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { settings: true } });
+
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
   run("tab.select", { id: tab.id });
@@ -141,6 +153,8 @@ export default class SpacesPlus extends View {
     if (p.profileDelete) return this.initProfileDelete(p);
     if (p.profileEdit) return this.initProfileEdit(p, cx);
     if (p.newSpace) return this.initNewSpace(p, cx);
+    if (p.settings) return this.initSettings(cx);
+    if (p.tabs) return this.initTabs(p, cx);
     this.initSidebar(cx);
   }
 
@@ -175,7 +189,10 @@ export default class SpacesPlus extends View {
         if (c === "newTab") newTab(front);
         else if (c === "newAgent") newTab(front, agentArgv(this.profileFor(front)));
         else if (c === "newSpace") this.openNewSpace();
-        else if (c === "focus" || c === "focusSidebar") this.takeFocus();
+        else if (c === "focus") this.takeFocus();
+        else if (c === "focusSidebar") this.cycleFocus();
+        else if (c === "back") { this.inTabs = null; this.goBack(); }
+        else if (c === "settings") openSettings();
         else if (c === "demo") this.demo = this.demo ? null : demoSource();
         cx.notify();
       }
@@ -312,6 +329,7 @@ export default class SpacesPlus extends View {
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
     this.handleRequest(cx);
+    syncLayout(this, prefs());
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
     this.trackSessions();
@@ -385,9 +403,20 @@ export default class SpacesPlus extends View {
     return this.cursor === key && Boolean(this.handle?.is_focused());
   }
 
+  // cmd-shift-e: to the sidebar, then to the right sidebar's tabs (when they show), and back.
+  cycleFocus() {
+    if (!this.handle.is_focused() || !tabsShown()) return this.takeFocus();
+    // What focused() says while the tabs have the keyboard: it changes if the person goes elsewhere.
+    const f = focused();
+    this.inTabs = { pane: f?.pane ?? null, terminal: f?.terminal ?? null };
+    if (!askFocus()) this.inTabs = null;
+  }
+
   takeFocus() {
-    if (!this.handle.is_focused()) {
-      const f = focused();
+    const f = focused();
+    const fromTabs = this.inTabs && this.inTabs.pane === (f?.pane ?? null) && this.inTabs.terminal === (f?.terminal ?? null);
+    this.inTabs = null;
+    if (!this.handle.is_focused() && !fromTabs) {
       const own = f?.pane && panes().find((p) => p.pane === f.pane)?.mod === MOD;
       this.back = f && !own ? { pane: f.pane, terminal: f.terminal } : null;
     }
@@ -439,8 +468,9 @@ export default class SpacesPlus extends View {
     const home = homeTab(s, ps);
     const folded = Boolean(d.folded[s.id]);
     const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
-    // Text on the header block: dark on the active space's yellow, the theme's elsewhere.
-    const ink = s.active ? ACTIVE_INK : { fg: t.foreground, dim: t.dim, hover: t.hover };
+    // Text on the header block: the ink for the active space's color, the theme's elsewhere.
+    const active = highlight();
+    const ink = s.active ? inkOn(active) : { fg: t.foreground, dim: t.dim, hover: t.hover };
     const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
       .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
       .on_click((_e, cx) => { cx.stop_propagation(); action(); })
@@ -461,7 +491,7 @@ export default class SpacesPlus extends View {
     // The header row and its git or folder line, on one background.
     // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
     const header = v_flex().id(`head-${s.id}`).rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
-      .bg(s.active ? ACTIVE : t.selected)
+      .bg(s.active ? active : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
       .on_click(() => run("space.select", { id: s.id }))
@@ -484,7 +514,7 @@ export default class SpacesPlus extends View {
     const aimed = this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
     return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).rounded(9)
-      .border_1().border_color(s.active ? ACTIVE : t.border).bg(t.surface)
+      .border_1().border_color(s.active ? active : t.border).bg(t.surface)
       .when(this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
@@ -679,7 +709,7 @@ export default class SpacesPlus extends View {
         .children(d.profiles.map(segment)))
       .child(div().id("profile-more").size(24).flex_none().flex().items_center().justify_center().rounded(6)
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Profile menu")
-        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 220, height: 220, props: { profileMenu: true } }))
+        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } }))
         .child("⋯"));
   }
 
@@ -778,7 +808,9 @@ export default class SpacesPlus extends View {
       .child(separator(t))
       .child(d.profiles.length > 1
         ? popupItem(t, o, "pm-delete", `Delete “${p.name}”…`, () => openOverlay({ mod: MOD, kind: "dialog", width: 440, props: { profileDelete: p.id } }), { danger: true })
-        : disabled("pm-delete", "Delete (the last profile stays)"));
+        : disabled("pm-delete", "Delete (the last profile stays)"))
+      .child(separator(t))
+      .child(popupItem(t, o, "pm-settings", "Settings…", openSettings));
   }
 
   // ---- delete profile dialog ----
@@ -942,6 +974,93 @@ export default class SpacesPlus extends View {
         .child(button(t, "ns-make", "Create", true, () => this.makeSpace())));
   }
 
+  // ---- right sidebar tab strip ----
+
+  initTabs(p, cx) {
+    this.role = "tabs";
+    this.stack = p.tabs;
+    this.width = 0;
+    this.handle = cx.focus_handle();
+    if (checking()) return;
+    cx.spawn(async (cx) => {
+      for (;;) {
+        await focusAsked();
+        this.handle.focus();
+        // focus() lands a frame later, and losing it redraws nothing: watch while it lasts.
+        let was = false;
+        for (let i = 0; ; i++) {
+          await cx.sleep(150);
+          const now = this.handle.is_focused();
+          if (now !== was) { was = now; cx.notify(); }
+          if (!now && i > 3) break;
+        }
+      }
+    });
+  }
+
+  // ---- settings dialog ----
+  // Changes apply at once; the sidebar rearranges the layout on its next tick.
+
+  initSettings(cx) {
+    this.role = "settings";
+    this.color = InputState.new({ value: highlight(), placeholder: PREFS_DEFAULT.highlight });
+    this.color.on("change", (_e, cx) => {
+      const v = this.color.value().trim();
+      const hex = /^[0-9a-fA-F]{6}$/.test(v) ? `#${v}` : v;
+      if (HEX.test(hex)) { savePrefs({ highlight: hex.toLowerCase() }); cx.notify(); }
+    });
+    this.color.on("submit", () => closeOverlay(this.overlay));
+  }
+
+  settingsView(t) {
+    const o = this.overlay, p = prefs(), now = highlight(), right = hasRight();
+    // A color set elsewhere (the palette's Defaults, another copy) shows in the field too.
+    if (now !== this.seen) {
+      this.seen = now;
+      if (this.color.value().toLowerCase() !== now) this.color.set_value(now);
+    }
+    const swatch = (c) => div().id(`sw-${c}`).size(24).flex_none().rounded(6).bg(c).cursor_pointer()
+      .border_2().border_color(c === now ? t.foreground : t.popover)
+      .on_click((_e, cx) => { savePrefs({ highlight: c }); this.color.set_value(c); cx.notify(); });
+    const ink = inkOn(now);
+    const sample = h_flex().h(30).px(10).gap(6).items_center().rounded(8).bg(now).border_1().border_color(now)
+      .child(icon("chevron-down", 11).text_color(ink.dim))
+      .child(div().flex_1().font_medium().text_color(ink.fg).child("Active space"))
+      .child(div().text_color(ink.dim).child("⋯"));
+    const toggle = (key, label, hint, on, enabled, action) => h_flex().id(key).gap(12).items_center()
+      .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => { action(); cx.notify(); }))
+      .when(!enabled, (el) => el.opacity(0.45))
+      .child(v_flex().flex_1().min_w(0).gap(2)
+        .child(div().text_size(12.5).child(label))
+        .child(div().text_size(11.5).text_color(t.dim).child(hint)))
+      .child(div().w(32).h(18).flex_none().rounded(9).p(2).flex().items_center()
+        .bg(on ? t.solid : t.input).when(on, (el) => el.justify_end())
+        .child(div().size(14).rounded(7).bg(on ? t.solid_foreground : t.background)));
+    return v_flex().id("settings").w_full().p(20).gap(16).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
+      .child(div().text_size(15).font_semibold().child("Space Patrol settings"))
+      .child(v_flex().gap(8)
+        .child(div().text_size(12).font_medium().text_color(t.muted).child("Active space color"))
+        .child(h_flex().gap(6).flex_wrap().children(SWATCHES.map(swatch)))
+        .child(h_flex().gap(8).items_center()
+          .child(div().w(110).h(30).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
+            .child(Input.new(this.color).w_full().text_size(12.5).text_color(t.foreground)))
+          .child(div().flex_1().min_w(0).child(sample))))
+      .child(div().h(1).bg(t.border))
+      .child(toggle("set-tabs", "Right sidebar panels in tabs", "Off: the panels are stacked, one above the other.",
+        p.rightTabs, right, () => savePrefs({ rightTabs: !p.rightTabs })))
+      .child(toggle("set-official", "Files and Changes in the tabs",
+        "They leave the tab bar's buttons and become tabs in the right sidebar.",
+        p.rightTabs && p.panelsInTabs, right && p.rightTabs, () => savePrefs({ panelsInTabs: !p.panelsInTabs })))
+      .when(!right, (el) => el.child(div().text_size(11.5).text_color(t.dim)
+        .child("This layout has no right sidebar: a column with the id “sidebar-right”.")))
+      .child(h_flex().pt(4).gap(8).justify_end()
+        .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
+          savePrefs(PREFS_DEFAULT); this.color.set_value(PREFS_DEFAULT.highlight); cx.notify();
+        }))
+        .child(button(t, "set-done", "Done", true, () => closeOverlay(o))));
+  }
+
   // ---- home tab ----
 
   initHome(p, cx) {
@@ -980,6 +1099,11 @@ export default class SpacesPlus extends View {
       .child(div().text_size(11.5).text_color(t.dim).child("This tab keeps the space open. Unpin it from the space menu."));
   }
 
+  // Another layout (or quitting): the tab bar gets its Files and Changes buttons back.
+  async close() {
+    if (this.role === "sidebar" && !checking()) syncButtons(null, true);
+  }
+
   render() {
     const t = theme();
     switch (this.role) {
@@ -990,6 +1114,8 @@ export default class SpacesPlus extends View {
       case "profileDelete": return this.profileDeleteView(t);
       case "profileEdit": return this.profileEditView(t);
       case "newSpace": return this.newSpaceView(t);
+      case "settings": return this.settingsView(t);
+      case "tabs": return tabStrip(t, this);
       default: return this.sidebar(t);
     }
   }

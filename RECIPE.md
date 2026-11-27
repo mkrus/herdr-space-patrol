@@ -13,10 +13,11 @@ A segmented profile selector sits at the bottom.
   One frame per space of the active profile, in Herdr's order, 8px apart.
   Then an "Other spaces" fold for spaces in no profile.
 - **Frame**: 1px `border`, radius 9, `surface` background.
-  The active space's frame border is burnt yellow `#d4a017`.
+  The active space's frame border is the highlight color, burnt yellow `#d4a017` unless the settings change it.
 - **Frame header**: flush with the frame, rounded on top only (radius 8).
   A folded space's header is rounded below too.
-  Its background is `selected`, or `#d4a017` with near-black text `#1a1405` for the active space.
+  Its background is `selected`, or the highlight color for the active space,
+  with near-black text `#1a1405` on light colors and white on dark ones.
   - Row 1, 30px: fold chevron, name (`font_medium`), a pin icon when pinned,
     then + (new tab menu) and ⋯ (space menu).
     Folded, it also shows the tab count and the space's status mark.
@@ -59,27 +60,47 @@ A segmented profile selector sits at the bottom.
 - **Profiles**: switching shows that profile's spaces and selects one of them if the shown space is elsewhere.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
   Herdr's own space order is kept grouped by profile, in profile order, then spaces in no profile.
-- **Profile menu**: Edit "<active>"…, New profile…, Move left, Move right, Delete "<active>"….
+- **Profile menu**: Edit "<active>"…, New profile…, Move left, Move right, Delete "<active>"…, Settings….
   The edit dialog has name, icon (text plus a grid of emoji), default agent command and environment.
   Deleting asks what to do with its spaces: move them to another profile, move them to Other, or close them.
+- **Settings dialog** (also `space-patrol.settings`): changes apply at once.
+  - Active space color: 8 swatches and a hex field, beside a sample header.
+  - "Right sidebar panels in tabs" (on by default): off, the panels are stacked.
+  - "Files and Changes in the tabs" (on by default, only with tabs).
+  The switches are dimmed when the layout has no `sidebar-right` column.
+- **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
+  When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
 - **New space dialog** (`cmd-n`): folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
   Spaces made elsewhere join the active profile too.
 - **Keyboard**: `space-patrol.focusSidebar` or `pane.go` gives the sidebar the keyboard.
   Up/Down or K/J move an outline, Enter opens, Left/Right or H/L fold, T and A open a terminal or an agent, Esc leaves.
+  `space-patrol.focusSidebar` from the sidebar gives the right sidebar's tab strip the keyboard, when it shows; from the strip, back to the sidebar.
+  The strip shows it with a 2px `accent` frame, an `accent` tint at 15% and a `selected` active tab.
+  It checks its focus every 150ms while it has the keyboard, since losing focus redraws nothing.
+  `cmd-shift-left`/`right`, Left/Right or H/L switch tabs; Esc goes back to the pane that had focus.
 
 ## Built from
 
 - One block in the layout: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
-  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`.
+  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `settings`, `tabs`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
 - `store.js`: state in `shared("space-patrol")`:
   `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders }`.
   Closed sessions in `shared("space-patrol.closed")`.
   On first start it imports `~/.config/herdr-space-folders.json` groups as profiles, read only.
+- Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs }`.
+- `panels.js`: the sidebar copy compares the shown layout with the settings every tick and sends `layout.set` when they differ.
+  Tabs: the column's blocks go in a stack `sidebar-right-tabs` whose header is this mod with `props: {tabs: "sidebar-right-tabs"}`.
+  Stacked: the blocks are the column's children, `weight: 1` each.
+  Blocks beside the stack join it, so a mod that adds itself to the column becomes a tab.
+  Files and Changes in the tabs: the `files` and `changes` blocks move from `panel-body` into the stack,
+  and the empty `panel` column goes, kept in `shared("space-patrol.layout")` to put back.
+  The shipped tab bar's Files and Changes buttons open that column,
+  so while it is gone `shared("workspace.panels")` is `[]`; the old value comes back after.
 - `launch.js`: new tabs with `tab.new {space, folder, argv}`;
   the profile's environment goes in front through `env K=V …`, since tab commands take no environment.
   The git loom tab starts with `hc run --bg --no-parent --rm --cwd <folder> --label herdr.space=<id> --label herdr.tab=<new id>`,
@@ -103,6 +124,11 @@ A segmented profile selector sits at the bottom.
 - `tab.new` with `argv` starts the program in a login shell that stays when it ends.
   Use `hc run` with Herdr's labels for a tab that closes with its program.
 - A popup's async work stops when the popup closes.
+- The shipped tab bar hides `panel` on a space switch when that space had no panel open.
+  Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
+- A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar waits.
+  The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
+- A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
 - Resume only works for Claude Code sessions the probe identified.
@@ -116,4 +142,7 @@ A segmented profile selector sits at the bottom.
 - An agent row shows its last tool call, and a running sub-agent shows as a `↳` row.
 - In a GitHub repo, the git line's icons open its pull requests and issues in the browser.
 - Quitting git loom (`q`) closes its tab.
+- "Right sidebar panels in tabs" off stacks the panels, and on puts them back in tabs, with no other change to the layout.
+- `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
+- With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
