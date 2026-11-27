@@ -109,6 +109,8 @@ A segmented profile selector sits at the bottom.
 - `store.js`: state in `shared("space-patrol")`:
   `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders }`.
   Closed sessions in `shared("space-patrol.closed")`.
+  A closed session takes Claude Code's own title from its transcript, read once:
+  `custom-title` (the person's rename), else `agent-name`, else `ai-title`.
   On first start it imports `~/.config/herdr-space-folders.json` groups as profiles, read only.
 - Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs }`.
 - `panels.js`: the sidebar copy compares the shown layout with the settings every tick and sends `layout.set` when they differ.
@@ -171,6 +173,8 @@ A segmented profile selector sits at the bottom.
 - `tab.new` with `argv` starts the program in a login shell that stays when it ends.
   Use `hc run` with Herdr's labels for a tab that closes with its program.
 - A popup's async work stops when the popup closes.
+- While Claude exits, Herdr shows the terminal's address ("t37") as the pane's title.
+  Don't record that as a session's title.
 - A mod pane has no `program`, so the shipped tab bar shows no icon for the home tab: its name is the icon.
 - Keys typed in the home tab's notes reach its root's `on_key_down` too: act on T and A only while the root has focus.
 - Claude Code's interactive client can park its conversation in a background job.

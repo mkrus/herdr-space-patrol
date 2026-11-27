@@ -23,7 +23,7 @@ import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -234,7 +234,10 @@ export default class SpacesPlus extends View {
       if (!p.terminal || p.terminal.includes("/") || p.program?.key !== "claude") continue;
       const w = this.agents.get(p.terminal);
       if (!w?.id) continue;
-      this.sessions.set(p.terminal, { session: w.id, space: spaceOfTab.get(p.tab), title: clean(p.title) || "Claude session", cwd: p.cwd, dir: w.dir ?? "" });
+      // While Claude exits, the pane's title is the terminal's address: keep the last real one.
+      const title = clean(p.title), before = this.sessions.get(p.terminal);
+      const real = title && title !== p.terminal ? title : before?.session === w.id ? before.title : "Claude session";
+      this.sessions.set(p.terminal, { session: w.id, space: spaceOfTab.get(p.tab), title: real, cwd: p.cwd, dir: w.dir ?? "" });
     }
     const live = new Set(terminals().filter((t) => t.state === "live").map((t) => t.address));
     const all = { ...closedAll() };
@@ -248,6 +251,22 @@ export default class SpacesPlus extends View {
       changed = true;
     }
     if (changed) setShared(CLOSED, all);
+  }
+
+  // Closed sessions take Claude Code's own title, read once from each transcript.
+  titleClosed(cx) {
+    if (this.titling) return;
+    const todo = Object.values(closedAll()).flat().filter((e) => !e.titled);
+    if (!todo.length) return;
+    this.titling = true;
+    cx.spawn(async (cx) => {
+      const titles = new Map();
+      for (const e of todo) titles.set(e.session, await sessionTitle(e.dir, e.session));
+      const named = (e) => (titles.has(e.session) ? { ...e, title: titles.get(e.session) || e.title, titled: true } : e);
+      setShared(CLOSED, Object.fromEntries(Object.entries(closedAll()).map(([space, list]) => [space, list.map(named)])));
+      this.titling = false;
+      cx.notify();
+    });
   }
 
   // What the mod keeps about spaces that are gone, now and then. Only spaces of
@@ -344,6 +363,7 @@ export default class SpacesPlus extends View {
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
     this.trackSessions();
+    this.titleClosed(cx);
     this.prune();
     const sp = spaces();
     this.renameHomes(sp);

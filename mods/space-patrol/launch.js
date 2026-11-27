@@ -75,6 +75,24 @@ export async function newProgramTab(space, argv) {
   return tab;
 }
 
+// Claude Code's own title for a session, from its transcript: the person's rename,
+// else the agent's name, else the title Claude made. Null when none is found.
+const TITLES = `for f in "$1"/projects/*/"$2".jsonl; do
+  [ -f "$f" ] && grep -E '"type":"(custom-title|agent-name|ai-title)"' "$f" | tail -20
+  break
+done`;
+export async function sessionTitle(dir, id) {
+  const r = await exec("sh", ["-c", TITLES, "sh", dir || expand("~/.claude"), id]).catch(() => null);
+  const found = {};
+  for (const line of (r?.stdout ?? "").split("\n")) {
+    try {
+      const j = JSON.parse(line);
+      found[j.type] = j.customTitle ?? j.agentName ?? j.aiTitle ?? found[j.type];
+    } catch {}
+  }
+  return found["custom-title"] || found["agent-name"] || found["ai-title"] || null;
+}
+
 // The tab that keeps a space open: one pane, this mod, never a terminal.
 export const HOME_NAME = "🛸";
 // Names home tabs had before.
