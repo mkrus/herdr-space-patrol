@@ -9,7 +9,7 @@ A pinned space stays when its last terminal closes.
 ## Features
 
 - **Persistent spaces.**
-  Pinning a space adds a small 📌 home tab, so Herdr never closes the space.
+  Pinning a space adds a small 🛸 home tab, so Herdr never closes the space.
 - **Home tab.**
   On the left: the space, buttons for a terminal and the profile's agent,
   each Claude account's 5-hour and 7-day limits, Codex's limits,

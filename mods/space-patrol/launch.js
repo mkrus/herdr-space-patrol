@@ -76,9 +76,9 @@ export async function newProgramTab(space, argv) {
 }
 
 // The tab that keeps a space open: one pane, this mod, never a terminal.
-export const HOME_NAME = "📌";
-// The name home tabs had before.
-export const OLD_HOME_NAME = "⌂";
+export const HOME_NAME = "🛸";
+// Names home tabs had before.
+export const OLD_HOME_NAMES = ["⌂", "📌"];
 export function homeTab(space, ps = panes()) {
   const ids = new Set(ps.filter((p) => p.mod === MOD && !p.terminal).map((p) => p.tab));
   return (space?.tabs ?? []).find((t) => ids.has(t.id)) ?? null;

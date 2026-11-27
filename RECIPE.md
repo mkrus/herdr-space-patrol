@@ -48,10 +48,11 @@ A segmented profile selector sits at the bottom.
   Right-click on a header opens the space menu.
 - **Drag** a header onto another header of the same profile to move it (`space.move`).
   A 2px accent line shows where it lands.
-- **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "📌", focus: false}`.
+- **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "🛸", focus: false}`.
   A space with a home tab never closes.
   Unpin closes it, after a confirm if it is the only tab.
-  Home tabs named "⌂" by older versions are renamed.
+  The sidebar marks a pinned space with Herdr's pin icon.
+  Home tabs named "⌂" or "📌" by older versions are renamed.
 - **The home tab** has two columns, which stack below 760px.
   The left one, 300px: the space name (22px), profile and folder;
   Terminal (Enter or T) and agent (A) buttons;
@@ -169,7 +170,7 @@ A segmented profile selector sits at the bottom.
 - `tab.new` with `argv` starts the program in a login shell that stays when it ends.
   Use `hc run` with Herdr's labels for a tab that closes with its program.
 - A popup's async work stops when the popup closes.
-- A mod pane has no `program`, so the shipped tab bar shows no icon for the home tab: its name is the pin.
+- A mod pane has no `program`, so the shipped tab bar shows no icon for the home tab: its name is the icon.
 - Keys typed in the home tab's notes reach its root's `on_key_down` too: act on T and A only while the root has focus.
 - Claude Code's interactive client can park its conversation in a background job.
   The probe then finds the client's session, whose transcript stops at the parking.

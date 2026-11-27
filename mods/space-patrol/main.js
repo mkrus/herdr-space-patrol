@@ -23,7 +23,7 @@ import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAME } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -332,7 +332,7 @@ export default class SpacesPlus extends View {
   renameHomes(sp) {
     for (const s of sp) {
       const home = homeTab(s);
-      if (home?.name === OLD_HOME_NAME) run("tab.rename", { id: home.id, name: HOME_NAME });
+      if (OLD_HOME_NAMES.includes(home?.name)) run("tab.rename", { id: home.id, name: HOME_NAME });
     }
   }
 
