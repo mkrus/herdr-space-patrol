@@ -44,6 +44,7 @@ A pinned space stays when its last terminal closes.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
+  Its "Sort spaces automatically" switch, off by default, locks dragging spaces by hand.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.
   Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.

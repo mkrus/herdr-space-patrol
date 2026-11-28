@@ -557,20 +557,21 @@ export default class SpacesPlus extends View {
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
     // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
+    const locked = prefs().autoSort;
     const header = v_flex().id(`head-${s.id}`).rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
       .bg(s.active ? active : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => this.openMenu(s.id))
-      .on_mouse_down("left", () => { this.pressed = s.id; this.over = s.id; })
+      .on_mouse_down("left", () => { if (!locked) { this.pressed = s.id; this.over = s.id; } })
       .on_mouse_move((_e, cx) => {
-        if (this.pressed && this.over !== s.id && this.sameGroup(this.pressed, s.id)) { this.over = s.id; cx.notify(); }
+        if (!locked && this.pressed && this.over !== s.id && this.sameGroup(this.pressed, s.id)) { this.over = s.id; cx.notify(); }
       })
       .on_mouse_up("left", (_e, cx) => {
         const from = this.pressed;
         this.pressed = null; this.over = null;
-        if (from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
+        if (!locked && from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
         cx.notify();
       })
       .child(row)
@@ -578,11 +579,11 @@ export default class SpacesPlus extends View {
     this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
     // Dragged over: a line where it would land, above when it moves up.
-    const aimed = this.pressed && this.pressed !== s.id && this.over === s.id;
+    const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
     return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).rounded(9)
       .border_1().border_color(s.active ? active : t.border).bg(t.surface)
-      .when(this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
+      .when(!locked && this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
       .child(header)
@@ -1121,6 +1122,8 @@ export default class SpacesPlus extends View {
         p.rightTabs && p.panelsInTabs, right && p.rightTabs, () => savePrefs({ panelsInTabs: !p.panelsInTabs })))
       .when(!right, (el) => el.child(div().text_size(11.5).text_color(t.dim)
         .child("This layout has no right sidebar: a column with the id “sidebar-right”.")))
+      .child(toggle("set-sort", "Sort spaces automatically", "Locks dragging spaces by hand.",
+        p.autoSort, true, () => savePrefs({ autoSort: !p.autoSort })))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
           savePrefs(PREFS_DEFAULT); this.color.set_value(PREFS_DEFAULT.highlight); cx.notify();

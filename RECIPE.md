@@ -48,9 +48,9 @@ A segmented profile selector sits at the bottom.
   Right-click on a header opens the space menu.
 - **Drag** a header onto another header of the same profile to move it (`space.move`).
   A 2px accent line shows where it lands.
-  - While "Sort spaces automatically" is on, a drag does nothing, for every header, "Other spaces" headers too. **Not built**
+  - While "Sort spaces automatically" is on, a drag does nothing, for every header, "Other spaces" headers too.
     The header shows no drag feedback at all: no drag cursor, no 0.5 opacity dim of the pressed frame, no drop line.
-    No `space.move` is sent. It stays so in demo mode. **Not built**
+    No `space.move` is sent. It stays so in demo mode.
 - **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "🛸", focus: false}`.
   A space with a home tab never closes.
   Unpin closes it, after a confirm if it is the only tab.
@@ -155,9 +155,11 @@ A segmented profile selector sits at the bottom.
   - Active space color: 8 swatches and a hex field, beside a sample header.
   - "Right sidebar panels in tabs" (on by default): off, the panels are stacked.
   - "Files and Changes in the tabs" (on by default, only with tabs).
-  - "Sort spaces automatically" (off by default): one global switch, applied at once. **Not built**
-    It is never dimmed, since the sort needs no `sidebar-right` column. **Not built**
-    "Defaults" resets it too, so it turns the sort off, and the switch-off rule applies. **Not built**
+  - "Sort spaces automatically" (off by default): one global switch, applied at once.
+    Its hint reads "Locks dragging spaces by hand."
+    It is never dimmed, since the sort needs no `sidebar-right` column.
+    "Defaults" resets it too, so it turns the sort off.
+    The switch-off rule then applies. **Not built**
   The two panel switches are dimmed when the layout has no `sidebar-right` column.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
@@ -185,9 +187,9 @@ A segmented profile selector sits at the bottom.
   A closed session takes Claude Code's own title from its transcript, read once:
   `custom-title` (the person's rename), else `agent-name`, else `ai-title`.
   On first start it imports `~/.config/herdr-space-folders.json` groups as profiles, read only.
-- Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs }`.
-  Planned: a key `autoSort`, a boolean. **Not built**
-  Planned: a store without it counts as off. **Not built**
+- Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs, autoSort }`.
+  `autoSort` is a boolean.
+  A store without it counts as off.
 - Auto sort, planned:
   - Only the sidebar copy sorts and keeps the group times and waits. **Not built**
     It reads `autoSort` from the shared settings store. **Not built**
@@ -325,8 +327,8 @@ A segmented profile selector sits at the bottom.
 - With it on, demo mode keeps its fixed order. **Not built**
 - After a restart, and after the switch goes off and on, the spaces sort into their groups at once.
   Each group keeps its current order, no space waits, and no two spaces share a time. **Not built**
-- The switch is off by default, and a store without `autoSort` counts as off. **Not built**
-- In the Settings dialog, "Defaults" with the switch on turns the sort off, and the spaces stay where they are. **Not built**
-- The switch is never dimmed, with or without a `sidebar-right` column. **Not built**
-- With it on, a header drag moves nothing; turned off, the spaces stay put and drag works. **Not built**
+- The switch is off by default, and a store without `autoSort` counts as off.
+- In the Settings dialog, "Defaults" with the switch on turns the sort off, and the spaces stay where they are.
+- The switch is never dimmed, with or without a `sidebar-right` column.
+- With it on, a header drag moves nothing; turned off, the spaces stay put and drag works.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
