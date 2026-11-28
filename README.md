@@ -31,7 +31,8 @@ A pinned space stays when its last terminal closes.
   With "Sort spaces automatically" on, each profile's spaces sort by agent status.
   The groups are blocked, working, done, idle, then empty.
   Inside a group, the space that joined last comes first.
-  A new status moves its space at once.
+  A space that turns blocked moves at once.
+  Any other move waits until the new status has lasted 5 seconds.
   Spaces in no profile keep their order.
 - **Agents in detail.**
   Each agent shows its status, its last tool call, running sub-agents and background shells.

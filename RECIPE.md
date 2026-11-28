@@ -87,7 +87,7 @@ A segmented profile selector sits at the bottom.
 - **Profiles**: switching shows that profile's spaces and selects one of them if the shown space is elsewhere.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
   Herdr's own space order is kept grouped by profile, in profile order, then spaces in no profile.
-  - **Auto sort**: with "Sort spaces automatically" on, each profile's spaces follow the rules below. **Not built**
+  - **Auto sort**: with "Sort spaces automatically" on, each profile's spaces follow the rules below.
     - Group order: blocked, working, done, idle, empty.
     - A space's group comes from its Herdr `status`, its most urgent agent: blocked, then done, then working, then idle.
       Herdr's API says so: `SpaceInfo.status` is the "Most urgent agent status in it (blocked > done > working > idle), or null" (`gpui-kit.d.ts`).
@@ -104,27 +104,27 @@ A segmented profile selector sits at the bottom.
       Spaces that join in the same tick get times in their current order.
       The first space in that order gets the newest time.
     - A space's group time is the moment it joins its group:
-      at once for blocked, after the 5-second wait for the others. **Not built**
+      at once for blocked, after the 5-second wait for the others.
       The sidebar keeps the times in memory only, with no stored key.
     - Startup baseline: the first read of `spaces()` gives each space its current group.
       It also gives each space its own time, in the current order.
       The first space in the order gets the newest time, so the current order holds inside each group.
       The sort starts after that read.
       A read with no local space does not count as the startup read.
-      After a restart, each group keeps its current order and no space waits. **Not built**
+      After a restart, each group keeps its current order and no space waits.
       A new space is one that appears after the startup read.
       It takes its place at once and joins its group at that moment.
-    - Timing: a space that turns blocked moves at once. **Not built**
-      Any other move waits until the space's new status has lasted 5 seconds. **Not built**
-      If the status changes again during the wait, the wait starts again from the new status. **Not built**
-      If it returns to its old group before the wait ends, nothing moves and its time stays. **Not built**
-      A space that waits keeps its old group and its old time until the wait ends. **Not built**
+    - Timing: a space that turns blocked moves at once.
+      Any other move waits until the space's new status has lasted 5 seconds.
+      If the status changes again during the wait, the wait starts again from the new status.
+      If it returns to its old group before the wait ends, nothing moves and its time stays.
+      A space that waits keeps its old group and its old time until the wait ends.
     - A new space, or a space moved into a profile, takes its place at once, with no 5-second wait.
       It joins its group at that moment, so it comes first in its group.
       A new space usually has no agent status, so it goes first among the empty spaces.
-      If a space started with an agent reports a status within a few ticks, the normal rules apply then. **Not built**
+      If a space started with an agent reports a status within a few ticks, the normal rules apply then.
     - The active space has no special place.
-    - Switching off clears all group times and all pending waits. **Not built**
+    - Switching off clears all group times and all pending waits.
       While it is off, no group times are kept.
     - At switch-on each space gets its own time, in the current order, as at the startup read.
       The first space in the order gets the newest time.
@@ -134,6 +134,7 @@ A segmented profile selector sits at the bottom.
       A space that leaves its profile, closes, or is on another machine loses them. **Not built**
       So a space moved from one profile to another is new in its new profile.
     - A space missing from `spaces()` for a moment, such as in a layout reload, keeps its time. **Not built**
+      Its wait, if any, starts again when it returns, so a new status must last 5 seconds from then.
       A space that leaves its profile loses its time at once.
       A closed space loses it on the terms `prune()` uses for a closed space's data.
       That is once this computer's layout is ready, and at most every 30 seconds. **Not built**
@@ -196,7 +197,7 @@ A segmented profile selector sits at the bottom.
     A popup's work stops when it closes; see "Watch out".
   - The sort is part of `groupOrder`'s order keeping, on the same local-only list.
     `groupOrder` sorts and indexes local spaces only.
-    It runs on the sidebar's tick, and the 5-second wait is measured on that tick. **Not built**
+    It runs on the sidebar's tick, and the 5-second wait is measured on that tick.
   - The existing guard does not resend the same moves within 1.5 seconds.
     It never delays a move that a new status needs.
   - The startup read is the first one once Herdr reports this computer's layout as ready (`machines()`).
@@ -312,10 +313,10 @@ A segmented profile selector sits at the bottom.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
 - With the switch on, a profile with space A working above space B blocked:
   A turning blocked moves A to the top at once, and `cmd-alt-]` and `cmd-1..9` follow the new order.
-- With it on and space C done, C turning idle drops it below the working and done spaces after 5 seconds, not before. **Not built**
-- With it on and space A working, a status that returns to working within 5 seconds moves nothing. **Not built**
-- With it on and space A waiting to move, a second status change restarts the 5 seconds. **Not built**
-- With it on and space A in a 5-second wait, A turning blocked moves it at once. **Not built**
+- With it on and space C done, C turning idle drops it below the working and done spaces after 5 seconds, not before.
+- With it on and space A working, a status that returns to working within 5 seconds moves nothing.
+- With it on and space A waiting to move, a second status change restarts the 5 seconds.
+- With it on and space A in a 5-second wait, A turning blocked moves it at once.
 - With it on and spaces D and E turning blocked in the same tick, both move to the top at once, in their current order.
 - With it on, a new space goes first among the empty spaces at once, and empty spaces are last.
 - With it on, after the startup read, another mover's `space.move` is undone on the sort's next tick, within 1.5 seconds at most.
@@ -324,7 +325,7 @@ A segmented profile selector sits at the bottom.
 - With it on, the active space sorts like any other.
 - With it on, demo mode keeps its fixed order.
 - After a restart, and after the switch goes off and on, the spaces sort into their groups at once.
-  Each group keeps its current order, no space waits, and no two spaces share a time. **Not built**
+  Each group keeps its current order, no space waits, and no two spaces share a time.
 - The switch is off by default, and a store without `autoSort` counts as off.
 - In the Settings dialog, "Defaults" with the switch on turns the sort off, and the spaces stay where they are.
 - The switch is never dimmed, with or without a `sidebar-right` column.

@@ -29,6 +29,7 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
 const GROUPS = ["blocked", "working", "done", "idle"];
+const WAIT_MS = 5000;
 const groupOf = (status) => { const i = GROUPS.indexOf(status); return i < 0 ? GROUPS.length : i; };
 
 const CHROME = "mods/workspace-chrome/";
@@ -177,7 +178,7 @@ export default class SpacesPlus extends View {
   initSidebar(cx) {
     this.role = "sidebar";
     this.known = new Set(herdrSpaces().map((s) => s.id));
-    // Auto sort, in memory: entries { profile, group, time } by space id, a time counter,
+    // Auto sort, in memory: entries { profile, group, time, wait } by space id, a time counter,
     // whether the startup read happened, the last tick's switch, and whether the sort is live.
     this.sort = { e: new Map(), n: 0, started: false, was: undefined, live: false };
     this.git = new Git();
@@ -382,10 +383,13 @@ export default class SpacesPlus extends View {
 
   // Auto sort entries for local spaces in a profile: the group a space is in and when it joined it.
   // Each tick, only while the switch is on and the startup read happened: drop the entries that
-  // no longer fit, then give a new time to every space that has no entry or changed group.
+  // no longer fit, then find the joins. A new space and a space that turns blocked join at once.
+  // Any other group change joins after WAIT_MS on its new status; the entry keeps the old group
+  // and time until then, and a return to the old group drops the wait.
+  // A space absent from the read keeps its group and time but loses its wait.
   // Joins in one tick get times in reverse current order, so the first one is the newest.
   keepGroups(sp, d) {
-    const st = this.sort, on = Boolean(prefs().autoSort);
+    const st = this.sort, on = Boolean(prefs().autoSort), now = Date.now();
     const local = sp.filter((s) => !s.machine);
     const startup = !st.started && local.length > 0 && machines().some((m) => m.name === null && m.layout === "ready");
     const switchedOn = on && st.was === false;
@@ -397,11 +401,18 @@ export default class SpacesPlus extends View {
     if (startup || switchedOn) st.e.clear();
     const joins = [];
     for (const s of sp) {
-      const e = st.e.get(s.id), profile = s.machine ? null : profileOf(s.id, d);
-      if (e && e.profile !== profile) st.e.delete(s.id);
-      if (profile && (!st.e.has(s.id) || st.e.get(s.id).group !== groupOf(s.status))) joins.push({ id: s.id, profile, group: groupOf(s.status) });
+      let e = st.e.get(s.id);
+      const profile = s.machine ? null : profileOf(s.id, d), group = groupOf(s.status);
+      if (e && e.profile !== profile) { st.e.delete(s.id); e = undefined; }
+      if (!profile) continue;
+      if (!e || (group === 0 && e.group !== 0)) joins.push({ id: s.id, profile, group });
+      else if (group === e.group) e.wait = null;
+      else if (e.wait?.group !== group) e.wait = { group, since: now };
+      else if (now - e.wait.since >= WAIT_MS) joins.push({ id: s.id, profile, group });
     }
-    for (const j of joins.reverse()) st.e.set(j.id, { profile: j.profile, group: j.group, time: ++st.n });
+    const seen = new Set(sp.map((s) => s.id));
+    for (const [id, e] of st.e) if (!seen.has(id)) e.wait = null;
+    for (const j of joins.reverse()) st.e.set(j.id, { profile: j.profile, group: j.group, time: ++st.n, wait: null });
   }
 
   // Home tabs made before the pin got their name.
