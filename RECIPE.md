@@ -130,14 +130,14 @@ A segmented profile selector sits at the bottom.
       The first space in the order gets the newest time.
       The spaces sort into their groups at once.
       Inside each group they keep their current order.
-    - Group times and waits are kept only for local spaces in a profile. **Not built**
-      A space that leaves its profile, closes, or is on another machine loses them. **Not built**
+    - Group times and waits are kept only for local spaces in a profile.
+      A space that leaves its profile, closes, or is on another machine loses them.
       So a space moved from one profile to another is new in its new profile.
-    - A space missing from `spaces()` for a moment, such as in a layout reload, keeps its time. **Not built**
+    - A space missing from `spaces()` for a moment, such as in a layout reload, keeps its time.
       Its wait, if any, starts again when it returns, so a new status must last 5 seconds from then.
       A space that leaves its profile loses its time at once.
       A closed space loses it on the terms `prune()` uses for a closed space's data.
-      That is once this computer's layout is ready, and at most every 30 seconds. **Not built**
+      That is once this computer's layout is ready, and at most every 30 seconds.
     - The sort moves Herdr's real order with `space.move`, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
       It sends no move when the order is right.
     - If something else moves a space (Herdr, another mod), the sort moves it back on its next tick.
@@ -207,7 +207,7 @@ A segmented profile selector sits at the bottom.
     So the startup read is the baseline, with no fixed delay.
   - "New" is defined under "Startup baseline".
     The sort does not use the existing `this.known` set, which `tick()` uses for the profile.
-  - Group times are dropped by a pass like `prune()`, on the terms under "How it behaves". **Not built**
+  - Group times are dropped by a pass like `prune()`, on the terms under "How it behaves".
   - A new space gets its profile before the order is kept, in the same tick.
     `tick()` assigns the profile first and passes it to `groupOrder`.
     So a new space never sorts as "Other spaces" first.

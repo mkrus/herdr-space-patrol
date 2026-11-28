@@ -304,6 +304,7 @@ export default class SpacesPlus extends View {
     if (!machines().some((m) => m.name === null && m.layout === "ready")) return;
     const ids = new Set(herdrSpaces().map((s) => s.id));
     if (!ids.size) return;
+    for (const id of this.sort.e.keys()) if (!ids.has(id)) this.sort.e.delete(id);
     const keep = (map) => Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => id.includes("/") || ids.has(id)));
     const d = data();
     const next = { of: keep(d.of), folded: keep(d.folded), folders: keep(d.folders) };
@@ -386,7 +387,7 @@ export default class SpacesPlus extends View {
   // no longer fit, then find the joins. A new space and a space that turns blocked join at once.
   // Any other group change joins after WAIT_MS on its new status; the entry keeps the old group
   // and time until then, and a return to the old group drops the wait.
-  // A space absent from the read keeps its group and time but loses its wait.
+  // A space absent from the read keeps its group and time but loses its wait, until `prune()` drops it.
   // Joins in one tick get times in reverse current order, so the first one is the newest.
   keepGroups(sp, d) {
     const st = this.sort, on = Boolean(prefs().autoSort), now = Date.now();
