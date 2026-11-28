@@ -28,6 +28,9 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
+const GROUPS = ["blocked", "working", "done", "idle"];
+const WAIT_MS = 5000;
+const groupOf = (status) => { const i = GROUPS.indexOf(status); return i < 0 ? GROUPS.length : i; };
 
 const CHROME = "mods/workspace-chrome/";
 // The active space's header and frame: one color in light and dark themes alike
@@ -175,6 +178,9 @@ export default class SpacesPlus extends View {
   initSidebar(cx) {
     this.role = "sidebar";
     this.known = new Set(herdrSpaces().map((s) => s.id));
+    // Auto sort, in memory: entries { profile, group, time, wait } by space id, a time counter,
+    // whether the startup read happened, the last tick's switch, and whether the sort is live.
+    this.sort = { e: new Map(), n: 0, started: false, was: undefined, live: false };
     this.git = new Git();
     this.recording = new Set();
     this.agents = new AgentWork();
@@ -298,6 +304,7 @@ export default class SpacesPlus extends View {
     if (!machines().some((m) => m.name === null && m.layout === "ready")) return;
     const ids = new Set(herdrSpaces().map((s) => s.id));
     if (!ids.size) return;
+    for (const id of this.sort.e.keys()) if (!ids.has(id)) this.sort.e.delete(id);
     const keep = (map) => Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => id.includes("/") || ids.has(id)));
     const d = data();
     const next = { of: keep(d.of), folded: keep(d.folded), folders: keep(d.folders) };
@@ -354,7 +361,15 @@ export default class SpacesPlus extends View {
     };
     const local = sp.filter((s) => !s.machine);
     const order = local.map((s) => s.id);
-    const target = local.map((s, i) => ({ id: s.id, i })).sort((a, b) => rank(a.id) - rank(b.id) || a.i - b.i).map((x) => x.id);
+    const byStatus = this.sort.live && !this.demo;
+    // Inside a profile: group, then the newest time. keepGroups gave each such space an entry.
+    const byGroup = (a, b) => {
+      if (!byStatus || rank(a.id) >= d.profiles.length) return 0;
+      const x = this.sort.e.get(a.id), y = this.sort.e.get(b.id);
+      return x.group - y.group || y.time - x.time;
+    };
+    const target = local.map((s, i) => ({ id: s.id, i }))
+      .sort((a, b) => rank(a.id) - rank(b.id) || byGroup(a, b) || a.i - b.i).map((x) => x.id);
     if (order.every((id, i) => id === target[i])) { this.ordering = null; return; }
     const key = JSON.stringify([order, target]);
     if (this.ordering?.key === key && Date.now() - this.ordering.at < 1500) return;
@@ -365,6 +380,40 @@ export default class SpacesPlus extends View {
       run("space.move", { id: target[i], index: i + 1 });
       order.splice(i, 0, order.splice(from, 1)[0]);
     }
+  }
+
+  // Auto sort entries for local spaces in a profile: the group a space is in and when it joined it.
+  // Each tick, only while the switch is on and the startup read happened: drop the entries that
+  // no longer fit, then find the joins. A new space and a space that turns blocked join at once.
+  // Any other group change joins after WAIT_MS on its new status; the entry keeps the old group
+  // and time until then, and a return to the old group drops the wait.
+  // A space absent from the read keeps its group and time but loses its wait, until `prune()` drops it.
+  // Joins in one tick get times in reverse current order, so the first one is the newest.
+  keepGroups(sp, d) {
+    const st = this.sort, on = Boolean(prefs().autoSort), now = Date.now();
+    const local = sp.filter((s) => !s.machine);
+    const startup = !st.started && local.length > 0 && machines().some((m) => m.name === null && m.layout === "ready");
+    const switchedOn = on && st.was === false;
+    st.was = on;
+    if (startup) st.started = true;
+    st.live = on && st.started;
+    if (!on) { st.e.clear(); return; }
+    if (!st.started) return;
+    if (startup || switchedOn) st.e.clear();
+    const joins = [];
+    for (const s of sp) {
+      let e = st.e.get(s.id);
+      const profile = s.machine ? null : profileOf(s.id, d), group = groupOf(s.status);
+      if (e && e.profile !== profile) { st.e.delete(s.id); e = undefined; }
+      if (!profile) continue;
+      if (!e || (group === 0 && e.group !== 0)) joins.push({ id: s.id, profile, group });
+      else if (group === e.group) e.wait = null;
+      else if (e.wait?.group !== group) e.wait = { group, since: now };
+      else if (now - e.wait.since >= WAIT_MS) joins.push({ id: s.id, profile, group });
+    }
+    const seen = new Set(sp.map((s) => s.id));
+    for (const [id, e] of st.e) if (!seen.has(id)) e.wait = null;
+    for (const j of joins.reverse()) st.e.set(j.id, { profile: j.profile, group: j.group, time: ++st.n, wait: null });
   }
 
   // Home tabs made before the pin got their name.
@@ -404,15 +453,24 @@ export default class SpacesPlus extends View {
     this.homesLast(sp);
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
-    this.groupOrder(sp, data());
-    const fresh = sp.filter((s) => !this.known.has(s.id));
-    if (!fresh.length) {
+    const of = this.adoptNew(sp);
+    const d = of ? { ...data(), of } : data();
+    this.keepGroups(sp, d);
+    this.groupOrder(sp, d);
+    if (of) cx.notify();
+    else {
       const want = shared(PENDING);
       if (want && Date.now() > want.until) setShared(PENDING, null);
-      return;
     }
+  }
+
+  // Gives each new space its profile, and a made one its folder and home tab.
+  // Returns the profile map it saved, or null when no space is new.
+  adoptNew(sp) {
+    const fresh = sp.filter((s) => !this.known.has(s.id));
+    if (!fresh.length) return null;
     for (const s of fresh) this.known.add(s.id);
-    const d = data(), of = { ...d.of };
+    const d = data(), of = { ...d.of }, change = { of };
     const want = shared(PENDING);
     let made = null;
     if (want) {
@@ -421,13 +479,13 @@ export default class SpacesPlus extends View {
       if (made) {
         setShared(PENDING, null);
         if (d.profiles.some((p) => p.id === want.profile)) of[made.id] = want.profile;
-        if (want.folder) save({ folders: { ...data().folders, [made.id]: want.folder } });
+        if (want.folder) change.folders = { ...d.folders, [made.id]: want.folder };
         if (want.pin) addHome(made.id);
       }
     }
     for (const s of fresh) if (s !== made && !(s.id in of) && !s.machine) of[s.id] = d.active;
-    save({ of });
-    cx.notify();
+    save(change);
+    return of;
   }
 
   profileFor(space, d = data()) {
@@ -557,20 +615,21 @@ export default class SpacesPlus extends View {
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
     // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
+    const locked = prefs().autoSort;
     const header = v_flex().id(`head-${s.id}`).rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
       .bg(s.active ? active : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => this.openMenu(s.id))
-      .on_mouse_down("left", () => { this.pressed = s.id; this.over = s.id; })
+      .on_mouse_down("left", () => { if (!locked) { this.pressed = s.id; this.over = s.id; } })
       .on_mouse_move((_e, cx) => {
-        if (this.pressed && this.over !== s.id && this.sameGroup(this.pressed, s.id)) { this.over = s.id; cx.notify(); }
+        if (!locked && this.pressed && this.over !== s.id && this.sameGroup(this.pressed, s.id)) { this.over = s.id; cx.notify(); }
       })
       .on_mouse_up("left", (_e, cx) => {
         const from = this.pressed;
         this.pressed = null; this.over = null;
-        if (from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
+        if (!locked && from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
         cx.notify();
       })
       .child(row)
@@ -578,11 +637,11 @@ export default class SpacesPlus extends View {
     this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
     // Dragged over: a line where it would land, above when it moves up.
-    const aimed = this.pressed && this.pressed !== s.id && this.over === s.id;
+    const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
     return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).rounded(9)
       .border_1().border_color(s.active ? active : t.border).bg(t.surface)
-      .when(this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
+      .when(!locked && this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
       .child(header)
@@ -1121,6 +1180,8 @@ export default class SpacesPlus extends View {
         p.rightTabs && p.panelsInTabs, right && p.rightTabs, () => savePrefs({ panelsInTabs: !p.panelsInTabs })))
       .when(!right, (el) => el.child(div().text_size(11.5).text_color(t.dim)
         .child("This layout has no right sidebar: a column with the id “sidebar-right”.")))
+      .child(toggle("set-sort", "Sort spaces automatically", "Sorts each profile's spaces by agent status.",
+        p.autoSort, true, () => savePrefs({ autoSort: !p.autoSort })))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
           savePrefs(PREFS_DEFAULT); this.color.set_value(PREFS_DEFAULT.highlight); cx.notify();

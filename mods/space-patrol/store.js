@@ -29,9 +29,10 @@ export function forgetClosed(spaceId, session) {
 export const ask = (kind, args) => setShared(REQUEST, { id: newId("r"), kind, ...args });
 
 // The settings dialog's choices: the active space's color, the right sidebar's
-// panels in tabs (else stacked), and Herdr's Files and Changes panels among those tabs.
+// panels in tabs (else stacked), Herdr's Files and Changes panels among those tabs,
+// and the automatic sort of spaces.
 export const PREFS = "space-patrol.settings";
-export const PREFS_DEFAULT = { highlight: "#d4a017", rightTabs: true, panelsInTabs: true };
+export const PREFS_DEFAULT = { highlight: "#d4a017", rightTabs: true, panelsInTabs: true, autoSort: false };
 export const prefs = () => ({ ...PREFS_DEFAULT, ...(shared(PREFS) ?? {}) });
 export const savePrefs = (change) => setShared(PREFS, { ...prefs(), ...change });
 
