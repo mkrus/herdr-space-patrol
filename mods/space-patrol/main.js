@@ -16,13 +16,14 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
+import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
@@ -77,10 +78,11 @@ function programIcon(t, p, size = 14) {
 }
 
 // What a pane shows: its given name, an agent's title, or the program and what it set.
-function paneLabel(p) {
+// `own`: the title in an agent's transcript, which the terminal title can miss.
+function paneLabel(p, own = null) {
   if (p.name) return p.name;
   const prog = p.program?.name ?? "";
-  if (p.program?.agent) return p.title || prog;
+  if (p.program?.agent) return own || p.title || prog;
   return p.title && p.title !== prog ? `${prog} · ${p.title}` : prog || p.title || "terminal";
 }
 
@@ -88,10 +90,11 @@ function paneLabel(p) {
 // the person gave, else its lead pane's live agent title, else its program.
 const clean = (text) => (text ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const leadPane = (mine) => mine.find((p) => p.program?.agent) ?? mine[0];
-function tabLabel(tab, lead) {
+function tabLabel(tab, lead, own = null) {
   const prog = lead?.program?.name;
   const base = tab.named ? tab.name : prog ?? "Terminal";
   if (!lead?.program?.agent) return base;
+  if (own && (tab.name === prog || !tab.named)) return own;
   const live = clean(lead.title);
   const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
@@ -187,7 +190,8 @@ export default class SpacesPlus extends View {
     this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     // Where the sidebar reads what it draws: Herdr and the mod's readings, or the demo's.
-    this.live = { spaces, panes, terminals, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a) };
+    this.live = { spaces, panes, terminals, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a),
+      title: (a) => { const id = this.agents.get(a)?.id; return id ? USAGE.claude.of(id)?.title ?? null : null; } };
     this.demo = null;
     this.src = this.live;
     if (checking()) return;
@@ -232,6 +236,14 @@ export default class SpacesPlus extends View {
       const path = await pickFolder({ prompt: "Use folder" });
       if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
     });
+  }
+
+  // Live Claude sessions' own titles, through the home tab's transcript reader.
+  readTitles(cx) {
+    if (window()?.visible === false) return;
+    const sessions = panes().filter((p) => p.terminal && p.program?.key === "claude")
+      .map((p) => this.agents.get(p.terminal)).filter((w) => w?.id).map((w) => ({ dir: w.dir || "", id: w.id }));
+    if (sessions.length) cx.spawn(async (cx) => { if (await USAGE.claude.refresh(sessions)) cx.notify(); });
   }
 
   // Claude sessions that end go to their space's "Recently closed", to resume.
@@ -383,6 +395,7 @@ export default class SpacesPlus extends View {
     syncLayout(this, prefs());
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
+    this.readTitles(cx);
     this.trackSessions();
     this.titleClosed(cx);
     this.prune();
@@ -607,7 +620,7 @@ export default class SpacesPlus extends View {
   // A pane's label: an agent's title, the command line of a program, or the shell and its title.
   label(p) {
     if (!p.name && !p.program?.agent && !p.program?.shell && p.terminal) return this.src.command(p.terminal) ?? paneLabel(p);
-    return paneLabel(p);
+    return paneLabel(p, p.terminal ? this.src.title(p.terminal) : null);
   }
 
   // Model, effort and context of an agent, for its row's tooltip.
@@ -659,7 +672,7 @@ export default class SpacesPlus extends View {
     const single = mine.length < 2;
     // A split tab's row shows the tab as the tab bar does; its panes have rows below.
     const lead = leadPane(mine);
-    const label = tab.named ? tab.name : !single ? tabLabel(tab, lead) : first ? this.label(first) : tab.name;
+    const label = tab.named ? tab.name : !single ? tabLabel(tab, lead, lead?.terminal ? this.src.title(lead.terminal) : null) : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
     this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null });
     const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()

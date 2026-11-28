@@ -119,6 +119,7 @@ export function demoSource() {
     git: (folder) => GIT[folder] ?? null,
     work: (address) => WORK[address] ?? null,
     command: (address) => (address === "dt3" ? "npm run dev" : null),
+    title: () => null,
     home: {
       ...HOME, spaces: () => SPACES, agents, panes: () => PANES, data: () => DATA,
       git: (folder) => GIT[folder] ?? null, gitReady: () => true, work: (address) => WORK[address] ?? null,

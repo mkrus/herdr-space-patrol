@@ -147,6 +147,11 @@ A segmented profile selector sits at the bottom.
     It counts each `requestId` once, since Claude Code writes a streamed message several times.
     A session whose file in `sessions/` has a `parkedJobId` is read from that job's transcript instead,
     which holds the whole conversation; the last turn there gives the live model and context.
+  - Titles: the same `awk` picks the `custom-title`, `agent-name` and `ai-title` records.
+    An agent card's title is the pane's name, else that title in the same order, else the terminal title.
+    The sidebar's agent rows and unnamed tabs use that title the same way.
+    The terminal title can miss a rename: after `claude --resume` it stays the shell's command line.
+    The sidebar also runs this reader, for every live Claude session, while the window shows.
   - Task lists: the same `awk` picks the `toolUseResult` of TaskCreate (`{"task":{"id","subject"}}`)
     and TaskUpdate (`{"success":true,"taskId",…,"statusChange":{"from","to"}}`) and replays them.
     Claude Code deletes a finished list from `~/.claude/tasks/<session>/` between turns,

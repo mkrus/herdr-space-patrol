@@ -283,7 +283,7 @@ function agentsSection(t, s, view) {
     const used = w?.id ? src.tokens(w.id) : null;
     // The transcript's last turn wins: it follows a conversation moved to a background job.
     const model = used?.model ?? w?.model ?? null;
-    return { a, p, w, model, effort: w?.effort ?? null, context: used?.context ?? w?.context ?? null,
+    return { a, p, w, model, title: used?.title ?? null, effort: w?.effort ?? null, context: used?.context ?? w?.context ?? null,
       window: model ? contextWindow(model) : null, tasks: used?.tasks ?? [], subUse: used?.subagents ?? {},
       use: used ? { input: used.input, read: used.read, output: used.output, cost: used.priced ? used.cost : null, partial: !used.priced ? used.cost : 0 } : null };
   });
@@ -307,7 +307,8 @@ function agentsSection(t, s, view) {
 function agentCard(t, s, r, view) {
   const { a, p, w } = r;
   const color = t[a.status] ?? t.idle;
-  const title = a.pane_name || (a.title || "").replace(/^[^\p{L}\p{N}]+/u, "") || a.program?.name || a.address;
+  // Claude Code keeps a rename in the transcript: the terminal title can miss it, as after --resume.
+  const title = a.pane_name || r.title || (a.title || "").replace(/^[^\p{L}\p{N}]+/u, "") || a.program?.name || a.address;
   const what = [a.program?.name, modelName(r.model), r.effort].filter(Boolean).join(" · ");
   const doing = w ? activityText(w.activity, a.status) : "";
   const extras = w?.shells?.length ? `${w.shells.length} shell${w.shells.length > 1 ? "s" : ""}` : "";

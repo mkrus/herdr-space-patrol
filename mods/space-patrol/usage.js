@@ -47,6 +47,7 @@ const SPAN_MS = { claude: 10000, codex: 30000, limits: 300000 };
 //   T <file> c <id> <subject>                  a task made with TaskCreate (subject JSON-escaped)
 //   T <file> s <id> <status>                   a task's new status, from TaskUpdate
 //   P <file>                                   a prompt the person typed
+//   N <file> <kind> <title>                    a custom-title, agent-name or ai-title record (JSON-escaped)
 //   O <file> <offset> <last request>           where the next read starts
 // A session that handed its conversation to a background job (Claude Code's parkedJobId)
 // is read from the job's transcript, which holds the whole conversation.
@@ -93,8 +94,14 @@ while IFS="$tab" read -r dir id; do
           }
         }
       }
+      function title(s,   k) {
+        if (!match(s, /^[{]"type":"(custom-title|agent-name|ai-title)"/)) return
+        k = substr(s, 10, RLENGTH - 10); s = substr(s, RLENGTH + 1)
+        if (match(s, /^,"[A-Za-z]+":"([^"\\\\]|\\\\.)*"/)) { s = substr(s, 1, RLENGTH - 1); sub(/^,"[A-Za-z]+":"/, "", s); print "N", f, k, s }
+      }
       function take(s,   u, m, req, w5, w1) {
         if (index(s, "\\"origin\\":{\\"kind\\":\\"human\\"")) print "P", f
+        title(s)
         if (index(s, "\\"toolUseResult\\":{\\"")) task(s)
         if (index(s, "\\"usage\\":{") == 0) return
         if (!match(s, /"requestId":"[^"]+"/)) return
@@ -165,7 +172,7 @@ export class ClaudeTokens {
           listed.add(file);
           // `sub`: the sub-agent's id, as the probe names it, for a sub-agent's transcript.
           const sub = /\/subagents\/agent-([^/]+)\.jsonl$/.exec(file)?.[1] ?? null;
-          if (!this.files.has(file)) this.files.set(file, { session, sub, offset: 0, last: "-", models: {}, model: null, context: null, tasks: new Map() });
+          if (!this.files.has(file)) this.files.set(file, { session, sub, offset: 0, last: "-", models: {}, model: null, context: null, tasks: new Map(), titles: {} });
         } else if (kind === "T") {
           const m = /^T (.+?\.jsonl) ([cs]) (\d+) (.*)$/.exec(line);
           const f = m && !m[1].includes("/subagents/") ? this.files.get(m[1]) : null;
@@ -173,6 +180,10 @@ export class ClaudeTokens {
         } else if (kind === "P") {
           const f = this.files.get(line.slice(2));
           if (f) f.promptSince = true;
+        } else if (kind === "N") {
+          const m = /^N (.+?\.jsonl) (custom-title|agent-name|ai-title) (.*)$/.exec(line);
+          const f = m && !m[1].includes("/subagents/") ? this.files.get(m[1]) : null;
+          if (f) { try { f.titles[m[2]] = JSON.parse(`"${m[3]}"`); } catch {} }
         } else if (kind === "C") {
           const context = Number(rest[rest.length - 1]), model = rest[rest.length - 2], file = rest.slice(0, -2).join(" ");
           const f = this.files.get(file);
@@ -201,6 +212,7 @@ export class ClaudeTokens {
   // { input, output, read, cost, priced, turns, model, context, tasks, subagents } for a
   // session, or null before its first read. `model` and `context`: its last turn's.
   // `tasks`: its current task list, [{ id, subject, status }] in order.
+  // `title`: Claude Code's own title: the person's rename, else the agent's name, else Claude's.
   // `subagents`: sub-agent id -> { input, output, read, cost, priced, turns, model, context },
   // each a share of the session's totals.
   of(session) {
@@ -215,6 +227,8 @@ export class ClaudeTokens {
         continue;
       }
       if (f.context) Object.assign(t, { model: f.model, context: f.context });
+      const n = f.titles ?? {};
+      t.title = n["custom-title"] || n["agent-name"] || n["ai-title"] || t.title;
       // A finished list goes once the person has sent a prompt after it.
       const finished = [...(f.tasks?.values() ?? [])].every((x) => x.status === "completed");
       if (f.tasks?.size && !(finished && f.promptSince)) t.tasks = [...f.tasks].map(([id, task]) => ({ id, ...task })).sort((a, b) => Number(a.id) - Number(b.id));
@@ -223,7 +237,7 @@ export class ClaudeTokens {
   }
 }
 
-const used = () => ({ input: 0, output: 0, read: 0, cost: 0, priced: true, turns: 0, model: null, context: null });
+const used = () => ({ input: 0, output: 0, read: 0, cost: 0, priced: true, turns: 0, model: null, context: null, title: null });
 
 // Adds one transcript's counts by model to `t`.
 function add(t, models) {
