@@ -210,9 +210,10 @@ A segmented profile selector sits at the bottom.
   - "New" is defined under "Startup baseline".
     The sort does not use the existing `this.known` set, which `tick()` uses for the profile. **Not built**
   - Group times are dropped by a pass like `prune()`, on the terms under "How it behaves". **Not built**
-  - A new space gets its profile and its group time before the sort runs, in the same tick.
-    In `tick()` the profile is assigned after `groupOrder` today, so this changes that order.
-    So a new space never sorts as "Other spaces" first. **Not built**
+  - A new space gets its profile before the order is kept, in the same tick.
+    `tick()` assigns the profile first and passes it to `groupOrder`.
+    So a new space never sorts as "Other spaces" first.
+  - A new space gets its group time in that same tick, before the sort runs. **Not built**
   - The 1.5-second guard is keyed on the current order and the target.
     When an outside move restores an order just seen, the undo can wait up to 1.5 seconds. **Not built**
 - `panels.js`: the sidebar copy compares the shown layout with the settings every tick and sends `layout.set` when they differ.

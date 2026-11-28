@@ -404,15 +404,22 @@ export default class SpacesPlus extends View {
     this.homesLast(sp);
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
-    this.groupOrder(sp, data());
-    const fresh = sp.filter((s) => !this.known.has(s.id));
-    if (!fresh.length) {
+    const of = this.adoptNew(sp);
+    this.groupOrder(sp, of ? { ...data(), of } : data());
+    if (of) cx.notify();
+    else {
       const want = shared(PENDING);
       if (want && Date.now() > want.until) setShared(PENDING, null);
-      return;
     }
+  }
+
+  // Gives each new space its profile, and a made one its folder and home tab.
+  // Returns the profile map it saved, or null when no space is new.
+  adoptNew(sp) {
+    const fresh = sp.filter((s) => !this.known.has(s.id));
+    if (!fresh.length) return null;
     for (const s of fresh) this.known.add(s.id);
-    const d = data(), of = { ...d.of };
+    const d = data(), of = { ...d.of }, change = { of };
     const want = shared(PENDING);
     let made = null;
     if (want) {
@@ -421,13 +428,13 @@ export default class SpacesPlus extends View {
       if (made) {
         setShared(PENDING, null);
         if (d.profiles.some((p) => p.id === want.profile)) of[made.id] = want.profile;
-        if (want.folder) save({ folders: { ...data().folders, [made.id]: want.folder } });
+        if (want.folder) change.folders = { ...d.folders, [made.id]: want.folder };
         if (want.pin) addHome(made.id);
       }
     }
     for (const s of fresh) if (s !== made && !(s.id in of) && !s.machine) of[s.id] = d.active;
-    save({ of });
-    cx.notify();
+    save(change);
+    return of;
   }
 
   profileFor(space, d = data()) {
