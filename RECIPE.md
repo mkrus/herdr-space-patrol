@@ -201,7 +201,7 @@ A segmented profile selector sits at the bottom.
   - The existing guard does not resend the same moves within 1.5 seconds.
     It never delays a move that a new status needs.
   - The startup read is the first one once Herdr reports this computer's layout as ready (`machines()`).
-    The sidebar uses the same guard today.
+    The sidebar uses the same guard.
     The read must have at least one local space.
   - Agent statuses are set at the first ready read.
     So the startup read is the baseline, with no fixed delay.
