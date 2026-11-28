@@ -48,6 +48,9 @@ A segmented profile selector sits at the bottom.
   Right-click on a header opens the space menu.
 - **Drag** a header onto another header of the same profile to move it (`space.move`).
   A 2px accent line shows where it lands.
+  - While "Sort spaces automatically" is on, a drag does nothing, for every header, "Other spaces" headers too. **Not built**
+    The header shows no drag feedback at all: no drag cursor, no 0.5 opacity dim of the pressed frame, no drop line.
+    No `space.move` is sent. It stays so in demo mode. **Not built**
 - **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "🛸", focus: false}`.
   A space with a home tab never closes.
   Unpin closes it, after a confirm if it is the only tab.
@@ -84,6 +87,67 @@ A segmented profile selector sits at the bottom.
 - **Profiles**: switching shows that profile's spaces and selects one of them if the shown space is elsewhere.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
   Herdr's own space order is kept grouped by profile, in profile order, then spaces in no profile.
+  - **Auto sort**: with "Sort spaces automatically" on, each profile's spaces follow the rules below. **Not built**
+    - Group order: blocked, working, done, idle, empty. **Not built**
+    - A space's group comes from its Herdr `status`, its most urgent agent: blocked, then done, then working, then idle. **Not built**
+      Herdr's API says so: `SpaceInfo.status` is the "Most urgent agent status in it (blocked > done > working > idle), or null" (`gpui-kit.d.ts`).
+      A space with a working and a done agent counts as done. **Not built**
+      Any `blocked` status counts, a permission prompt too. **Not built**
+      "Empty" is a space whose `status` is null, whatever terminals it has. **Not built**
+    - The sort key has three parts, in this order:
+      the profile's rank, as the profile grouping has it, then the group, then the newest group time. **Not built**
+      Spaces with no profile ("Other spaces") skip the group and time parts, so they keep their order. **Not built**
+      Spaces never sort across profiles. **Not built**
+      So inside a group the space that joined last comes first. **Not built**
+    - No two spaces share a group time. **Not built**
+      The sidebar gives each space its own time, so the key has no ties. **Not built**
+      Spaces that join in the same tick get times in their current order. **Not built**
+      The first space in that order gets the newest time. **Not built**
+    - A space's group time is the moment it joins its group:
+      at once for blocked, after the 5-second wait for the others. **Not built**
+      The sidebar keeps the times in memory only, with no stored key. **Not built**
+    - Startup baseline: the first read of `spaces()` gives each space its current group. **Not built**
+      It also gives each space its own time, in the current order. **Not built**
+      The first space in the order gets the newest time, so the current order holds inside each group. **Not built**
+      The sort starts after that read. **Not built**
+      A read with no local space does not count as the startup read. **Not built**
+      After a restart, each group keeps its current order and no space waits. **Not built**
+      A new space is one that appears after the startup read. **Not built**
+      It takes its place at once and joins its group at that moment. **Not built**
+    - Timing: a space that turns blocked moves at once. **Not built**
+      Any other move waits until the space's new status has lasted 5 seconds. **Not built**
+      If the status changes again during the wait, the wait starts again from the new status. **Not built**
+      If it returns to its old group before the wait ends, nothing moves and its time stays. **Not built**
+      A space that waits keeps its old group and its old time until the wait ends. **Not built**
+    - A new space, or a space moved into a profile, takes its place at once, with no 5-second wait. **Not built**
+      It joins its group at that moment, so it comes first in its group. **Not built**
+      A new space usually has no agent status, so it goes first among the empty spaces.
+      If a space started with an agent reports a status within a few ticks, the normal rules apply then. **Not built**
+    - The active space has no special place. **Not built**
+    - Switching off clears all group times and all pending waits. **Not built**
+      While it is off, no group times are kept. **Not built**
+    - At switch-on each space gets its own time, in the current order, as at the startup read. **Not built**
+      The first space in the order gets the newest time. **Not built**
+      The spaces sort into their groups at once. **Not built**
+      Inside each group they keep their current order. **Not built**
+    - Group times and waits are kept only for local spaces in a profile. **Not built**
+      A space that leaves its profile, closes, or is on another machine loses them. **Not built**
+      So a space moved from one profile to another is new in its new profile. **Not built**
+    - A space missing from `spaces()` for a moment, such as in a layout reload, keeps its time. **Not built**
+      A space that leaves its profile loses its time at once. **Not built**
+      A closed space loses it on the terms `prune()` uses for a closed space's data.
+      That is once this computer's layout is ready, and at most every 30 seconds. **Not built**
+    - The sort moves Herdr's real order with `space.move`, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar. **Not built**
+      It sends no move when the order is right. **Not built**
+    - If something else moves a space (Herdr, another mod), the sort moves it back on its next tick. **Not built**
+    - Spaces on other machines are not moved. **Not built**
+    - "Other spaces" (no profile) keep their order. **Not built**
+    - Turning the switch off leaves the spaces where they are, and drag works again. **Not built**
+    - Demo mode keeps its own fixed order. **Not built**
+      Only the status sort stops in demo mode, and it sends no `space.move` then. **Not built**
+      The existing profile grouping keeps running.
+      Group times and waits keep updating from the real spaces.
+      When demo mode ends, the sort goes on from those times. **Not built**
 - **Profile menu**: Edit "<active>"…, New profile…, Move left, Move right, Delete "<active>"…, Settings….
   The edit dialog has name, icon (text plus a grid of emoji), default agent command and environment.
   Deleting asks what to do with its spaces: move them to another profile, move them to Other, or close them.
@@ -91,7 +155,10 @@ A segmented profile selector sits at the bottom.
   - Active space color: 8 swatches and a hex field, beside a sample header.
   - "Right sidebar panels in tabs" (on by default): off, the panels are stacked.
   - "Files and Changes in the tabs" (on by default, only with tabs).
-  The switches are dimmed when the layout has no `sidebar-right` column.
+  - "Sort spaces automatically" (off by default): one global switch, applied at once. **Not built**
+    It is never dimmed, since the sort needs no `sidebar-right` column. **Not built**
+    "Defaults" resets it too, so it turns the sort off, and the switch-off rule applies. **Not built**
+  The two panel switches are dimmed when the layout has no `sidebar-right` column.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
 - **New space dialog** (`cmd-n`): folder (with Choose…), name, and "Pin" (on by default).
@@ -119,6 +186,33 @@ A segmented profile selector sits at the bottom.
   `custom-title` (the person's rename), else `agent-name`, else `ai-title`.
   On first start it imports `~/.config/herdr-space-folders.json` groups as profiles, read only.
 - Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs }`.
+  Planned: a key `autoSort`, a boolean. **Not built**
+  Planned: a store without it counts as off. **Not built**
+- Auto sort, planned:
+  - Only the sidebar copy sorts and keeps the group times and waits. **Not built**
+    It reads `autoSort` from the shared settings store. **Not built**
+    A popup's work stops when it closes; see "Watch out".
+  - The sort is part of `groupOrder`'s order keeping, on the same local-only list.
+    `groupOrder` sorts and indexes local spaces only. **Not built**
+    It runs on the sidebar's tick, and the 5-second wait is measured on that tick. **Not built**
+  - The existing guard does not resend the same moves within 1.5 seconds.
+    It never delays a move that a new status needs. **Not built**
+  - The startup read is the first one once Herdr reports this computer's layout as ready (`machines()`).
+    The sidebar uses the same guard today.
+    The read must have at least one local space. **Not built**
+  - Agent statuses may arrive a few ticks after the first read.
+    The coder checks in the running app whether statuses are set at the startup read.
+    If they arrive later, the sort must still meet the "Startup baseline" goal.
+    For example, it may treat statuses that arrive soon after the startup read as part of it.
+    It uses no fixed delay. **Not built**
+  - "New" is defined under "Startup baseline".
+    The sort does not use the existing `this.known` set, which `tick()` uses for the profile. **Not built**
+  - Group times are dropped by a pass like `prune()`, on the terms under "How it behaves". **Not built**
+  - A new space gets its profile and its group time before the sort runs, in the same tick.
+    In `tick()` the profile is assigned after `groupOrder` today, so this changes that order.
+    So a new space never sorts as "Other spaces" first. **Not built**
+  - The 1.5-second guard is keyed on the current order and the target.
+    When an outside move restores an order just seen, the undo can wait up to 1.5 seconds. **Not built**
 - `panels.js`: the sidebar copy compares the shown layout with the settings every tick and sends `layout.set` when they differ.
   Tabs: the column's blocks go in a stack `sidebar-right-tabs` whose header is this mod with `props: {tabs: "sidebar-right-tabs"}`.
   Stacked: the blocks are the column's children, `weight: 1` each.
@@ -194,6 +288,8 @@ A segmented profile selector sits at the bottom.
   The probe then finds the client's session, whose transcript stops at the parking.
 - The shipped tab bar hides `panel` on a space switch when that space had no panel open.
   Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
+- The auto sort assumes one sidebar copy.
+  Two windows with the sidebar would each keep their own times and fight over `space.move`. **Not built**
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar waits.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
@@ -214,4 +310,23 @@ A segmented profile selector sits at the bottom.
 - "Right sidebar panels in tabs" off stacks the panels, and on puts them back in tabs, with no other change to the layout.
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
+- With the switch on, a profile with space A working above space B blocked:
+  A turning blocked moves A to the top at once, and `cmd-alt-]` and `cmd-1..9` follow the new order. **Not built**
+- With it on and space C done, C turning idle drops it below the working and done spaces after 5 seconds, not before. **Not built**
+- With it on and space A working, a status that returns to working within 5 seconds moves nothing. **Not built**
+- With it on and space A waiting to move, a second status change restarts the 5 seconds. **Not built**
+- With it on and space A in a 5-second wait, A turning blocked moves it at once. **Not built**
+- With it on and spaces D and E turning blocked in the same tick, both move to the top at once, in their current order. **Not built**
+- With it on, a new space goes first among the empty spaces at once, and empty spaces are last. **Not built**
+- With it on, after the startup read, another mover's `space.move` is undone on the sort's next tick, within 1.5 seconds at most. **Not built**
+- With it on, "Other spaces" and spaces on other machines keep their order. **Not built**
+- With it on and a space moved into a profile, it takes its place at once, first in its group. **Not built**
+- With it on, the active space sorts like any other. **Not built**
+- With it on, demo mode keeps its fixed order. **Not built**
+- After a restart, and after the switch goes off and on, the spaces sort into their groups at once.
+  Each group keeps its current order, no space waits, and no two spaces share a time. **Not built**
+- The switch is off by default, and a store without `autoSort` counts as off. **Not built**
+- In the Settings dialog, "Defaults" with the switch on turns the sort off, and the spaces stay where they are. **Not built**
+- The switch is never dimmed, with or without a `sidebar-right` column. **Not built**
+- With it on, a header drag moves nothing; turned off, the spaces stay put and drag works. **Not built**
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
