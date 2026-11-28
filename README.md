@@ -48,6 +48,7 @@ A pinned space stays when its last terminal closes.
   the + menu opens `git-loom tui` in a tab that closes when it quits.
 - **Right sidebar.**
   In a layout with a `sidebar-right` column, its panels show as tabs with icons, or stacked.
+  A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.

@@ -4,7 +4,7 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { layout, run, shared, setShared, settings } from "herdr";
+import { layout, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
 
 export const RIGHT = "sidebar-right";
@@ -18,6 +18,28 @@ const ICONS = {
   "github-prs": "mods/github-prs/pr.svg", "herdr-stats": "mods/herdr-stats/activity.svg",
   files: "mods/files/file.svg", changes: "mods/changes/changes.svg",
 };
+
+// Icons that mods name in their own mod.json ("icon", relative to the mod's folder), once read.
+// Copies share this module, so each mod.json is read once.
+const modIcons = new Map(), reads = new Map();
+
+async function readIcon(mod) {
+  let icon = null;
+  try {
+    const name = JSON.parse((await readTextFile(`${appHome()}/mods/${mod}/mod.json`)) ?? "null")?.icon;
+    if (typeof name === "string" && name) icon = `mods/${mod}/${name}`;
+  } catch {}
+  modIcons.set(mod, icon);
+  return Boolean(icon);
+}
+
+// Reads the mod.json of each tab's mod that ICONS lacks; true when an icon came.
+export async function readIcons(stackId) {
+  const mods = (find(layout(), stackId)?.children ?? []).map((c) => c.content?.mod)
+    .filter((m) => typeof m === "string" && !ICONS[m] && !modIcons.has(m));
+  for (const m of mods) if (!reads.has(m)) reads.set(m, readIcon(m));
+  return (await Promise.all(mods.map((m) => reads.get(m)))).some(Boolean);
+}
 
 export function find(node, id) {
   if (node?.id === id) return node;
@@ -161,7 +183,7 @@ export function tabStrip(t, view) {
     if (next && next.id !== active) run("layout.select", { stack: stackId, child: next.id });
   };
   const title = (c) => c.title ?? TITLES[c.content?.mod] ?? TITLES[c.id] ?? c.content?.mod ?? c.id;
-  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id];
+  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modIcons.get(c.content?.mod);
   const need = children.reduce((sum, c) => sum + 22 + (icon(c) ? 20 : 0) + title(c).length * 7.2, 8);
   const compact = view.width > 0 && need > view.width;
   const tab = (c) => {

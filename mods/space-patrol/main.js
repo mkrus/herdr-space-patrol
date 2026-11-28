@@ -18,7 +18,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
-import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus } from "./panels.js";
+import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
@@ -1108,6 +1108,13 @@ export default class SpacesPlus extends View {
     this.width = 0;
     this.handle = cx.focus_handle();
     if (checking()) return;
+    // A tab added later gets its mod's icon too.
+    cx.spawn(async (cx) => {
+      for (;;) {
+        if (await readIcons(this.stack)) cx.notify();
+        await cx.sleep(2000);
+      }
+    });
     cx.spawn(async (cx) => {
       for (;;) {
         await focusAsked();

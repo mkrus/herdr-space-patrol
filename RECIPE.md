@@ -164,6 +164,9 @@ A segmented profile selector sits at the bottom.
   The two panel switches are dimmed when the layout has no `sidebar-right` column.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
+  A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
+  a single-color SVG path relative to its folder.
+  The built-in table comes first.
 - **New space dialog** (`cmd-n`): folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
   Spaces made elsewhere join the active profile too.
@@ -222,6 +225,10 @@ A segmented profile selector sits at the bottom.
   and the empty `panel` column goes, kept in `shared("space-patrol.layout")` to put back.
   The shipped tab bar's Files and Changes buttons open that column,
   so while it is gone `shared("workspace.panels")` is `[]`; the old value comes back after.
+  The strip reads `<appHome>/mods/<mod>/mod.json` once per tab's mod that `ICONS` lacks, and redraws when an icon comes.
+  It looks for new tabs every 2s.
+  A missing file, bad JSON or a non-string `icon` gives no icon.
+  Under `herdr-app check` it reads nothing.
 - `launch.js`: new tabs with `tab.new {space, folder, argv}`;
   the profile's environment goes in front through `env K=V …`, since tab commands take no environment.
   The git loom tab starts with `hc run --bg --no-parent --rm --cwd <folder> --label herdr.space=<id> --label herdr.tab=<new id>`,
