@@ -27,6 +27,12 @@ A pinned space stays when its last terminal closes.
   A profile has its own default agent and environment,
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
+- **Auto sort.**
+  With "Sort spaces automatically" on, each profile's spaces sort by agent status.
+  The groups are blocked, working, done, idle, then empty.
+  Inside a group, the space that joined last comes first.
+  A new status moves its space at once.
+  Spaces in no profile keep their order.
 - **Agents in detail.**
   Each agent shows its status, its last tool call, running sub-agents and background shells.
   Its tooltip gives the model, effort and context size.
@@ -44,7 +50,8 @@ A pinned space stays when its last terminal closes.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
-  Its "Sort spaces automatically" switch, off by default, locks dragging spaces by hand.
+  Its "Sort spaces automatically" switch is off by default.
+  While it is on, dragging spaces by hand does nothing.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.
   Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.

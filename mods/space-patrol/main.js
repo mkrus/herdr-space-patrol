@@ -28,6 +28,8 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
+const GROUPS = ["blocked", "working", "done", "idle"];
+const groupOf = (status) => { const i = GROUPS.indexOf(status); return i < 0 ? GROUPS.length : i; };
 
 const CHROME = "mods/workspace-chrome/";
 // The active space's header and frame: one color in light and dark themes alike
@@ -175,6 +177,9 @@ export default class SpacesPlus extends View {
   initSidebar(cx) {
     this.role = "sidebar";
     this.known = new Set(herdrSpaces().map((s) => s.id));
+    // Auto sort, in memory: entries { profile, group, time } by space id, a time counter,
+    // whether the startup read happened, the last tick's switch, and whether the sort is live.
+    this.sort = { e: new Map(), n: 0, started: false, was: undefined, live: false };
     this.git = new Git();
     this.recording = new Set();
     this.agents = new AgentWork();
@@ -354,7 +359,15 @@ export default class SpacesPlus extends View {
     };
     const local = sp.filter((s) => !s.machine);
     const order = local.map((s) => s.id);
-    const target = local.map((s, i) => ({ id: s.id, i })).sort((a, b) => rank(a.id) - rank(b.id) || a.i - b.i).map((x) => x.id);
+    const byStatus = this.sort.live && !this.demo;
+    // Inside a profile: group, then the newest time. keepGroups gave each such space an entry.
+    const byGroup = (a, b) => {
+      if (!byStatus || rank(a.id) >= d.profiles.length) return 0;
+      const x = this.sort.e.get(a.id), y = this.sort.e.get(b.id);
+      return x.group - y.group || y.time - x.time;
+    };
+    const target = local.map((s, i) => ({ id: s.id, i }))
+      .sort((a, b) => rank(a.id) - rank(b.id) || byGroup(a, b) || a.i - b.i).map((x) => x.id);
     if (order.every((id, i) => id === target[i])) { this.ordering = null; return; }
     const key = JSON.stringify([order, target]);
     if (this.ordering?.key === key && Date.now() - this.ordering.at < 1500) return;
@@ -365,6 +378,30 @@ export default class SpacesPlus extends View {
       run("space.move", { id: target[i], index: i + 1 });
       order.splice(i, 0, order.splice(from, 1)[0]);
     }
+  }
+
+  // Auto sort entries for local spaces in a profile: the group a space is in and when it joined it.
+  // Each tick, only while the switch is on and the startup read happened: drop the entries that
+  // no longer fit, then give a new time to every space that has no entry or changed group.
+  // Joins in one tick get times in reverse current order, so the first one is the newest.
+  keepGroups(sp, d) {
+    const st = this.sort, on = Boolean(prefs().autoSort);
+    const local = sp.filter((s) => !s.machine);
+    const startup = !st.started && local.length > 0 && machines().some((m) => m.name === null && m.layout === "ready");
+    const switchedOn = on && st.was === false;
+    st.was = on;
+    if (startup) st.started = true;
+    st.live = on && st.started;
+    if (!on) { st.e.clear(); return; }
+    if (!st.started) return;
+    if (startup || switchedOn) st.e.clear();
+    const joins = [];
+    for (const s of sp) {
+      const e = st.e.get(s.id), profile = s.machine ? null : profileOf(s.id, d);
+      if (e && e.profile !== profile) st.e.delete(s.id);
+      if (profile && (!st.e.has(s.id) || st.e.get(s.id).group !== groupOf(s.status))) joins.push({ id: s.id, profile, group: groupOf(s.status) });
+    }
+    for (const j of joins.reverse()) st.e.set(j.id, { profile: j.profile, group: j.group, time: ++st.n });
   }
 
   // Home tabs made before the pin got their name.
@@ -405,7 +442,9 @@ export default class SpacesPlus extends View {
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
     const of = this.adoptNew(sp);
-    this.groupOrder(sp, of ? { ...data(), of } : data());
+    const d = of ? { ...data(), of } : data();
+    this.keepGroups(sp, d);
+    this.groupOrder(sp, d);
     if (of) cx.notify();
     else {
       const want = shared(PENDING);
@@ -1129,7 +1168,7 @@ export default class SpacesPlus extends View {
         p.rightTabs && p.panelsInTabs, right && p.rightTabs, () => savePrefs({ panelsInTabs: !p.panelsInTabs })))
       .when(!right, (el) => el.child(div().text_size(11.5).text_color(t.dim)
         .child("This layout has no right sidebar: a column with the id “sidebar-right”.")))
-      .child(toggle("set-sort", "Sort spaces automatically", "Locks dragging spaces by hand.",
+      .child(toggle("set-sort", "Sort spaces automatically", "Sorts each profile's spaces by agent status.",
         p.autoSort, true, () => savePrefs({ autoSort: !p.autoSort })))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
