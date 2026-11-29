@@ -464,6 +464,7 @@ export default class SpacesPlus extends View {
     const sp = spaces();
     this.renameHomes(sp);
     this.homesLast(sp);
+    this.unfoldOnNewTab(sp);
     this.git.tick(sp.filter((s) => !s.machine).map((s) => s.folder), cx);
     if (this.followFront(sp)) cx.notify();
     const of = this.adoptNew(sp);
@@ -515,6 +516,22 @@ export default class SpacesPlus extends View {
 
   openNewSpace() {
     openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { newSpace: true } });
+  }
+
+  // A folded space opens when it gets a new tab, from any source.
+  unfoldOnNewTab(sp) {
+    const seen = this.tabsSeen ??= new Map(), folded = data().folded, open = [], ps = panes();
+    for (const s of sp) {
+      const home = homeTab(s, ps)?.id;
+      const ids = new Set(s.tabs.map((t) => t.id).filter((id) => id !== home)), was = seen.get(s.id);
+      seen.set(s.id, ids);
+      if (was && folded[s.id] && [...ids].some((id) => !was.has(id))) open.push(s.id);
+    }
+    for (const id of seen.keys()) if (!sp.some((s) => s.id === id)) seen.delete(id);
+    if (!open.length) return;
+    const next = { ...folded };
+    for (const id of open) delete next[id];
+    save({ folded: next });
   }
 
   toggleFold(id) {

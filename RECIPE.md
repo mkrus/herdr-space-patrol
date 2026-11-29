@@ -49,6 +49,7 @@ A segmented profile selector sits at the bottom.
 - **Clicks**: a header selects the space; a tab row selects its tab; a pane row focuses the pane;
   a pane-less terminal row opens `terminal.peek`.
   Right-click on a header opens the space menu.
+- **A new tab** in a folded space unfolds it, whatever made the tab.
 - **Drag** a header onto another header of the same profile to move it (`space.move`).
   A 2px accent line shows where it lands.
   - While "Sort spaces automatically" is on, a space in a profile drops only onto a space in the same status group.
