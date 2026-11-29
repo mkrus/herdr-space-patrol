@@ -80,9 +80,24 @@ A segmented profile selector sits at the bottom.
   then its model, tokens in and out and cost, and how long it runs.
   Its tokens come from its own transcript, `subagents/agent-<id>.jsonl`, and count in the agent's totals too.
   At the bottom: "This tab keeps the space open while it is pinned. Unpin it from the space menu."
-- **Space menu**: New terminal, New <agent>, Rename…, Pin/Unpin, Change folder…, Open in Finder,
+- **Space menu**: New terminal, New <agent>, Pin/Unpin, Space settings…, Open in Finder,
   Profile (move to a profile or to Other), Delete space….
-- **+ menu**: Terminal, the profile's agent, other installed agents (`knownAgents()`),
+- **Space settings dialog** (Space settings… in the space menu, or `space-patrol.spaceSettings` for the active space):
+  - "Name", sent with `space.rename` when it changes; empty gives the space its folder's name again.
+  - "Folder" with Choose…, for spaces on this computer only.
+    A typed folder that does not exist shows "<folder> is not a folder." in `blocked` and saves nothing.
+    Empty drops the mod's folder, so the first terminal's folder is taken again.
+  - "Default agent" chips, "Profile's (<program>)" first, then one per agent;
+    then one command field per agent: the profile's agent, the installed ones (`knownAgents()`), and any the space keeps.
+    A field's placeholder is the command the agent starts with otherwise.
+    An empty field keeps that command.
+    A default agent with an empty field keeps Herdr's command for it.
+  - Save applies all of it; Esc or Cancel nothing.
+  The space's default agent is what A, the home tab's button, the "+ <agent>" chip, New <agent> and `space-patrol.newAgent` start.
+  Every agent the space starts uses the space's command for it, with the profile's environment in front.
+  Resume is not changed.
+- **+ menu**: Terminal, the space's default agent (its command, with "Space" or the profile's name at the right),
+  other installed agents (`knownAgents()`),
   git loom (in a repo with `git-loom` installed), and Resume for recently closed Claude sessions.
 - **Profiles**: switching shows that profile's spaces and selects one of them if the shown space is elsewhere.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
@@ -185,11 +200,14 @@ A segmented profile selector sits at the bottom.
 - One block in the layout: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
-  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `settings`, `tabs`.
+  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
 - `store.js`: state in `shared("space-patrol")`:
-  `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders }`.
+  `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders, spaceAgents }`.
+  `spaceAgents`: `{space: { main: program | null, run: {program: argv} }}`, keyed by the command's first word.
+  An older store without it means no space has its own agents.
+  Like `of`, `folded` and `folders`, it loses the spaces that are gone.
   Closed sessions in `shared("space-patrol.closed")`.
   A closed session takes Claude Code's own title from its transcript, read once:
   `custom-title` (the person's rename), else `agent-name`, else `ai-title`.
@@ -342,4 +360,7 @@ A segmented profile selector sits at the bottom.
 - In the Settings dialog, "Defaults" with the switch on turns the sort off, and the spaces stay where they are.
 - The switch is never dimmed, with or without a `sidebar-right` column.
 - With it on, a header drag moves nothing; turned off, the spaces stay put and drag works.
+- A space whose Space settings have `claude --model sonnet` starts Claude Code with Sonnet from A, the home tab, the chip and both menus.
+  Other spaces in the profile still start the profile's command.
+- A space with Codex as its default agent starts Codex from A, and Claude Code stays in the + menu.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.

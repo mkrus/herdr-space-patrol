@@ -24,7 +24,7 @@ import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { USAGE } from "./usage.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle } from "./launch.js";
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
@@ -151,6 +151,7 @@ function moveProfile(id, by) {
 }
 
 const openSettings = () => openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { settings: true } });
+const openSpaceSettings = (id) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { spaceSettings: id } });
 
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
@@ -168,6 +169,7 @@ export default class SpacesPlus extends View {
     if (p.profileDelete) return this.initProfileDelete(p);
     if (p.profileEdit) return this.initProfileEdit(p, cx);
     if (p.newSpace) return this.initNewSpace(p, cx);
+    if (p.spaceSettings) return this.initSpaceSettings(p, cx);
     if (p.settings) return this.initSettings(cx);
     if (p.tabs) return this.initTabs(p, cx);
     this.initSidebar(cx);
@@ -208,12 +210,13 @@ export default class SpacesPlus extends View {
         const c = String(await nextCommand()).split(".").pop();
         const front = spaces().find((s) => s.active);
         if (c === "newTab") newTab(front);
-        else if (c === "newAgent") newTab(front, agentArgv(this.profileFor(front)));
+        else if (c === "newAgent") newTab(front, this.argvIn(front));
         else if (c === "newSpace") this.openNewSpace();
         else if (c === "focus") this.takeFocus();
         else if (c === "focusSidebar") this.cycleFocus();
         else if (c === "back") { this.inTabs = null; this.goBack(); }
         else if (c === "settings") openSettings();
+        else if (c === "spaceSettings" && front) openSpaceSettings(front.id);
         else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
         cx.notify();
       }
@@ -237,10 +240,6 @@ export default class SpacesPlus extends View {
       run("space.select", { id: s.id });
       run("tab.select", { id: tab });
       if (r.name) run("tab.rename", { id: tab, name: r.name });
-    });
-    else if (r.kind === "changeFolder") cx.spawn(async (cx) => {
-      const path = await pickFolder({ prompt: "Use folder" });
-      if (path) { save({ folders: { ...data().folders, [s.id]: path } }); cx.notify(); }
     });
   }
 
@@ -307,8 +306,8 @@ export default class SpacesPlus extends View {
     for (const id of this.sort.e.keys()) if (!ids.has(id)) this.sort.e.delete(id);
     const keep = (map) => Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => id.includes("/") || ids.has(id)));
     const d = data();
-    const next = { of: keep(d.of), folded: keep(d.folded), folders: keep(d.folders) };
-    if (["of", "folded", "folders"].some((k) => Object.keys(next[k]).length !== Object.keys(d[k]).length)) save(next);
+    const next = { of: keep(d.of), folded: keep(d.folded), folders: keep(d.folders), spaceAgents: keep(d.spaceAgents) };
+    if (["of", "folded", "folders", "spaceAgents"].some((k) => Object.keys(next[k]).length !== Object.keys(d[k]).length)) save(next);
     const closed = closedAll();
     if (Object.keys(keep(closed)).length !== Object.keys(closed).length) setShared(CLOSED, keep(closed));
   }
@@ -492,6 +491,14 @@ export default class SpacesPlus extends View {
     return d.profiles.find((p) => p.id === profileOf(space?.id, d)) ?? activeProfile(d);
   }
 
+  // What a space starts for `program` (null: its default agent), and that with the profile's environment.
+  runIn(space, d = data(), program = null, fallback = null) {
+    return spaceRun(this.profileFor(space, d), d.spaceAgents?.[space?.id], program, fallback);
+  }
+  argvIn(space, d = data(), program = null, fallback = null) {
+    return agentArgv(this.profileFor(space, d), this.runIn(space, d, program, fallback));
+  }
+
   openNewSpace() {
     openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { newSpace: true } });
   }
@@ -586,7 +593,7 @@ export default class SpacesPlus extends View {
       return done();
     }
     if (key === "t") { newTab(item.space); return done(); }
-    if (key === "a") { newTab(item.space, agentArgv(this.profileFor(item.space))); return done(); }
+    if (key === "a") { newTab(item.space, this.argvIn(item.space)); return done(); }
   }
 
   frame(t, s, ps, d) {
@@ -758,13 +765,13 @@ export default class SpacesPlus extends View {
   }
 
   emptyRow(t, s) {
-    const profile = this.profileFor(s, this.src.data());
+    const d = this.src.data();
     const chip = (key, label, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(6).border_1().border_color(t.border)
       .text_size(12).text_color(t.muted).cursor_pointer().hover((st) => st.bg(t.hover).text_color(t.foreground))
       .on_click(action).child(icon("plus", 10)).child(label);
     return h_flex().px(10).py(4).gap(6)
       .child(chip(`empty-term-${s.id}`, "Terminal", () => newTab(s)))
-      .child(chip(`empty-agent-${s.id}`, agentRun(profile)[0], () => newTab(s, agentArgv(profile))));
+      .child(chip(`empty-agent-${s.id}`, this.runIn(s, d)[0], () => newTab(s, this.argvIn(s, d))));
   }
 
   openMenu(id) {
@@ -845,7 +852,7 @@ export default class SpacesPlus extends View {
     const s = spaces().find((x) => x.id === this.target);
     const o = this.overlay;
     if (!s) return v_flex().p(10).bg(t.popover).child("Space closed");
-    const d = data(), profile = this.profileFor(s, d), home = homeTab(s);
+    const d = data(), home = homeTab(s);
     const mine = profileOf(s.id, d);
     const close = () => openOverlay({ mod: "confirm", kind: "dialog", width: 400,
       props: { title: `Delete ${s.name}?`, detail: "Its terminals and agents stop.", command: { name: "space.close", args: { id: s.id, confirmed: true } } } });
@@ -856,11 +863,10 @@ export default class SpacesPlus extends View {
     };
     return v_flex().id("menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
       .child(popupItem(t, o, "m-term", "New terminal", () => ask("newTab", { space: s.id })))
-      .child(popupItem(t, o, "m-agent", `New ${agentRun(profile)[0]}`, () => ask("newTab", { space: s.id, argv: agentArgv(profile) })))
+      .child(popupItem(t, o, "m-agent", `New ${this.runIn(s, d)[0]}`, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d) })))
       .child(separator(t))
-      .child(popupItem(t, o, "m-rename", "Rename…", () => run("space.rename", { id: s.id })))
       .child(home ? popupItem(t, o, "m-unpin", "Unpin", unpin) : popupItem(t, o, "m-pin", "Pin (keep when empty)", () => addHome(s.id)))
-      .when(!s.machine, (el) => el.child(popupItem(t, o, "m-folder", "Change folder…", () => ask("changeFolder", { space: s.id }))))
+      .child(popupItem(t, o, "m-settings", "Space settings…", () => openSpaceSettings(s.id)))
       .when(Boolean(s.folder) && !s.machine, (el) => el.child(popupItem(t, o, "m-finder", "Open in Finder", () => exec("open", [s.folder]).catch(() => null))))
       .child(separator(t))
       .child(section(t, "Profile"))
@@ -900,17 +906,17 @@ export default class SpacesPlus extends View {
     const s = spaces().find((x) => x.id === this.target);
     const o = this.overlay;
     if (!s) return v_flex().p(10).bg(t.popover).child("Space closed");
-    const profile = this.profileFor(s);
-    const def = agentRun(profile);
+    const d = data(), profile = this.profileFor(s, d);
+    const def = this.runIn(s, d);
     const others = (this.agents ?? []).filter((a) => a.run[0] !== def[0]);
     return v_flex().id("add").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
       .child(popupItem(t, o, "a-term", "Terminal", () => ask("newTab", { space: s.id }), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
       .when(this.repo, (el) => el.child(popupItem(t, o, "a-loom", "git loom", () => ask("programTab", { space: s.id, argv: ["git-loom", "tui"], name: "git loom" }),
         { right: icon("git-branch", 12).text_color(t.dim) })))
-      .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => ask("newTab", { space: s.id, argv: agentArgv(profile) }),
-        { right: div().text_size(11).text_color(t.dim).child(profile.name) }))
+      .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d) }),
+        { right: div().text_size(11).text_color(t.dim).child(d.spaceAgents?.[s.id]?.main || d.spaceAgents?.[s.id]?.run?.[def[0]] ? "Space" : profile.name) }))
       .when(others.length > 0, (el) => el.child(separator(t)).child(section(t, "Other agents"))
-        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => ask("newTab", { space: s.id, argv: agentArgv(profile, a.run) })))))
+        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d, a.run[0], a.run) })))))
       .when(closedIn(s.id).length > 0, (el) => el.child(separator(t)).child(section(t, "Resume"))
         .children(closedIn(s.id).map((e) => popupItem(t, o, `a-resume-${e.session}`, e.title, () => {
           forgetClosed(s.id, e.session);
@@ -1054,6 +1060,114 @@ export default class SpacesPlus extends View {
         .child(button(t, "pe-save", "Save", true, () => this.saveProfile())));
   }
 
+  // ---- space settings dialog ----
+  // Its name, its folder, its default agent, and the command each agent starts with in it.
+
+  initSpaceSettings(p, cx) {
+    this.role = "spaceSettings";
+    this.target = p.spaceSettings;
+    const d = data(), cfg = d.spaceAgents?.[this.target] ?? {};
+    const s = spaces().find((x) => x.id === this.target);
+    this.name = InputState.new({ value: s?.name ?? "", placeholder: "Its folder's name if empty" });
+    this.folder = InputState.new({ value: shortPath(s?.folder ?? ""), placeholder: "e.g. ~/dev/my-app" });
+    this.folderError = null;
+    this.base = agentRun(this.profileFor(s, d));
+    this.main = cfg.main ?? null;
+    this.loaded = false;
+    this.rows = []; // { program, name, input, run }
+    const add = (program, name, run) => {
+      const input = InputState.new({ value: joinArgs(cfg.run?.[program] ?? []), placeholder: joinArgs(run) });
+      input.on("submit", (_e, cx) => this.saveSpaceSettings(cx));
+      this.rows.push({ program, name, input, run });
+    };
+    for (const input of [this.name, this.folder]) input.on("submit", (_e, cx) => this.saveSpaceSettings(cx));
+    add(this.base[0], this.base[0], this.base);
+    for (const program of Object.keys(cfg.run ?? {})) if (program !== this.base[0]) add(program, program, [program]);
+    // The installed agents, named as Herdr names them.
+    cx.spawn(async (cx) => {
+      let known = [];
+      try { known = (await knownAgents()).filter((a) => a.installed); } catch {}
+      for (const a of known) {
+        const row = this.rows.find((r) => r.program === a.run[0]);
+        if (!row) add(a.run[0], a.name, a.run);
+        else { row.name = a.name; if (row.program !== this.base[0]) row.run = a.run; }
+      }
+      this.loaded = true;
+      cx.notify();
+    });
+    cx.timer.after(300, () => this.name.focus());
+  }
+
+  // A typed folder must exist; nothing is saved until it does.
+  saveSpaceSettings(cx) {
+    const s = spaces().find((x) => x.id === this.target);
+    if (!s) return closeOverlay(this.overlay);
+    const typed = this.folder.value().trim();
+    const folder = typed && expand(typed);
+    const moved = !s.machine && folder !== (s.folder ?? "");
+    cx.spawn(async (cx) => {
+      if (moved && folder && !(await folderExists(folder))) {
+        this.folderError = `${typed} is not a folder.`;
+        cx.notify();
+        return;
+      }
+      const name = this.name.value().trim();
+      if (name !== s.name) run("space.rename", { id: s.id, name });
+      const d = data();
+      const folders = { ...d.folders };
+      if (moved) { if (folder) folders[s.id] = folder; else delete folders[s.id]; }
+      const runs = {};
+      for (const r of this.rows) {
+        const argv = splitArgs(r.input.value());
+        if (argv.length) runs[r.program] = argv;
+      }
+      // A default agent with an empty field starts as Herdr starts it.
+      const main = this.rows.find((r) => r.program === this.main);
+      if (main && !runs[main.program] && main.program !== this.base[0]) runs[main.program] = main.run;
+      const all = { ...d.spaceAgents };
+      if (this.main || Object.keys(runs).length) all[s.id] = { main: this.main, run: runs };
+      else delete all[s.id];
+      save({ folders, spaceAgents: all });
+      closeOverlay(this.overlay);
+    });
+  }
+
+  spaceSettingsView(t) {
+    const o = this.overlay;
+    const s = spaces().find((x) => x.id === this.target);
+    if (!s) return v_flex().p(20).bg(t.popover).child("Space closed");
+    const hint = (text) => div().text_size(11.5).text_color(t.dim).child(text);
+    const choice = (program, label) => {
+      const on = program === this.main;
+      return h_flex().id(`ss-main-${program ?? "profile"}`).h(26).px(8).items_center().rounded(6).cursor_pointer().border_1()
+        .border_color(on ? t.foreground : t.border).when(on, (el) => el.bg(t.selected).font_semibold())
+        .hover((st) => st.bg(t.hover))
+        .on_click((_e, cx) => { this.main = program; cx.notify(); })
+        .child(div().text_size(12).child(label));
+    };
+    return v_flex().id("space-settings").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+      .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
+      .child(div().text_size(15).font_semibold().child(`Space settings: ${s.name}`))
+      .child(field(t, "Name", this.name))
+      .when(!s.machine, (el) => el.child(v_flex().gap(6)
+        .child(field(t, "Folder", this.folder, { extra: button(t, "ss-choose", "Choose…", false, (_e, cx) => this.choose(cx)),
+          hint: "Where its new terminals and agents start." }))
+        .when(Boolean(this.folderError), (col) => col.child(div().text_size(11.5).text_color(t.blocked).child(this.folderError)))))
+      .child(v_flex().gap(6)
+        .child(div().text_size(12).font_medium().text_color(t.muted).child("Default agent"))
+        .child(h_flex().gap(6).flex_wrap()
+          .child(choice(null, `Profile's (${this.base[0]})`))
+          .children(this.rows.map((r) => choice(r.program, r.name))))
+        .child(hint("What A, the home tab's button and New <agent> start in this space.")))
+      .children(this.rows.map((r) => field(t, r.name, r.input)))
+      .child(hint("Each agent's command and arguments in this space, such as claude --model sonnet. Empty: as the profile starts it."))
+      .when(!this.loaded, (el) => el.child(hint("Looking for agents…")))
+      .child(h_flex().pt(4).gap(8)
+        .child(div().flex_1())
+        .child(button(t, "ss-cancel", "Cancel", false, () => closeOverlay(o)))
+        .child(button(t, "ss-save", "Save", true, (_e, cx) => this.saveSpaceSettings(cx))));
+  }
+
   // ---- new space dialog ----
 
   initNewSpace(_p, cx) {
@@ -1069,7 +1183,7 @@ export default class SpacesPlus extends View {
   choose(cx) {
     cx.spawn(async (cx) => {
       const picked = await pickFolder({ prompt: "Use folder" });
-      if (picked) { this.folder.set_value(shortPath(picked)); cx.notify(); }
+      if (picked) { this.folder.set_value(shortPath(picked)); this.folderError = null; cx.notify(); }
     });
   }
 
@@ -1219,6 +1333,7 @@ export default class SpacesPlus extends View {
       case "profileDelete": return this.profileDeleteView(t);
       case "profileEdit": return this.profileEditView(t);
       case "newSpace": return this.newSpaceView(t);
+      case "spaceSettings": return this.spaceSettingsView(t);
       case "settings": return this.settingsView(t);
       case "tabs": return tabStrip(t, this);
       default: return this.sidebar(t);

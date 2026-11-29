@@ -3,7 +3,8 @@
 // (the sidebar, its popups, home tabs) sees a change at once, and it persists.
 //
 // { active, profiles: [{ id, name, icon, agent: { run: [...], env: {} } | null }],
-//   of: { spaceId: profileId }, folded: { spaceId: true }, folders: { spaceId: path } }
+//   of: { spaceId: profileId }, folded: { spaceId: true }, folders: { spaceId: path },
+//   spaceAgents: { spaceId: { main: program | null, run: { program: [...] } } } }
 
 import { shared, setShared, readTextFile, home, spaces, panes } from "herdr";
 
@@ -14,7 +15,7 @@ export const PENDING = "space-patrol.pending";
 
 // Work a popup hands to the sidebar: a popup's code stops when it closes, so
 // anything that waits (a folder check, the folder picker) can't run there.
-// { id, kind: "newTab" | "programTab" | "changeFolder", space, argv?, name? }
+// { id, kind: "newTab" | "programTab", space, argv?, name? }
 export const REQUEST = "space-patrol.request";
 // Claude sessions that ended, newest first, per space: { spaceId: [{ session, title, cwd, dir, at }] }.
 export const CLOSED = "space-patrol.closed";
@@ -40,8 +41,8 @@ const FIRST = { id: "default", name: "Default", icon: "◆", agent: null };
 
 export function data() {
   const s = shared(KEY);
-  if (s && Array.isArray(s.profiles) && s.profiles.length) return { of: {}, folded: {}, folders: {}, ...s };
-  return { active: FIRST.id, profiles: [FIRST], of: {}, folded: {}, folders: {} };
+  if (s && Array.isArray(s.profiles) && s.profiles.length) return { of: {}, folded: {}, folders: {}, spaceAgents: {}, ...s };
+  return { active: FIRST.id, profiles: [FIRST], of: {}, folded: {}, folders: {}, spaceAgents: {} };
 }
 
 export function save(change) {

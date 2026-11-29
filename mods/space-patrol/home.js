@@ -6,7 +6,7 @@ import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { spaces as herdrSpaces, agents, panes, focused, run, shared, setShared, exec, checking, window } from "herdr";
 import { closedIn, forgetClosed, data, withFolders } from "./store.js";
 import { activityText, tokens, LIVE } from "./agents.js";
-import { expand, shortPath, agentRun, agentArgv, resumeArgv, newTab, homeTab } from "./launch.js";
+import { expand, shortPath, spaceRun, agentArgv, resumeArgv, newTab, homeTab } from "./launch.js";
 import { USAGE, contextWindow } from "./usage.js";
 
 const NOTES = "space-patrol.notes";
@@ -150,7 +150,8 @@ export function homeView(view, t) {
   // Demo mode draws only: its buttons start nothing.
   const act = (fn) => () => { if (!demo) fn(); };
   const profile = d.profiles.find((p) => p.id === d.of[s.id]) ?? d.profiles.find((p) => p.id === d.active) ?? d.profiles[0];
-  const agentName = agentRun(profile)[0];
+  const agentCmd = spaceRun(profile, d.spaceAgents?.[s.id]);
+  const agentName = agentCmd[0];
   const wide = view.width === 0 || view.width >= TWO_COLUMNS;
 
   const left = v_flex().gap(14).when(wide, (el) => el.w(300).flex_none()).when(!wide, (el) => el.w_full())
@@ -160,7 +161,7 @@ export function homeView(view, t) {
       .child(div().text_size(12).text_color(t.dim).truncate().child(shortPath(s.folder) || "~")))
     .child(v_flex().gap(8)
       .child(bigButton(t, "home-term", "Terminal", "T", act(() => newTab(s))))
-      .child(bigButton(t, "home-agent", agentName, "A", act(() => newTab(s, agentArgv(profile))))))
+      .child(bigButton(t, "home-agent", agentName, "A", act(() => newTab(s, agentArgv(profile, agentCmd))))))
     .child(usageCard(t))
     .when(!s.machine, (el) => el.child(gitCard(t, s, demo ? demo.extra : view.extra)))
     .child(card(t, "home-notes", "Notes")
@@ -176,7 +177,7 @@ export function homeView(view, t) {
       // Keys typed in the notes stay there.
       if (!view.handle.is_focused() || demo) return;
       if (e.key === "enter" || e.key === "t") { newTab(s); cx.stop_propagation(); }
-      else if (e.key === "a") { newTab(s, agentArgv(profile)); cx.stop_propagation(); }
+      else if (e.key === "a") { newTab(s, agentArgv(profile, agentCmd)); cx.stop_propagation(); }
     })
     .child(div().id("home-scroll").flex_1().min_h(0).overflow_y_scrollbar()
       .child(v_flex().p(24).gap(20)

@@ -18,6 +18,11 @@
       "words": "agent claude session"
     },
     {
+      "title": "Space settings",
+      "command": "space-patrol.spaceSettings",
+      "words": "rename name folder agent model default claude codex sonnet"
+    },
+    {
       "title": "Focus the spaces sidebar",
       "command": "space-patrol.focusSidebar",
       "words": "keyboard navigate"

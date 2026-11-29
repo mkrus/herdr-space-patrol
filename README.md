@@ -26,6 +26,8 @@ A pinned space stays when its last terminal closes.
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   A profile has its own default agent and environment,
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
+  A space can change that: **Space settings…** in its menu picks its default agent,
+  and the command each agent starts with in it, such as `claude --model sonnet`.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
 - **Auto sort.**
   With "Sort spaces automatically" on, each profile's spaces sort by agent status.
@@ -91,7 +93,7 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
 - Herdr's own folder for a space is where it was made from.
   The mod keeps its own folder for each space: the one chosen in its new space dialog,
   else the first terminal's folder.
-  The space menu's **Change folder…** corrects it.
+  **Space settings…** in the space menu corrects it, and renames the space.
 - Agent details, the git line and folder checks work for spaces on this computer only.
 - The mod rearranges the shown layout's `sidebar-right` column to match its settings.
   While Files and Changes are tabs there, Herdr's tab bar hides its buttons for them, in every layout.

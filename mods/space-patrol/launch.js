@@ -27,6 +27,15 @@ export const formatEnv = (env) => joinArgs(Object.entries(env ?? {}).map(([k, v]
 
 export const agentRun = (profile) => (profile?.agent?.run?.length ? profile.agent.run : ["claude"]);
 
+// The command for `program` in a space: the space's own, else the profile's for its program,
+// else `fallback`. A null `program` is the space's default agent, else the profile's.
+// `cfg` is the space's entry in data().spaceAgents.
+export function spaceRun(profile, cfg, program = null, fallback = null) {
+  const def = agentRun(profile);
+  const name = program ?? cfg?.main ?? def[0];
+  return cfg?.run?.[name] ?? (name === def[0] ? def : fallback ?? [name]);
+}
+
 // Tab commands take no env, so the profile's env goes in front through env(1).
 export function agentArgv(profile, run = agentRun(profile)) {
   const env = Object.entries(profile?.agent?.env ?? {}).filter(([k]) => k).map(([k, v]) => `${k}=${expand(v)}`);
@@ -48,7 +57,7 @@ export function resumeArgv(profile, entry) {
 export async function newTab(space, argv = null, name = null) {
   if (!space) return;
   if (space.folder && !space.machine && !(await folderExists(space.folder))) {
-    notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Use Change folder… in the space menu.`, level: "warning" });
+    notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Change it in Space settings… in the space menu.`, level: "warning" });
     return;
   }
   run("tab.new", { space: space.id, ...(space.folder ? { folder: space.folder } : {}), ...(argv ? { argv } : {}), ...(name ? { name } : {}) });
@@ -61,7 +70,7 @@ export async function newTab(space, argv = null, name = null) {
 export async function newProgramTab(space, argv) {
   if (!space || space.machine) return null;
   if (space.folder && !(await folderExists(space.folder))) {
-    notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Use Change folder… in the space menu.`, level: "warning" });
+    notify({ title: "Folder not found", body: `${shortPath(space.folder)} is gone. Change it in Space settings… in the space menu.`, level: "warning" });
     return null;
   }
   // herdr-core may not have the login PATH: the program is found first.
