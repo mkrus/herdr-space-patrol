@@ -18,6 +18,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
+import { nearestOrder, moves } from "./order.js";
 import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
@@ -28,9 +29,10 @@ import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, 
 
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
-const GROUPS = ["blocked", "working", "done", "idle"];
+// Done and idle share a group, so viewing a done space moves nothing.
+const GROUPS = { blocked: 0, working: 1, done: 2, idle: 2 };
 const WAIT_MS = 5000;
-const groupOf = (status) => { const i = GROUPS.indexOf(status); return i < 0 ? GROUPS.length : i; };
+const groupOf = (status) => GROUPS[status] ?? 3;
 
 const CHROME = "mods/workspace-chrome/";
 // The active space's header and frame: one color in light and dark themes alike
@@ -180,9 +182,9 @@ export default class SpacesPlus extends View {
   initSidebar(cx) {
     this.role = "sidebar";
     this.known = new Set(herdrSpaces().map((s) => s.id));
-    // Auto sort, in memory: entries { profile, group, time, wait } by space id, a time counter,
+    // Auto sort, in memory: entries { profile, group, fresh, wait } by space id,
     // whether the startup read happened, the last tick's switch, and whether the sort is live.
-    this.sort = { e: new Map(), n: 0, started: false, was: undefined, live: false };
+    this.sort = { e: new Map(), started: false, was: undefined, live: false };
     this.git = new Git();
     this.recording = new Set();
     this.agents = new AgentWork();
@@ -350,9 +352,9 @@ export default class SpacesPlus extends View {
   }
 
   // Herdr's own order (space.next, cmd-1..9) grouped by profile, in the order of
-  // the profile list, then spaces in none. Inside a group the order stays.
-  // Moves are simulated so later indexes include earlier ones; the same moves
-  // aren't sent again until Herdr had a moment to apply them.
+  // the profile list, then spaces in none. Inside a group the order stays, or with
+  // the auto sort, follows `nearestOrder`. The same moves aren't sent again until
+  // Herdr had a moment to apply them. Returns whether the paused count changed.
   groupOrder(sp, d) {
     const rank = (id) => {
       const i = d.profiles.findIndex((p) => p.id === profileOf(id, d));
@@ -360,34 +362,45 @@ export default class SpacesPlus extends View {
     };
     const local = sp.filter((s) => !s.machine);
     const order = local.map((s) => s.id);
-    const byStatus = this.sort.live && !this.demo;
-    // Inside a profile: group, then the newest time. keepGroups gave each such space an entry.
-    const byGroup = (a, b) => {
-      if (!byStatus || rank(a.id) >= d.profiles.length) return 0;
-      const x = this.sort.e.get(a.id), y = this.sort.e.get(b.id);
-      return x.group - y.group || y.time - x.time;
+    const sorting = this.sort.live && !this.demo;
+    const ranked = local.map((s, i) => ({ id: s.id, i, r: rank(s.id) }))
+      .sort((a, b) => a.r - b.r || a.i - b.i);
+    // Inside a profile: keepGroups gave each space an entry.
+    const targetOf = (byStatus) => {
+      const target = [];
+      for (let r = 0; r <= d.profiles.length; r++) {
+        const ids = ranked.filter((x) => x.r === r).map((x) => x.id);
+        if (!byStatus || r === d.profiles.length) { target.push(...ids); continue; }
+        target.push(...nearestOrder(ids.map((id) => ({ id, ...this.sort.e.get(id) }))));
+      }
+      return target;
     };
-    const target = local.map((s, i) => ({ id: s.id, i }))
-      .sort((a, b) => rank(a.id) - rank(b.id) || byGroup(a, b) || a.i - b.i).map((x) => x.id);
-    if (order.every((id, i) => id === target[i])) { this.ordering = null; return; }
-    const key = JSON.stringify([order, target]);
-    if (this.ordering?.key === key && Date.now() - this.ordering.at < 1500) return;
-    this.ordering = { key, at: Date.now() };
-    for (let i = 0; i < target.length; i++) {
-      const from = order.indexOf(target[i]);
-      if (from === i) continue;
-      run("space.move", { id: target[i], index: i + 1 });
-      order.splice(i, 0, order.splice(from, 1)[0]);
+    // While the pointer is over the list, the status sort waits, so no space moves under a click.
+    // `held` counts the spaces it will move when the pointer leaves.
+    const paused = sorting && this.hovering;
+    const target = targetOf(sorting && !paused);
+    const held = paused ? moves(target, targetOf(true)).length : 0;
+    const changed = held !== this.held;
+    this.held = held;
+    if (order.every((id, i) => id === target[i])) {
+      this.ordering = null;
+      if (!paused) for (const e of this.sort.e.values()) e.fresh = false;
+      return changed;
     }
+    const key = JSON.stringify([order, target]);
+    if (this.ordering?.key === key && Date.now() - this.ordering.at < 1500) return changed;
+    this.ordering = { key, at: Date.now() };
+    for (const m of moves(order, target)) run("space.move", { id: m.id, index: m.index + 1 });
+    return changed;
   }
 
-  // Auto sort entries for local spaces in a profile: the group a space is in and when it joined it.
+  // Auto sort entries for local spaces in a profile: the group a space is in, and whether
+  // it joined it since the order was last right (fresh: it moves before others on a tie).
   // Each tick, only while the switch is on and the startup read happened: drop the entries that
   // no longer fit, then find the joins. A new space and a space that turns blocked join at once.
   // Any other group change joins after WAIT_MS on its new status; the entry keeps the old group
-  // and time until then, and a return to the old group drops the wait.
-  // A space absent from the read keeps its group and time but loses its wait, until `prune()` drops it.
-  // Joins in one tick get times in reverse current order, so the first one is the newest.
+  // until then, and a return to the old group drops the wait.
+  // A space absent from the read keeps its group but loses its wait, until `prune()` drops it.
   keepGroups(sp, d) {
     const st = this.sort, on = Boolean(prefs().autoSort), now = Date.now();
     const local = sp.filter((s) => !s.machine);
@@ -398,7 +411,8 @@ export default class SpacesPlus extends View {
     st.live = on && st.started;
     if (!on) { st.e.clear(); return; }
     if (!st.started) return;
-    if (startup || switchedOn) st.e.clear();
+    const baseline = startup || switchedOn;
+    if (baseline) st.e.clear();
     const joins = [];
     for (const s of sp) {
       let e = st.e.get(s.id);
@@ -412,7 +426,7 @@ export default class SpacesPlus extends View {
     }
     const seen = new Set(sp.map((s) => s.id));
     for (const [id, e] of st.e) if (!seen.has(id)) e.wait = null;
-    for (const j of joins.reverse()) st.e.set(j.id, { profile: j.profile, group: j.group, time: ++st.n, wait: null });
+    for (const j of joins) st.e.set(j.id, { profile: j.profile, group: j.group, fresh: !baseline, wait: null });
   }
 
   // Home tabs made before the pin got their name.
@@ -455,8 +469,8 @@ export default class SpacesPlus extends View {
     const of = this.adoptNew(sp);
     const d = of ? { ...data(), of } : data();
     this.keepGroups(sp, d);
-    this.groupOrder(sp, d);
-    if (of) cx.notify();
+    const held = this.groupOrder(sp, d);
+    if (of || held) cx.notify();
     else {
       const want = shared(PENDING);
       if (want && Date.now() > want.until) setShared(PENDING, null);
@@ -516,9 +530,15 @@ export default class SpacesPlus extends View {
   }
 
   // Dragging stays inside a profile (or inside Other): the order there is Herdr's.
+  // With the auto sort on, a profile's space stays inside its status group too.
   sameGroup(a, b) {
-    const d = data();
-    return profileOf(a, d) === profileOf(b, d);
+    const d = data(), profile = profileOf(a, d);
+    if (profile !== profileOf(b, d)) return false;
+    if (!prefs().autoSort) return true;
+    if (this.demo) return false;
+    if (!profile) return true;
+    const x = this.sort.e.get(a), y = this.sort.e.get(b);
+    return Boolean(x && y && x.group === y.group);
   }
 
   // Herdr's index is where the space ends up, from 1.
@@ -622,7 +642,7 @@ export default class SpacesPlus extends View {
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
     // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
-    const locked = prefs().autoSort;
+    const locked = prefs().autoSort && this.demo;
     const header = v_flex().id(`head-${s.id}`).rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
       .bg(s.active ? active : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
@@ -807,15 +827,28 @@ export default class SpacesPlus extends View {
     ];
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().h(31).pl(16).pr(10).flex_none().items_center().justify_between().text_size(11.5).text_color(t.dim)
+      .child(h_flex().h(31).pl(16).pr(10).gap(8).flex_none().items_center().text_size(11.5).text_color(t.dim)
         .child("Spaces")
+        .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
+        .child(div().flex_1())
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6)
           .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New space")
           .on_click(() => this.openNewSpace()).child(icon("plus", 14))))
       .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()
+        .on_hover((hovered, cx) => { this.hovering = hovered; cx.notify(); })
         .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })
         .children(list))
       .child(this.profileBar(t, d, sp));
+  }
+
+  // Next to "Spaces" while the pointer pauses the auto sort: a clock, brighter when spaces wait to move.
+  pausedMark(t) {
+    const n = this.held ?? 0;
+    const tip = n ? `Sort paused while the pointer is here: ${n} ${n === 1 ? "space moves" : "spaces move"} when it leaves`
+      : "Sort paused while the pointer is here";
+    return div().id("sort-paused").flex().items_center().tooltip(tip)
+      .when(n > 0, (el) => el.text_color(t.foreground))
+      .child(icon("clock", 11));
   }
 
   // Profiles as a segmented control: one segment each, the active one filled.

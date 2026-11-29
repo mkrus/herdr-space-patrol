@@ -31,10 +31,12 @@ A pinned space stays when its last terminal closes.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
 - **Auto sort.**
   With "Sort spaces automatically" on, each profile's spaces sort by agent status.
-  The groups are blocked, working, done, idle, then empty.
-  Inside a group, the space that joined last comes first.
+  The groups are blocked, working, idle (done too), then empty.
+  The sort moves as few spaces as it can, each to the nearest edge of its new group.
+  So blocked spaces queue: the one that asked first stays first.
   A space that turns blocked moves at once.
   Any other move waits until the new status has lasted 5 seconds.
+  While the pointer is over the list, nothing moves.
   Spaces in no profile keep their order.
 - **Agents in detail.**
   Each agent shows its status, its last tool call, running sub-agents and background shells.
@@ -56,7 +58,7 @@ A pinned space stays when its last terminal closes.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
   Its "Sort spaces automatically" switch is off by default.
-  While it is on, dragging spaces by hand does nothing.
+  While it is on, a space drags only inside its status group.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.
   Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.

@@ -9,6 +9,9 @@ A segmented profile selector sits at the bottom.
 ## What you see
 
 - **Header**, 31px: "Spaces" in 11.5px `dim` text, and a + button that opens the new space dialog.
+  While the pointer pauses the auto sort, the `clock` icon follows "Spaces", with no text.
+  When spaces wait to move, the icon is in `foreground` instead of `dim`.
+  Its tooltip says the sort is paused while the pointer is over the list, and how many spaces move when it leaves.
 - **List**, filling the rest, with 8px side padding and a scrollbar.
   One frame per space of the active profile, in Herdr's order, 8px apart.
   Then an "Other spaces" fold for spaces in no profile.
@@ -48,9 +51,11 @@ A segmented profile selector sits at the bottom.
   Right-click on a header opens the space menu.
 - **Drag** a header onto another header of the same profile to move it (`space.move`).
   A 2px accent line shows where it lands.
-  - While "Sort spaces automatically" is on, a drag does nothing, for every header, "Other spaces" headers too.
-    The header shows no drag feedback at all: no drag cursor, no 0.5 opacity dim of the pressed frame, no drop line.
-    No `space.move` is sent. It stays so in demo mode.
+  - While "Sort spaces automatically" is on, a space in a profile drops only onto a space in the same status group.
+    The sort keeps that order, since it is still in group order.
+    Over a space in another group there is no drop line, and a drop there sends no `space.move`.
+    "Other spaces" drag as with the sort off.
+    In demo mode with the sort on, a drag does nothing.
 - **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "🛸", focus: false}`.
   A space with a home tab never closes.
   Unpin closes it, after a confirm if it is the only tab.
@@ -103,67 +108,68 @@ A segmented profile selector sits at the bottom.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
   Herdr's own space order is kept grouped by profile, in profile order, then spaces in no profile.
   - **Auto sort**: with "Sort spaces automatically" on, each profile's spaces follow the rules below.
-    - Group order: blocked, working, done, idle, empty.
+    - Group order: blocked, working, idle, empty.
     - A space's group comes from its Herdr `status`, its most urgent agent: blocked, then done, then working, then idle.
       Herdr's API says so: `SpaceInfo.status` is the "Most urgent agent status in it (blocked > done > working > idle), or null" (`gpui-kit.d.ts`).
-      A space with a working and a done agent counts as done.
+      Done and idle are one group, "idle", so viewing a done space moves nothing.
+      A space with a working and a done agent counts as idle.
       Any `blocked` status counts, a permission prompt too.
       "Empty" is a space whose `status` is null, whatever terminals it has.
-    - The sort key has three parts, in this order:
-      the profile's rank, as the profile grouping has it, then the group, then the newest group time.
-      Spaces with no profile ("Other spaces") skip the group and time parts, so they keep their order.
+    - The sort moves as few spaces as it can, and each one as short a way as it can.
+      Herdr's current order is the only order the sort keeps; it keeps no times.
+      An order where each profile's spaces are in group order is right, and nothing moves.
+      So inside a group, the order is whatever it was.
+    - When the order is wrong, the sort keeps the largest set of a profile's spaces that are in group order.
+      If two sets are equally large, it keeps the one with fewer spaces that just changed group.
+      It moves each other space to the place in its group nearest to where it is.
+    - So a space that changes group goes to the nearest edge of its new group:
+      - to blocked: to the end of the blocked group, so the space that asked first stays first.
+      - from blocked to working: to the start of the working group.
+      - from idle or empty to working: to the end of the working group.
+      - from working or blocked to idle: to the start of the idle group.
+      - from empty to idle: to the end of the idle group.
+      - to empty: to the start of the empty group.
+      A space that already sits at that edge does not move.
+    - Spaces with no profile ("Other spaces") keep their order.
       Spaces never sort across profiles.
-      So inside a group the space that joined last comes first.
-    - No two spaces share a group time.
-      The sidebar gives each space its own time, so the key has no ties.
-      Spaces that join in the same tick get times in their current order.
-      The first space in that order gets the newest time.
-    - A space's group time is the moment it joins its group:
-      at once for blocked, after the 5-second wait for the others.
-      The sidebar keeps the times in memory only, with no stored key.
-    - Startup baseline: the first read of `spaces()` gives each space its current group.
-      It also gives each space its own time, in the current order.
-      The first space in the order gets the newest time, so the current order holds inside each group.
-      The sort starts after that read.
-      A read with no local space does not count as the startup read.
-      After a restart, each group keeps its current order and no space waits.
+    - Startup: the sort starts at the first read of `spaces()` that has a local space.
+      That read gives each space its current group, with no wait.
       A new space is one that appears after the startup read.
-      It takes its place at once and joins its group at that moment.
-    - Timing: a space that turns blocked moves at once.
-      Any other move waits until the space's new status has lasted 5 seconds.
+      It joins its group at once and goes to the nearest place in it.
+    - Timing: a space that turns blocked joins its new group at once.
+      Any other change of group waits until the space's new status has lasted 5 seconds.
       If the status changes again during the wait, the wait starts again from the new status.
-      If it returns to its old group before the wait ends, nothing moves and its time stays.
-      A space that waits keeps its old group and its old time until the wait ends.
-    - A new space, or a space moved into a profile, takes its place at once, with no 5-second wait.
-      It joins its group at that moment, so it comes first in its group.
-      A new space usually has no agent status, so it goes first among the empty spaces.
+      If it returns to its old group before the wait ends, nothing moves.
+      A space that waits keeps its old group until the wait ends.
+    - A new space, or a space moved into a profile, joins its group at once, with no 5-second wait.
       If a space started with an agent reports a status within a few ticks, the normal rules apply then.
     - The active space has no special place.
-    - Switching off clears all group times and all pending waits.
-      While it is off, no group times are kept.
-    - At switch-on each space gets its own time, in the current order, as at the startup read.
-      The first space in the order gets the newest time.
-      The spaces sort into their groups at once.
-      Inside each group they keep their current order.
-    - Group times and waits are kept only for local spaces in a profile.
+    - While the pointer is over the list of spaces, the status sort moves nothing, so no space moves under a click.
+      Groups and waits keep updating meanwhile.
+      When the pointer leaves the list, the sort moves what it must, at once.
+      The header's clock icon shows the pause, and its tooltip the count of spaces that wait to move.
+      The profile grouping keeps running while the pointer is over the list.
+    - Switching off clears all groups and all pending waits.
+      At switch-on each space gets its current group, with no wait.
+      Only the spaces that break their profile's group order move.
+    - Groups and waits are kept only for local spaces in a profile.
       A space that leaves its profile, closes, or is on another machine loses them.
       So a space moved from one profile to another is new in its new profile.
-    - A space missing from `spaces()` for a moment, such as in a layout reload, keeps its time.
+    - A space missing from `spaces()` for a moment, such as in a layout reload, keeps its group.
       Its wait, if any, starts again when it returns, so a new status must last 5 seconds from then.
-      A space that leaves its profile loses its time at once.
+      A space that leaves its profile loses its group at once.
       A closed space loses it on the terms `prune()` uses for a closed space's data.
       That is once this computer's layout is ready, and at most every 30 seconds.
     - The sort moves Herdr's real order with `space.move`, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
-      It sends no move when the order is right.
-    - If something else moves a space (Herdr, another mod), the sort moves it back on its next tick.
+      It sends no move when the order is right, and one move per space that must move.
+    - If something else moves a space (Herdr, another mod), the sort fixes only what breaks the group order.
     - Spaces on other machines are not moved.
-    - "Other spaces" (no profile) keep their order.
-    - Turning the switch off leaves the spaces where they are, and drag works again.
+    - Turning the switch off leaves the spaces where they are.
     - Demo mode keeps its own fixed order.
       Only the status sort stops in demo mode, and it sends no `space.move` then.
       The existing profile grouping keeps running.
-      Group times and waits keep updating from the real spaces.
-      When demo mode ends, the sort goes on from those times.
+      Groups and waits keep updating from the real spaces.
+      When demo mode ends, the sort goes on from those groups.
 - **Profile menu**: Edit "<active>"…, New profile…, Move left, Move right, Delete "<active>"…, Settings….
   The edit dialog has name, icon (text plus a grid of emoji), default agent command and environment.
   Deleting asks what to do with its spaces: move them to another profile, move them to Other, or close them.
@@ -216,11 +222,14 @@ A segmented profile selector sits at the bottom.
   `autoSort` is a boolean.
   A store without it counts as off.
 - Auto sort:
-  - Only the sidebar copy sorts and keeps the group times and waits.
+  - Only the sidebar copy sorts and keeps the groups and waits.
     It reads `autoSort` from the shared settings store.
     A popup's work stops when it closes; see "Watch out".
   - The sort is part of `groupOrder`'s order keeping, on the same local-only list.
     `groupOrder` sorts and indexes local spaces only.
+    `order.js` holds the two steps as plain functions, with no Herdr calls:
+    `nearestOrder` finds a profile's target order, and `moves` turns an order and a target into the fewest `space.move`s.
+    `moves` keeps the longest run of spaces already in target order and moves each other space once.
     It runs on the sidebar's tick, and the 5-second wait is measured on that tick.
   - The existing guard does not resend the same moves within 1.5 seconds.
     It never delays a move that a new status needs.
@@ -229,13 +238,13 @@ A segmented profile selector sits at the bottom.
     The read must have at least one local space.
   - Agent statuses are set at the first ready read.
     So the startup read is the baseline, with no fixed delay.
-  - "New" is defined under "Startup baseline".
+  - "New" is defined under "Startup".
     The sort does not use the existing `this.known` set, which `tick()` uses for the profile.
-  - Group times are dropped by a pass like `prune()`, on the terms under "How it behaves".
+  - Groups are dropped by a pass like `prune()`, on the terms under "How it behaves".
   - A new space gets its profile before the order is kept, in the same tick.
     `tick()` assigns the profile first and passes it to `groupOrder`.
     So a new space never sorts as "Other spaces" first.
-  - A new space gets its group time in that same tick, before the sort runs.
+  - A new space gets its group in that same tick, before the sort runs.
   - The 1.5-second guard is keyed on the current order and the target.
     When an outside move restores an order just seen, the undo can wait up to 1.5 seconds.
 - `panels.js`: the sidebar copy compares the shown layout with the settings every tick and sends `layout.set` when they differ.
@@ -319,7 +328,7 @@ A segmented profile selector sits at the bottom.
 - The shipped tab bar hides `panel` on a space switch when that space had no panel open.
   Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
 - The auto sort assumes one sidebar copy.
-  Two windows with the sidebar would each keep their own times and fight over `space.move`.
+  Two windows with the sidebar would each keep their own groups and fight over `space.move`.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar waits.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
@@ -341,25 +350,34 @@ A segmented profile selector sits at the bottom.
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
 - A right sidebar tab dragged onto another, Files and Changes too, stays in its new place after the next tick and a reload.
-- With the switch on, a profile with space A working above space B blocked:
-  A turning blocked moves A to the top at once, and `cmd-alt-]` and `cmd-1..9` follow the new order.
-- With it on and space C done, C turning idle drops it below the working and done spaces after 5 seconds, not before.
+- With the switch on, a profile with spaces A working, B blocked, C working:
+  B is first at once, A and C follow in that order, and only B moves.
+- With it on, blocked B above blocked D, and working A turning blocked: A moves to just below D, at once.
+  `cmd-alt-]` and `cmd-1..9` follow the new order.
+- With it on and working A last in its group above idle spaces, A turning idle moves nothing.
+- With it on and working A above working C, A turning idle moves it to the start of the idle group after 5 seconds, not before.
+- With it on and space C done, C turning idle moves nothing, at once or later.
 - With it on and space A working, a status that returns to working within 5 seconds moves nothing.
 - With it on and space A waiting to move, a second status change restarts the 5 seconds.
 - With it on and space A in a 5-second wait, A turning blocked moves it at once.
-- With it on and spaces D and E turning blocked in the same tick, both move to the top at once, in their current order.
-- With it on, a new space goes first among the empty spaces at once, and empty spaces are last.
-- With it on, after the startup read, another mover's `space.move` is undone on the sort's next tick, within 1.5 seconds at most.
+- With it on and spaces D and E turning blocked in the same tick, both move to the end of the blocked group at once, in their current order.
+- With it on, a new space goes to the nearest place in its group at once, and empty spaces are last.
+- With it on, another mover's `space.move` that breaks the group order is fixed on the sort's next tick, within 1.5 seconds at most.
+  A move that keeps the group order stays.
 - With it on, "Other spaces" and spaces on other machines keep their order.
-- With it on and a space moved into a profile, it takes its place at once, first in its group.
+- With it on and a space moved into a profile, it takes the nearest place in its group at once.
 - With it on, the active space sorts like any other.
+- With it on and the pointer over the list, a space turning blocked does not move.
+  It moves as soon as the pointer leaves the list.
+  Meanwhile the header shows the clock icon in `foreground`, and its tooltip says 1 space moves.
 - With it on, demo mode keeps its fixed order.
-- After a restart, and after the switch goes off and on, the spaces sort into their groups at once.
-  Each group keeps its current order, no space waits, and no two spaces share a time.
+- After a restart, and after the switch goes off and on, only the spaces that break the group order move, at once.
+  Each group keeps its current order, and no space waits.
 - The switch is off by default, and a store without `autoSort` counts as off.
 - In the Settings dialog, "Defaults" with the switch on turns the sort off, and the spaces stay where they are.
 - The switch is never dimmed, with or without a `sidebar-right` column.
-- With it on, a header drag moves nothing; turned off, the spaces stay put and drag works.
+- With it on, a header drag onto a space in the same group moves it and it stays; onto another group, nothing moves.
+  Turned off, the spaces stay put and drag works across groups.
 - A space whose Space settings have `claude --model sonnet` starts Claude Code with Sonnet from A, the home tab, the chip and both menus.
   Other spaces in the profile still start the profile's command.
 - A space with Codex as its default agent starts Codex from A, and Claude Code stays in the + menu.
