@@ -201,6 +201,13 @@ A segmented profile selector sits at the bottom.
   The strip shows it with a 2px `accent` frame, an `accent` tint at 15% and a `selected` active tab.
   It checks its focus every 150ms while it has the keyboard, since losing focus redraws nothing.
   `cmd-shift-left`/`right`, Left/Right or H/L switch tabs; Esc goes back to the pane that had focus.
+- **Space switcher**: the sidebar keeps the last 50 spaces visited, the last first, in memory.
+  `space-patrol.spaceBack` (`alt-tab`) shows the next older space with `space.select`, and `space-patrol.spaceForward` (`alt-shift-tab`) the newer one, wrapping.
+  The first press gives the sidebar the keyboard, with the outline on the space shown, to see `alt` go up.
+  `alt` up ends the switch: the space shown counts as the last visited, and the keyboard goes to it (it stays if the sidebar had it before).
+  Spaces passed during a switch don't count as visits; closed spaces are skipped.
+  While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
+  The switch also ends 3s after the last press when `alt` up was not seen.
 
 ## Built from
 
@@ -349,6 +356,7 @@ A segmented profile selector sits at the bottom.
 - Quitting git loom (`q`) closes its tab.
 - "Right sidebar panels in tabs" off stacks the panels, and on puts them back in tabs, with no other change to the layout.
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
+- After visits A, B, C: `alt-tab` shows B, and again (after `alt` up) C; holding `alt`, `tab` `tab` shows B then A, and `alt` up leaves A.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
 - A right sidebar tab dragged onto another, Files and Changes too, stays in its new place after the next tick and a reload.
 - With the switch on, a profile with spaces A working, B blocked, C working:

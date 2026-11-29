@@ -27,6 +27,8 @@ import { initHome, homeView } from "./home.js";
 import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle } from "./launch.js";
 
+const HISTORY_MAX = 50;
+const SWITCH_MS = 3000; // a switch ends this long after the last alt-tab, if alt-up is not seen
 // Every space in this file carries the mod's own folder for it (see folderOf).
 const spaces = () => withFolders(herdrSpaces());
 // Done and idle share a group, so viewing a done space moves nothing.
@@ -196,6 +198,8 @@ export default class SpacesPlus extends View {
     this.back = null; // where Esc returns: { pane, terminal } from focused()
     this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
     this.pruned = 0;
+    this.recent = []; // space ids, the last visited first
+    this.switching = null; // while alt is held: { list, at, stay, last }
     this.pressed = null; // a space whose header is held down (a drag)
     this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
@@ -217,6 +221,8 @@ export default class SpacesPlus extends View {
         else if (c === "focus") this.takeFocus();
         else if (c === "focusSidebar") this.cycleFocus();
         else if (c === "back") { this.inTabs = null; this.goBack(); }
+        else if (c === "spaceBack") this.step(1, cx);
+        else if (c === "spaceForward") this.step(-1, cx);
         else if (c === "settings") openSettings();
         else if (c === "spaceSettings" && front) openSpaceSettings(front.id);
         else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
@@ -345,10 +351,50 @@ export default class SpacesPlus extends View {
     const front = sp.find((s) => s.active)?.id ?? null;
     if (front === this.front) return false;
     this.front = front;
+    this.visit(front);
     const d = data(), id = profileOf(front, d);
     if (!id || id === d.active) return false;
     save({ active: id });
     return true;
+  }
+
+  // Spaces visited, the last first. Spaces passed while alt is held don't count.
+  visit(id) {
+    if (!id || this.switching) return;
+    this.recent = [id, ...this.recent.filter((x) => x !== id)].slice(0, HISTORY_MAX);
+  }
+
+  // alt-tab: a step `by` down (1) or up (-1) the recent spaces, as an app switcher.
+  // The sidebar holds the keyboard to see alt go up, which ends the switch:
+  // a shown space can take it, so the sidebar takes it back until then.
+  step(by, cx) {
+    let w = this.switching;
+    if (!w) {
+      const sp = herdrSpaces(), ids = new Set(sp.map((s) => s.id)), front = sp.find((s) => s.active)?.id;
+      const list = [front, ...this.recent.filter((x) => x !== front)].filter((x) => x && ids.has(x));
+      if (list.length < 2) return;
+      w = this.switching = { list, at: 0, stay: this.handle.is_focused() };
+      this.takeFocus();
+      cx.spawn(async (cx) => {
+        while (this.switching === w) {
+          if (!this.handle.is_focused()) this.handle.focus();
+          await cx.sleep(20);
+        }
+      });
+    }
+    w.at = (w.at + by + w.list.length) % w.list.length;
+    w.last = Date.now();
+    this.cursor = `s:${w.list[w.at]}`;
+    run("space.select", { id: w.list[w.at] });
+  }
+
+  // `refocus`: give the keyboard to the space switched to, unless the sidebar had it before.
+  endSwitch(refocus) {
+    const w = this.switching;
+    if (!w) return;
+    this.switching = null;
+    this.visit(w.list[w.at]);
+    if (refocus && !w.stay && this.handle.is_focused()) { this.back = null; this.goBack(); }
   }
 
   // Herdr's own order (space.next, cmd-1..9) grouped by profile, in the order of
@@ -453,6 +499,9 @@ export default class SpacesPlus extends View {
   // New spaces: one made here gets its profile and home tab; one made elsewhere
   // (Herdr's own keys, the picker) joins the active profile.
   tick(cx) {
+    // A switch with no alt-up seen: alt went up while the sidebar did not have the keyboard.
+    const w = this.switching;
+    if (w && Date.now() - w.last > SWITCH_MS) { this.endSwitch(true); cx.notify(); }
     this.handleRequest(cx);
     syncLayout(this, prefs());
     this.recordFolders(cx);
@@ -605,6 +654,7 @@ export default class SpacesPlus extends View {
   }
 
   navKey(e, cx) {
+    if (this.switching && !e.modifiers.alt) this.endSwitch(false);
     const key = e.key;
     const at = this.nav.findIndex((n) => n.key === this.cursor);
     const item = this.nav[at];
@@ -843,6 +893,7 @@ export default class SpacesPlus extends View {
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
+      .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).gap(8).flex_none().items_center().text_size(11.5).text_color(t.dim)
         .child("Spaces")

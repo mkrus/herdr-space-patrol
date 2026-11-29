@@ -18,6 +18,16 @@
       "words": "agent claude session"
     },
     {
+      "title": "Switch to the previous space",
+      "command": "space-patrol.spaceBack",
+      "words": "history last recent previous"
+    },
+    {
+      "title": "Switch back the other way",
+      "command": "space-patrol.spaceForward",
+      "words": "history recent next"
+    },
+    {
       "title": "Space settings",
       "command": "space-patrol.spaceSettings",
       "words": "rename name folder agent model default claude codex sonnet"

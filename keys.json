@@ -3,6 +3,8 @@
     "cmd-t": "space-patrol.newTab",
     "cmd-shift-t": "space-patrol.newAgent",
     "cmd-n": "space-patrol.newSpace",
-    "cmd-shift-e": "space-patrol.focusSidebar"
+    "cmd-shift-e": "space-patrol.focusSidebar",
+    "alt-tab": "space-patrol.spaceBack",
+    "alt-shift-tab": "space-patrol.spaceForward"
   }
 }

@@ -65,6 +65,8 @@ A pinned space stays when its last terminal closes.
   When the right sidebar shows tabs, `cmd-shift-e` again moves the keyboard to them,
   and once more back to the sidebar.
   There, `cmd-shift-left`/`right` (or the arrows) switch tabs, and Esc goes back.
+  `alt-tab` switches spaces as the macOS app switcher does: tap it for the last space,
+  or hold `alt` and press `tab` again for older ones; `alt-shift-tab` steps back.
 
 ## Install
 
@@ -80,7 +82,7 @@ A pinned space stays when its last terminal closes.
    ```
 
 3. Merge `keys.json` into `~/.config/herdr-app/keys.json`.
-   It binds `cmd-t`, `cmd-shift-t`, `cmd-n` and `cmd-shift-e`.
+   It binds `cmd-t`, `cmd-shift-t`, `cmd-n`, `cmd-shift-e`, `alt-tab` and `alt-shift-tab`.
    These keys work only while a layout with the mod shows.
 4. Optional: give git loom tabs a git-branch icon in `~/.config/herdr-app/programs.json`:
 
