@@ -76,7 +76,8 @@ export function arrange(current, prefs, kept) {
   const body = find(root, BODY);
   const panels = [...blocks.filter(official), ...(body?.children ?? []).filter(official)];
   const inTabs = prefs.rightTabs && prefs.panelsInTabs && panels.length > 0;
-  const list = [...blocks.filter((c) => !official(c)), ...(inTabs ? panels : [])];
+  // Tabs keep their order, which a drag can change; Files and Changes coming in go last.
+  const list = inTabs ? [...blocks, ...(body?.children ?? []).filter(official)] : blocks.filter((c) => !official(c));
   let removed = null;
 
   if (prefs.rightTabs) {
@@ -167,8 +168,20 @@ export function tabsShown() {
   return !find(root, RIGHT)?.hidden && stack?.header?.content?.mod === MOD && (stack.children ?? []).some((c) => !c.hidden);
 }
 
+// Puts the stack's child `from` where `to` is, and sends the layout.
+function moveTab(stackId, from, to) {
+  const root = copy(layout());
+  const stack = find(root, stackId);
+  const kids = stack?.children ?? [];
+  const i = kids.findIndex((c) => c.id === from), j = kids.findIndex((c) => c.id === to);
+  if (i < 0 || j < 0 || i === j) return;
+  kids.splice(j, 0, ...kids.splice(i, 1));
+  run("layout.set", { layout: root });
+}
+
 // The stack's header: each panel's icon and title.
 // When the titles don't fit, the tabs not shown keep only their icon.
+// A tab dragged onto another takes its place.
 // With the keyboard (cmd-shift-e from the sidebar), cmd-shift-left/right or the arrows
 // switch tabs, and Esc goes back to the pane that had focus.
 export function tabStrip(t, view) {
@@ -186,16 +199,35 @@ export function tabStrip(t, view) {
   const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modIcons.get(c.content?.mod);
   const need = children.reduce((sum, c) => sum + 22 + (icon(c) ? 20 : 0) + title(c).length * 7.2, 8);
   const compact = view.width > 0 && need > view.width;
+  const at = (id) => children.findIndex((c) => c.id === id);
   const tab = (c) => {
     const on = c.id === active, art = icon(c);
     const short = compact && !on && Boolean(art);
-    return h_flex().id(`tab-${c.id}`).h_full().px(10).gap(6).items_center().flex_none().text_size(12.5)
+    // Dragged over: a line where it would land, on the left when it moves left.
+    const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
+    const left = aimed && at(view.pressed) > at(c.id);
+    return h_flex().id(`tab-${c.id}`).relative().h_full().px(10).gap(6).items_center().flex_none().text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
       .when(on && keyed, (el) => el.bg(t.selected))
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
       .hover((s) => s.text_color(t.foreground))
       .when(short, (el) => el.tooltip(title(c)))
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .when(view.pressed === c.id && view.over && view.over !== c.id, (el) => el.opacity(0.5))
+      .when(Boolean(aimed), (el) => el.child(div().absolute().top(6).bottom(6).w(2).bg(t.accent)
+        .when(left, (line) => line.left(-2)).when(!left, (line) => line.right(-2))))
+      .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); view.pressed = c.id; view.over = c.id; })
+      .on_mouse_move((e, cx) => {
+        if (!view.pressed) return;
+        // Released outside the strip: the drag is over.
+        if (e.pressed_button !== "left") { view.pressed = null; view.over = null; cx.notify(); }
+        else if (view.over !== c.id) { view.over = c.id; cx.notify(); }
+      })
+      .on_mouse_up("left", (_e, cx) => {
+        const from = view.pressed;
+        view.pressed = null; view.over = null;
+        if (from && from !== c.id) moveTab(stackId, from, c.id);
+        cx.notify();
+      })
       .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })
       .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
       .when(!short, (el) => el.child(div().truncate().child(title(c))));
@@ -213,5 +245,6 @@ export function tabStrip(t, view) {
       cx.stop_propagation();
     })
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
+    .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
     .children(children.map(tab));
 }

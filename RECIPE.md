@@ -167,6 +167,9 @@ A segmented profile selector sits at the bottom.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
   a single-color SVG path relative to its folder.
   The built-in table comes first.
+  Drag a tab onto another to move it there.
+  A 2px `accent` line shows where it lands, and the dragged tab dims to 0.5 opacity.
+  The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
 - **New space dialog** (`cmd-n`): folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
   Spaces made elsewhere join the active profile too.
@@ -223,6 +226,7 @@ A segmented profile selector sits at the bottom.
   Blocks beside the stack join it, so a mod that adds itself to the column becomes a tab.
   Files and Changes in the tabs: the `files` and `changes` blocks move from `panel-body` into the stack,
   and the empty `panel` column goes, kept in `shared("space-patrol.layout")` to put back.
+  They join after the other tabs, then keep the place a drag gives them.
   The shipped tab bar's Files and Changes buttons open that column,
   so while it is gone `shared("workspace.panels")` is `[]`; the old value comes back after.
   The strip reads `<appHome>/mods/<mod>/mod.json` once per tab's mod that `ICONS` lacks, and redraws when an icon comes.
@@ -318,6 +322,7 @@ A segmented profile selector sits at the bottom.
 - "Right sidebar panels in tabs" off stacks the panels, and on puts them back in tabs, with no other change to the layout.
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
+- A right sidebar tab dragged onto another, Files and Changes too, stays in its new place after the next tick and a reload.
 - With the switch on, a profile with space A working above space B blocked:
   A turning blocked moves A to the top at once, and `cmd-alt-]` and `cmd-1..9` follow the new order.
 - With it on and space C done, C turning idle drops it below the working and done spaces after 5 seconds, not before.
