@@ -33,6 +33,11 @@
       "words": "rename name folder agent model default claude codex sonnet"
     },
     {
+      "title": "Open in editor",
+      "command": "space-patrol.openInEditor",
+      "words": "editor ide vscode code xcode clion qt creator project folder"
+    },
+    {
       "title": "Focus the spaces sidebar",
       "command": "space-patrol.focusSidebar",
       "words": "keyboard navigate"

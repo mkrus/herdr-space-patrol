@@ -45,7 +45,7 @@ A segmented profile selector sits at the bottom.
   `<name>` is the folder's base name, such as "Open web-app in".
   A row shows the editor's name, and at the right the project file it opens, in `dim`.
   A right-click opens it as a popup at the pointer.
-  The palette command and E open it as a small dialog centered in the window. **Not built**
+  The palette command and E open it as a small dialog centered in the window.
 
 ## How it behaves
 
@@ -95,27 +95,27 @@ A segmented profile selector sits at the bottom.
 - **Space menu**: New terminal, New <agent>, Pin/Unpin, Space settings…, Open in Finder,
   Profile (move to a profile or to Other), Delete space….
 - **Open in editor** opens a pane's folder in an editor that the person chooses from the editor menu.
-  - The palette command "Open in editor" (`space-patrol.openInEditor`) opens the editor menu for the focused pane. **Not built**
-    It opens as a small dialog centered in the window, since the pointer can be anywhere. **Not built**
-    It has no key binding; `keys.json` does not change. **Not built**
+  - The palette command "Open in editor" (`space-patrol.openInEditor`) opens the editor menu for the focused pane.
+    It opens as a small dialog centered in the window, since the pointer can be anywhere.
+    It has no key binding; `keys.json` does not change.
   - Right-click on a tab row, a pane row, or a line under an agent opens the editor menu.
   - A tab row acts on its one pane.
     A split tab's row acts on `leadPane`'s pane.
   - A line under an agent (`›`, `↳`, `$`) acts on that agent's pane.
   - A space header has no editor control; its right-click stays the space menu.
   - The folder: the git top level of the pane's `cwd` (`git rev-parse --show-toplevel`), else the `cwd` itself outside git.
-  - The palette command on a layout terminal block uses `focused()`'s `cwd`, since that block has no pane. **Not built**
-    That `cwd` goes through `git rev-parse --show-toplevel`, as a pane's `cwd` does. **Not built**
+  - The palette command on a layout terminal block uses `focused()`'s `cwd`, since that block has no pane.
+    That `cwd` goes through `git rev-parse --show-toplevel`, as a pane's `cwd` does.
   - A pane with no `cwd`, such as a mod pane or the home tab, uses the space's folder.
     The space's folder is used as it is, with no `git rev-parse`.
   - A space on another machine (`s.machine`) has no editor control, as for "Open in Finder": right-click and E do nothing there.
   - A terminal whose address has a "/" is on another machine too, since remote addresses have a `machine/` prefix.
-    This holds for a pane's terminal and for `focused()`'s terminal on a layout terminal block. **Not built**
+    This holds for a pane's terminal and for `focused()`'s terminal on a layout terminal block.
     Right-click and E do nothing on such a pane's rows.
-  - The palette command on such a space's pane or terminal posts the notice "Open in editor works for spaces on this computer only.". **Not built**
-    That notice has level warning. **Not built**
+  - The palette command on such a space's pane or terminal posts the notice "Open in editor works for spaces on this computer only.".
+    That notice has level warning.
   - A pane may have no `cwd` in a space with no folder.
-    Then the palette command posts the notice "This pane has no folder.", with level warning. **Not built**
+    Then the palette command posts the notice "This pane has no folder.", with level warning.
     Right-click and E do nothing there.
   - The menu lists each installed editor that fits the folder, best match first.
     Order: the project matches (Xcode, CLion, Qt Creator), then the default editor, then the rest.
@@ -155,7 +155,7 @@ A segmented profile selector sits at the bottom.
     Then the sidebar posts the error notice "<editor> did not start".
     Its body is the first line of the stderr, or the error.
   - In demo mode, right-click and E on the sidebar's rows do nothing, since the demo's folders are made up.
-    The palette command still acts on the real focused pane. **Not built**
+    The palette command still acts on the real focused pane.
 - **Space settings dialog** (Space settings… in the space menu, or `space-patrol.spaceSettings` for the active space):
   - "Name", sent with `space.rename` when it changes; empty gives the space its folder's name again.
   - "Folder" with Choose…, for spaces on this computer only.
@@ -276,9 +276,9 @@ A segmented profile selector sits at the bottom.
   The strip shows it with a 2px `accent` frame, an `accent` tint at 15% and a `selected` active tab.
   It checks its focus every 150ms while it has the keyboard, since losing focus redraws nothing.
   `cmd-shift-left`/`right`, Left/Right or H/L switch tabs; Esc goes back to the pane that had focus.
-  - E on an outlined tab or pane row opens the editor menu for that row's pane. **Not built**
-    It opens as the same centered dialog as the palette command. **Not built**
-    On a space header, E does nothing. **Not built**
+  - E on an outlined tab or pane row opens the editor menu for that row's pane.
+    It opens as the same centered dialog as the palette command.
+    On a space header, E does nothing.
 - **Space switcher**: the sidebar keeps the last 50 spaces visited, the last first, in memory.
   `space-patrol.spaceBack` (`alt-tab`) shows the next older space with `space.select`, and `space-patrol.spaceForward` (`alt-shift-tab`) the newer one, wrapping.
   The first press gives the sidebar the keyboard, with the outline on the space shown, to see `alt` go up.
@@ -296,15 +296,15 @@ A segmented profile selector sits at the bottom.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
 - The `editorMenu` role, with `props: { editorMenu: { space, pane, cwd } }`.
-  `cwd` is set only from the palette command, from `focused()`. **Not built**
+  `cwd` is set only from the palette command, from `focused()`.
   When `pane` names a pane, its `cwd` wins; `cwd` serves when `pane` is null, as on a layout terminal block.
-  It is a popup from a right-click, and a dialog from the palette command and E. **Not built**
+  It is a popup from a right-click, and a dialog from the palette command and E.
   It reads the folder, the project files and the installed editors while it shows, as the + menu reads its agents.
   A click hands the launch to the sidebar with `ask("openEditor", { space, editor, folder, path })`.
   `folder` is the folder the menu found, and `path` is what the editor gets: a project file or that folder.
   The sidebar checks `folder` with `folderExists`, runs the editor, and posts the failure notice with `notify`.
-  The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane. **Not built**
-- `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`. **Not built**
+  The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane.
+- `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`.
 - `store.js`: state in `shared("space-patrol")`:
   `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders, spaceAgents }`.
   `spaceAgents`: `{space: { main: program | null, run: {program: argv} }}`, keyed by the command's first word.
@@ -500,13 +500,13 @@ A segmented profile selector sits at the bottom.
 - In a folder with `CMakeLists.txt`, the menu reads CLion, Qt Creator, VS Code when all are installed, and CLion and Qt Creator open `CMakeLists.txt`.
 - With Xcode as the default editor and not installed, the menu has no Xcode row. **Not built**
 - "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries. **Not built**
-- The palette command opens the menu centered in the window. **Not built**
+- The palette command opens the menu centered in the window.
 - In a folder with `app.pro`, Qt Creator is listed and opens `app.pro`; CLion is not listed unless it is the default editor.
 - In a folder with `CMakeLists.txt` and `app.pro`, Qt Creator is listed once and opens `CMakeLists.txt`.
-- The palette command on a layout terminal block opens the menu for that block's folder. **Not built**
+- The palette command on a layout terminal block opens the menu for that block's folder.
 - An editor that is not installed is not in the menu.
 - Right-click on a pane row of a split tab opens the menu for that pane's folder, not the other pane's.
-- On the home tab, the command lists editors for the space's folder. **Not built**
+- On the home tab, the command lists editors for the space's folder.
 - A custom entry `subl {path}` opens the folder in Sublime Text, and a path with spaces arrives as one argument. **Not built**
 - A space on another machine has no editor menu on its rows.
 - A folder deleted after the menu opened gives the "is not a folder." notice, and nothing starts.

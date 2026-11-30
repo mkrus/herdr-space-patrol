@@ -13,11 +13,11 @@
 //   newSpace      the new space dialog
 //   settings      the settings dialog
 //   tabs          the right sidebar's tab strip (a stack's header)
-//   editorMenu    the editors for a pane's folder (popup)
+//   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window, notify } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
 import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
@@ -159,6 +159,10 @@ function moveProfile(id, by) {
 const openSettings = () => openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { settings: true } });
 const openSpaceSettings = (id) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { spaceSettings: id } });
 
+// `kind`: "popup" at the pointer, or a centered "dialog". `cwd` serves only when `pane` is null.
+const openEditorOverlay = (kind, space, pane, cwd = null) =>
+  openOverlay({ mod: MOD, kind, width: kind === "popup" ? 250 : 280, ...(kind === "popup" ? { height: 160 } : {}), props: { editorMenu: { space, pane, cwd } } });
+
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
   run("tab.select", { id: tab.id });
@@ -228,6 +232,7 @@ export default class SpacesPlus extends View {
         else if (c === "spaceForward") this.step(-1, cx);
         else if (c === "settings") openSettings();
         else if (c === "spaceSettings" && front) openSpaceSettings(front.id);
+        else if (c === "openInEditor") this.editorForFocused();
         else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
         cx.notify();
       }
@@ -637,7 +642,8 @@ export default class SpacesPlus extends View {
 
   // ---- keyboard ----
   // Up/Down (or K/J) move, Enter opens, Left/Right (H/L) fold, T and A open a
-  // terminal or an agent in the space, Esc goes back to the pane that had focus.
+  // terminal or an agent in the space, E opens the editor menu for a tab or pane row,
+  // Esc goes back to the pane that had focus.
 
   cursorOn(key) {
     return this.cursor === key && Boolean(this.handle?.is_focused());
@@ -699,6 +705,10 @@ export default class SpacesPlus extends View {
     if (key === "left" || key === "h") {
       if (item.tab) this.cursor = `s:${item.space.id}`;
       else if (!item.folded) this.toggleFold(item.space.id);
+      return done();
+    }
+    if (key === "e" && !Object.values(e.modifiers).some(Boolean)) {
+      if (item.tab) this.openEditorMenu(item.space, item.target, "dialog");
       return done();
     }
     if (key === "t") { newTab(item.space); return done(); }
@@ -850,7 +860,7 @@ export default class SpacesPlus extends View {
     const lead = leadPane(mine);
     const label = tab.named ? tab.name : !single ? tabLabel(tab, lead, lead?.terminal ? this.src.title(lead.terminal) : null) : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
-    this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null });
+    this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null, target: single ? first : lead });
     const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
@@ -863,7 +873,7 @@ export default class SpacesPlus extends View {
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
       .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
-    return [row, ...mine.flatMap((p, i) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+    return [row, ...mine.flatMap((p, i) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p, target: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
       .hover((st) => st.bg(t.hover))
       .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
       .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
@@ -892,11 +902,24 @@ export default class SpacesPlus extends View {
   openAdd(id) {
     openOverlay({ mod: MOD, kind: "popup", width: 240, height: 320, props: { add: id } });
   }
-  // `p`: the pane whose folder it opens, or null. Not for another machine's panes,
+  // From a row: `p` is the pane whose folder it opens, or null. Not for another machine's panes,
   // nor the demo's made-up folders, nor a pane with no folder to fall back on.
-  openEditorMenu(s, p) {
+  openEditorMenu(s, p, kind = "popup") {
     if (this.demo || s.machine || p?.terminal?.includes("/") || !(p?.cwd || s.folder)) return;
-    openOverlay({ mod: MOD, kind: "popup", width: 250, height: 160, props: { editorMenu: { space: s.id, pane: p?.pane ?? null, cwd: null } } });
+    openEditorOverlay(kind, s.id, p?.pane ?? null);
+  }
+
+  // The palette command: the real focused pane, in demo mode too.
+  // A layout terminal block has no pane, so its own terminal and cwd count.
+  editorForFocused() {
+    const f = focused();
+    const s = f && spaces().find((x) => x.id === f.space);
+    if (!s) return;
+    const p = f.pane ? panes().find((x) => x.pane === f.pane) : null;
+    const terminal = f.pane ? p?.terminal : f.terminal, cwd = f.pane ? p?.cwd : f.cwd;
+    if (s.machine || terminal?.includes("/")) return notify({ title: "Open in editor works for spaces on this computer only.", level: "warning" });
+    if (!cwd && !s.folder) return notify({ title: "This pane has no folder.", level: "warning" });
+    openEditorOverlay("dialog", s.id, f.pane ?? null, f.pane ? null : f.cwd);
   }
 
   sidebar(t) {

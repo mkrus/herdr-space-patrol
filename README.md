@@ -48,6 +48,8 @@ A pinned space stays when its last terminal closes.
   Icons open the repo's pull requests and issues on GitHub, or its open changes on Gerrit.
 - **Open in editor.**
   Right-click a tab, a pane or a line under an agent to open its folder in an editor.
+  The palette command "Open in editor" does the same for the focused pane,
+  and E for the row the keyboard is on.
   The folder is the git repo's top level, else the terminal's folder, else the space's folder.
   The menu lists the editors you have installed, best match first:
   Xcode for an `.xcworkspace` or `.xcodeproj`, CLion and Qt Creator for a `CMakeLists.txt`,
@@ -72,6 +74,7 @@ A pinned space stays when its last terminal closes.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.
   Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.
+  E on a tab or pane row opens the editor menu.
   When the right sidebar shows tabs, `cmd-shift-e` again moves the keyboard to them,
   and once more back to the sidebar.
   There, `cmd-shift-left`/`right` (or the arrows) switch tabs, and Esc goes back.
