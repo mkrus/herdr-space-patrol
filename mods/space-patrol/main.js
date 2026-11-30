@@ -17,7 +17,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window, notify } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window, notify, settings } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
 import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
@@ -195,6 +195,7 @@ export default class SpacesPlus extends View {
 
   initSidebar(cx) {
     this.role = "sidebar";
+    this.barWidth = 0;
     this.known = new Set(herdrSpaces().map((s) => s.id));
     // Auto sort, in memory: entries { profile, group, fresh, wait } by space id,
     // whether the startup read happened, the last tick's switch, and whether the sort is live.
@@ -981,25 +982,35 @@ export default class SpacesPlus extends View {
 
   // Profiles as a segmented control: one segment each, the active one filled.
   // A segment says when a space in it needs you ("!2") or finished ("✓1").
+  // When a name would not fit in an equal share, only the active segment shows its name.
   profileBar(t, d, sp) {
+    const counts = (p) => {
+      const mine = sp.filter((s) => profileOf(s.id, d) === p.id);
+      return { blocked: mine.filter((s) => s.status === "blocked").length, finished: mine.filter((s) => s.status === "done").length };
+    };
+    const badges = ({ blocked, finished }) => (blocked ? 5 + 7 * (String(blocked).length + 1) : 0) + (finished ? 5 + 7 * (String(finished).length + 1) : 0);
+    const need = (p) => 16 + 15 + 5 + p.name.length * 7 + badges(counts(p));
+    const share = this.barWidth / Math.max(1, d.profiles.length);
+    const compact = this.barWidth > 0 && d.profiles.some((p) => need(p) > share);
     const segment = (p, i) => {
       const on = p.id === d.active;
-      const mine = sp.filter((s) => profileOf(s.id, d) === p.id);
-      const blocked = mine.filter((s) => s.status === "blocked").length;
-      const finished = mine.filter((s) => s.status === "done").length;
-      return h_flex().id(`seg-${p.id}`).flex_1().min_w(0).h_full().px(8).gap(5).items_center().justify_center().cursor_pointer()
+      const { blocked, finished } = counts(p);
+      const named = on || !compact;
+      return h_flex().id(`seg-${p.id}`).min_w(0).h_full().px(8).gap(5).items_center().justify_center().cursor_pointer()
+        .when(named, (el) => el.flex_1()).when(!named, (el) => el.flex_none())
         .when(i > 0, (el) => el.border_l_1().border_color(t.border))
         .when(on, (el) => el.bg(t.selected).text_color(t.foreground).font_semibold())
         .when(!on, (el) => el.text_color(t.muted).hover((st) => st.bg(t.hover)))
         .tooltip(on ? p.name : `Switch to ${p.name}`)
         .on_click(() => switchProfile(p.id))
         .child(div().flex_none().text_size(13).child(p.icon || "◆"))
-        .child(div().min_w(0).truncate().text_size(12).child(p.name))
+        .when(named, (el) => el.child(div().min_w(0).truncate().text_size(12).child(p.name)))
         .when(blocked > 0, (el) => el.child(div().flex_none().text_size(11).font_bold().text_color(t.blocked).child(`!${blocked}`)))
         .when(finished > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.done).child(`✓${finished}`)));
     };
     return h_flex().h(40).flex_none().px(8).gap(4).items_center().border_t_1().border_color(t.border)
-      .child(h_flex().flex_1().min_w(0).h(28).rounded(8).border_1().border_color(t.border).overflow_hidden()
+      .child(h_flex().id("profile-bar").flex_1().min_w(0).h(28).rounded(8).border_1().border_color(t.border).overflow_hidden()
+        .on_size_change((size, cx) => { this.barWidth = size.width / (settings().zoom || 1); cx.notify(); })
         .children(d.profiles.map(segment)))
       .child(div().id("profile-more").size(24).flex_none().flex().items_center().justify_center().rounded(6)
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Profile menu")

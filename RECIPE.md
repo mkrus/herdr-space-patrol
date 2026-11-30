@@ -40,6 +40,8 @@ A segmented profile selector sits at the bottom.
 - **Profile bar**, 40px: a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
   Segments show `!N` (blocked spaces) and `✓N` (done spaces).
+  When a name would not fit in an equal share of the bar, the other segments show only their icon and counts.
+  The active segment then takes the rest of the width.
   A ⋯ button opens the profile menu.
 - **Editor menu**: "Open <name> in" in 11px `dim` text, then one row per editor.
   `<name>` is the folder's base name, such as "Open web-app in".

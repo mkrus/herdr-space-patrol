@@ -24,6 +24,7 @@ A pinned space stays when its last terminal closes.
   Below it, each running sub-agent shows what it does, its model, tokens and cost, and how long it runs.
 - **Profiles.**
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
+  When the names do not all fit, only the active profile shows its name.
   A two-finger horizontal swipe over the sidebar goes to the next or previous profile.
   A profile has its own default agent and environment,
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
