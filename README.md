@@ -26,6 +26,7 @@ A pinned space stays when its last terminal closes.
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   When the names do not all fit, only the active profile shows its name.
   A two-finger horizontal swipe over the sidebar goes to the next or previous profile.
+  It returns to the space you last used in that profile.
   A profile has its own default agent and environment,
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
   A space can change that: **Space settings…** in its menu picks its default agent,

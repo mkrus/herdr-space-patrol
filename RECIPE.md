@@ -200,6 +200,7 @@ A segmented profile selector sits at the bottom.
   other installed agents (`knownAgents()`),
   git loom (in a repo with `git-loom` installed), and Resume for recently closed Claude sessions.
 - **Profiles**: switching shows that profile's spaces and selects one of them if the shown space is elsewhere.
+  A swipe selects the space last visited in that profile, else its first space.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
   Herdr's own space order is kept grouped by profile, in profile order, then spaces in no profile.
   - **Auto sort**: with "Sort spaces automatically" on, each profile's spaces follow the rules below.

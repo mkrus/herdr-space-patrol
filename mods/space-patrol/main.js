@@ -138,14 +138,17 @@ function popupItem(t, overlay, key, label, action, { right = null, danger = fals
 const separator = (t) => div().h(1).mx(6).my(4).bg(t.border);
 const section = (t, text) => div().px(10).pt(6).pb(3).text_size(11).text_color(t.dim).child(text);
 
-function switchProfile(id) {
+// Selects the first space of the profile in `recent` (space ids, the last visited first), else its first space.
+function switchProfile(id, recent = []) {
   const d = { ...data(), active: id };
   save({ active: id });
   const sp = spaces();
   const front = sp.find((s) => s.active);
   if (front && profileOf(front.id, d) === id) return;
-  const first = sp.find((s) => profileOf(s.id, d) === id);
-  if (first) run("space.select", { id: first.id });
+  const mine = sp.filter((s) => profileOf(s.id, d) === id);
+  const last = recent.find((x) => mine.some((s) => s.id === x));
+  const target = last ?? mine[0]?.id;
+  if (target) run("space.select", { id: target });
 }
 
 // Profiles in this order come first in Herdr's space order too (see groupOrder).
@@ -599,6 +602,7 @@ export default class SpacesPlus extends View {
   }
 
   // A two-finger horizontal swipe: one profile per gesture, fingers right for the previous one.
+  // It returns to the space last visited in that profile.
   // After a switch, the rest of the gesture and its momentum do nothing.
   swipe(e) {
     const now = Date.now();
@@ -613,7 +617,7 @@ export default class SpacesPlus extends View {
     const d = data();
     const i = d.profiles.findIndex((p) => p.id === activeProfile(d).id);
     const next = d.profiles[i + (s.x > 0 ? -1 : 1)];
-    if (i >= 0 && next) switchProfile(next.id);
+    if (i >= 0 && next) switchProfile(next.id, this.recent);
   }
 
   toggleFold(id) {
