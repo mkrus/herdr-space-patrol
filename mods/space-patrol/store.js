@@ -15,7 +15,8 @@ export const PENDING = "space-patrol.pending";
 
 // Work a popup hands to the sidebar: a popup's code stops when it closes, so
 // anything that waits (a folder check, the folder picker) can't run there.
-// { id, kind: "newTab" | "programTab", space, argv?, name? }
+// { id, kind: "newTab" | "programTab", space, argv?, name? },
+// or { id, kind: "openEditor", space, editor, folder, path }.
 export const REQUEST = "space-patrol.request";
 // Claude sessions that ended, newest first, per space: { spaceId: [{ session, title, cwd, dir, at }] }.
 export const CLOSED = "space-patrol.closed";
@@ -31,9 +32,9 @@ export const ask = (kind, args) => setShared(REQUEST, { id: newId("r"), kind, ..
 
 // The settings dialog's choices: the active space's color, the right sidebar's
 // panels in tabs (else stacked), Herdr's Files and Changes panels among those tabs,
-// and the automatic sort of spaces.
+// the automatic sort of spaces, and the default editor's id.
 export const PREFS = "space-patrol.settings";
-export const PREFS_DEFAULT = { highlight: "#d4a017", rightTabs: true, panelsInTabs: true, autoSort: false };
+export const PREFS_DEFAULT = { highlight: "#d4a017", rightTabs: true, panelsInTabs: true, autoSort: false, editor: "vscode" };
 export const prefs = () => ({ ...PREFS_DEFAULT, ...(shared(PREFS) ?? {}) });
 export const savePrefs = (change) => setShared(PREFS, { ...prefs(), ...change });
 

@@ -1,7 +1,8 @@
-// Opening terminals, agents and home tabs in a space.
+// Opening terminals, agents and home tabs in a space, and folders in editors.
 
 import { home, run, panes, exec, hc, notify } from "herdr";
 import { MOD } from "./store.js";
+import { BUILTINS } from "./editors.js";
 
 export const expand = (p) => (typeof p === "string" && p.startsWith("~") ? home() + p.slice(1) : p);
 export const shortPath = (p) => (p && p.startsWith(home()) ? `~${p.slice(home().length)}` : p ?? "");
@@ -43,6 +44,20 @@ export function agentArgv(profile, run = agentRun(profile)) {
 }
 
 export const folderExists = (path) => exec("test", ["-d", path]).then((r) => r.code === 0, () => false);
+
+// The editor menu's choice, from the sidebar: the menu found `folder`, and `path` is a project file in it or the folder.
+export async function openEditor(editorId, folder, path) {
+  const editor = BUILTINS.find((e) => e.id === editorId);
+  if (!editor) return;
+  if (!(await folderExists(folder))) {
+    notify({ title: `Can't open in ${editor.name}`, body: `${shortPath(folder)} is not a folder.`, level: "error" });
+    return;
+  }
+  const r = await exec("open", ["-b", editor.bundle, path]).catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+  if (r.code === 0) return;
+  const body = (r.stderr ?? "").trim().split("\n")[0];
+  notify({ title: `${editor.name} did not start`, ...(body ? { body } : {}), level: "error" });
+}
 
 // A missing folder makes Herdr fail with a confusing "cannot start /bin/zsh",
 // so it is checked first.

@@ -13,6 +13,7 @@
 //   newSpace      the new space dialog
 //   settings      the settings dialog
 //   tabs          the right sidebar's tab strip (a stack's header)
+//   editorMenu    the editors for a pane's folder (popup)
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -25,7 +26,8 @@ import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { USAGE } from "./usage.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
+import { INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName } from "./editors.js";
 
 const HISTORY_MAX = 50;
 const SWITCH_MS = 3000; // a switch ends this long after the last alt-tab, if alt-up is not seen
@@ -176,6 +178,7 @@ export default class SpacesPlus extends View {
     if (p.spaceSettings) return this.initSpaceSettings(p, cx);
     if (p.settings) return this.initSettings(cx);
     if (p.tabs) return this.initTabs(p, cx);
+    if (p.editorMenu) return this.initEditorMenu(p, cx);
     this.initSidebar(cx);
   }
 
@@ -249,6 +252,7 @@ export default class SpacesPlus extends View {
       run("tab.select", { id: tab });
       if (r.name) run("tab.rename", { id: tab, name: r.name });
     });
+    else if (r.kind === "openEditor") cx.spawn(async () => { await openEditor(r.editor, r.folder, r.path); });
   }
 
   // Live Claude sessions' own titles, through the home tab's transcript reader.
@@ -810,6 +814,7 @@ export default class SpacesPlus extends View {
     const open = () => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); };
     const line = (key, lead, text, end = null, color = t.dim, click = open) => h_flex().id(key).h(22).pl(pad).pr(6).gap(6).items_center().rounded(6)
       .cursor_pointer().hover((st) => st.bg(t.hover)).on_click(() => click())
+      .on_mouse_down("right", () => this.openEditorMenu(s, p))
       .child(div().flex_none().text_color(t.dim).child(lead))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(color).child(text))
       .when(Boolean(end), (el) => el.child(end));
@@ -852,6 +857,7 @@ export default class SpacesPlus extends View {
       .when(this.cursorOn(`t:${tab.id}`), (el) => el.border_1().border_color(t.foreground))
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.src.work(first.terminal))))
       .on_click(() => selectTab(s, tab))
+      .on_mouse_down("right", () => this.openEditorMenu(s, single ? first : lead))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
       .child(single ? programIcon(t, first?.program) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
@@ -862,6 +868,7 @@ export default class SpacesPlus extends View {
       .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
       .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
       .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
+      .on_mouse_down("right", () => this.openEditorMenu(s, p))
       .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
       .child(programIcon(t, p.program, 13))
       .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
@@ -884,6 +891,12 @@ export default class SpacesPlus extends View {
   }
   openAdd(id) {
     openOverlay({ mod: MOD, kind: "popup", width: 240, height: 320, props: { add: id } });
+  }
+  // `p`: the pane whose folder it opens, or null. Not for another machine's panes,
+  // nor the demo's made-up folders, nor a pane with no folder to fall back on.
+  openEditorMenu(s, p) {
+    if (this.demo || s.machine || p?.terminal?.includes("/") || !(p?.cwd || s.folder)) return;
+    openOverlay({ mod: MOD, kind: "popup", width: 250, height: 160, props: { editorMenu: { space: s.id, pane: p?.pane ?? null, cwd: null } } });
   }
 
   sidebar(t) {
@@ -1043,6 +1056,46 @@ export default class SpacesPlus extends View {
           ask("newTab", { space: s.id, argv: resumeArgv(profile, e) });
         }, { right: div().text_size(11).text_color(t.dim).child(ago(e.at)) }))))
       .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…")));
+  }
+
+  // ---- editor menu ----
+  // It finds the folder, its project files and the installed editors while it shows.
+
+  initEditorMenu(p, cx) {
+    this.role = "editorMenu";
+    this.target = p.editorMenu;
+    this.folder = null;
+    this.rows = null;
+    cx.spawn(async (cx) => {
+      const installed = exec("osascript", ["-l", "JavaScript", "-e", INSTALLED_SCRIPT]).catch(() => null);
+      const s = spaces().find((x) => x.id === this.target.space);
+      const pane = this.target.pane ? panes().find((x) => x.pane === this.target.pane) : null;
+      const cwd = this.target.pane ? pane?.cwd : this.target.cwd;
+      let folder = s?.folder || "";
+      if (cwd) {
+        const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd }).catch(() => null);
+        folder = top?.code === 0 && top.stdout.trim() ? top.stdout.trim() : cwd;
+      }
+      if (!folder) { this.rows = []; cx.notify(); return; }
+      this.folder = folder;
+      cx.notify();
+      const ls = await exec("ls", ["-1A", folder]).catch(() => null);
+      const names = ls?.code === 0 ? ls.stdout.split("\n").filter(Boolean) : [];
+      this.rows = menuRows(folder, installedIds(await installed), projectFiles(folder, names), prefs().editor);
+      cx.notify();
+    });
+  }
+
+  editorMenuView(t) {
+    const o = this.overlay;
+    const note = (key, text) => h_flex().id(key).h(28).px(10).items_center().text_color(t.dim).child(text);
+    const open = (r) => ask("openEditor", { space: this.target.space, editor: r.id, folder: this.folder, path: r.path });
+    return v_flex().id("editor-menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+      .when(Boolean(this.folder), (el) => el.child(section(t, `Open ${baseName(this.folder)} in`)))
+      .when(this.rows === null, (el) => el.child(note("e-looking", "Looking…")))
+      .when(this.rows?.length === 0, (el) => el.child(note("e-none", "No editor found")))
+      .children((this.rows ?? []).map((r) => popupItem(t, o, `e-${r.id}`, r.name, () => open(r),
+        { right: r.file ? div().max_w(130).truncate().text_size(11).text_color(t.dim).child(r.file) : null })));
   }
 
   // ---- profile menu (the "⋯" beside the selector) ----
@@ -1456,6 +1509,7 @@ export default class SpacesPlus extends View {
       case "spaceSettings": return this.spaceSettingsView(t);
       case "settings": return this.settingsView(t);
       case "tabs": return tabStrip(t, this);
+      case "editorMenu": return this.editorMenuView(t);
       default: return this.sidebar(t);
     }
   }

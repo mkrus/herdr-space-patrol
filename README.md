@@ -46,6 +46,15 @@ A pinned space stays when its last terminal closes.
 - **Git line.**
   Branch, changed and untracked files, ahead and behind, and conflicts.
   Icons open the repo's pull requests and issues on GitHub, or its open changes on Gerrit.
+- **Open in editor.**
+  Right-click a tab, a pane or a line under an agent to open its folder in an editor.
+  The folder is the git repo's top level, else the terminal's folder, else the space's folder.
+  The menu lists the editors you have installed, best match first:
+  Xcode for an `.xcworkspace` or `.xcodeproj`, CLion and Qt Creator for a `CMakeLists.txt`,
+  and Qt Creator for a `.pro` file.
+  Each one opens the project file it matches.
+  VS Code is always offered when it is installed, and opens the folder.
+  It works for spaces on this computer only.
 - **Recently closed sessions.**
   A Claude session that ends can be resumed from the space's + menu or its home tab.
 - **git loom.**
