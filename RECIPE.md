@@ -41,6 +41,10 @@ A segmented profile selector sits at the bottom.
   icon and name; the active segment is `selected` and bold.
   Segments show `!N` (blocked spaces) and `✓N` (done spaces).
   A ⋯ button opens the profile menu.
+- **Editor menu**: "Open <folder> in" in 11px `dim` text, then one row per editor. **Not built**
+  A row shows the editor's name, and at the right the project file it opens, in `dim`. **Not built**
+  A right-click opens it as a popup at the pointer. **Not built**
+  The palette command and E open it as a small dialog centered in the window. **Not built**
 
 ## How it behaves
 
@@ -88,6 +92,59 @@ A segmented profile selector sits at the bottom.
   At the bottom: "This tab keeps the space open while it is pinned. Unpin it from the space menu."
 - **Space menu**: New terminal, New <agent>, Pin/Unpin, Space settings…, Open in Finder,
   Profile (move to a profile or to Other), Delete space….
+- **Open in editor** opens a pane's folder in an editor that the person chooses from the editor menu. **Not built**
+  - The palette command "Open in editor" (`space-patrol.openInEditor`) opens the editor menu for the focused pane. **Not built**
+    It opens as a small dialog centered in the window, since the pointer can be anywhere. **Not built**
+    It has no key binding; `keys.json` does not change. **Not built**
+  - Right-click on a tab row, a pane row, or a line under an agent opens the editor menu. **Not built**
+    The "Clicks" line gains this when it lands. **Not built**
+  - A tab row acts on its one pane. **Not built**
+    A split tab's row acts on `leadPane`'s pane. **Not built**
+  - A line under an agent (`›`, `↳`, `$`) acts on that agent's pane. **Not built**
+  - A space header has no editor control; its right-click stays the space menu. **Not built**
+  - The folder: the git top level of the pane's `cwd` (`git rev-parse --show-toplevel`), else the `cwd` itself outside git. **Not built**
+  - A pane with no `cwd`, such as a mod pane or the home tab, uses the space's folder. **Not built**
+    The space's folder is used as it is, with no `git rev-parse`. **Not built**
+  - A space on another machine (`s.machine`) has no editor control, as for "Open in Finder": right-click and E do nothing there. **Not built**
+  - The palette command on such a space's pane posts the notice "Open in editor works for spaces on this computer only.". **Not built**
+  - A pane may have no `cwd` in a space with no folder. **Not built**
+    Then the palette command posts the notice "This pane has no folder.". **Not built**
+    Right-click and E do nothing there. **Not built**
+  - The menu lists each installed editor that fits the folder, best match first. **Not built**
+    Order: the project matches (Xcode, CLion, Qt Creator), then the default editor, then the rest. **Not built**
+    The rest is VS Code when it is not the default, then the custom entries in their settings order. **Not built**
+    Each editor shows once, at its first place in that order. **Not built**
+    VS Code fits every folder and gets the folder. **Not built**
+  - The default editor from the Settings dialog is always in the list when it is installed, also when no project file matches it. **Not built**
+    A default editor that is not installed is hidden. **Not built**
+    An `editor` id that names no editor, such as a removed custom entry, counts as `vscode`. **Not built**
+  - Project files are looked for in the folder's top level only, never in subfolders. **Not built**
+  - An `.xcworkspace` or `.xcodeproj` offers Xcode, which gets the `.xcworkspace` before the `.xcodeproj`. **Not built**
+  - A `CMakeLists.txt` offers CLion and Qt Creator, which both get the `CMakeLists.txt`. **Not built**
+  - A `*.pro` file offers Qt Creator, which gets the `.pro` file. **Not built**
+  - With several files of one kind, an editor gets the file named after the folder, else the first by name. **Not built**
+  - Every other editor, and an editor with no matching file, gets the folder. **Not built**
+    Custom entries fit every folder and always get the folder. **Not built**
+  - The menu finds the editors and project files only when it opens, never on the sidebar's tick. **Not built**
+    Until that ends, it shows one dim "Looking…" row. **Not built**
+    When it finds no editor, it shows one dim "No editor found" row. **Not built**
+  - A click on a row opens that editor and closes the menu; Esc closes it and opens nothing. **Not built**
+  - Built-in editors open with `open -b <bundle id> <path>`. **Not built**
+  - A custom entry runs its command line as argv. **Not built**
+    The placeholder `{path}` is replaced by the path in each argument. **Not built**
+    The command never goes through a shell. **Not built**
+  - A custom command line with no `{path}` gets the path as its last argument. **Not built**
+  - A custom command must return once the editor opens, like `code` or `open -a`, since the sidebar waits for it to end. **Not built**
+    `README.md` "Features" says so when this is built. **Not built**
+  - At click time the sidebar checks the folder, not the project file. **Not built**
+    A folder gone then posts the error notice "Can't open in <editor>" with "<folder> is not a folder.". **Not built**
+    Nothing starts then. **Not built**
+  - An editor can fail to start: its `exec` rejects, or ends with a nonzero code. **Not built**
+    This holds for built-in and custom editors alike, so a custom command never fails silently. **Not built**
+    Then the sidebar posts the error notice "<editor> did not start". **Not built**
+    Its body is the first line of the stderr, or the error. **Not built**
+  - In demo mode, right-click and E on the sidebar's rows do nothing, since the demo's folders are made up. **Not built**
+    The palette command still acts on the real focused pane. **Not built**
 - **Space settings dialog** (Space settings… in the space menu, or `space-patrol.spaceSettings` for the active space):
   - "Name", sent with `space.rename` when it changes; empty gives the space its folder's name again.
   - "Folder" with Choose…, for spaces on this computer only.
@@ -184,6 +241,12 @@ A segmented profile selector sits at the bottom.
     "Defaults" resets it too, so it turns the sort off.
     The switch-off rule then applies.
   The two panel switches are dimmed when the layout has no `sidebar-right` column.
+  - "Editor" section: "Default editor" chips, one per built-in editor and custom entry. **Not built**
+    Then one row per custom entry: a name field, a command field with the placeholder `code --new-window {path}`, and a remove button. **Not built**
+    Then "+ Add editor", which adds an empty row. **Not built**
+    A custom entry with an empty name or command is not shown in the editor menu. **Not built**
+    The editor settings are global: no space or profile has its own. **Not built**
+    "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings. **Not built**
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
@@ -201,6 +264,9 @@ A segmented profile selector sits at the bottom.
   The strip shows it with a 2px `accent` frame, an `accent` tint at 15% and a `selected` active tab.
   It checks its focus every 150ms while it has the keyboard, since losing focus redraws nothing.
   `cmd-shift-left`/`right`, Left/Right or H/L switch tabs; Esc goes back to the pane that had focus.
+  - E on an outlined tab or pane row opens the editor menu for that row's pane. **Not built**
+    It opens as the same centered dialog as the palette command. **Not built**
+    On a space header, E does nothing. **Not built**
 - **Space switcher**: the sidebar keeps the last 50 spaces visited, the last first, in memory.
   `space-patrol.spaceBack` (`alt-tab`) shows the next older space with `space.select`, and `space-patrol.spaceForward` (`alt-shift-tab`) the newer one, wrapping.
   The first press gives the sidebar the keyboard, with the outline on the space shown, to see `alt` go up.
@@ -217,6 +283,14 @@ A segmented profile selector sits at the bottom.
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
+- The `editorMenu` role, with `props: { editorMenu: { space, pane } }`. **Not built**
+  It is a popup from a right-click, and a dialog from the palette command and E. **Not built**
+  It reads the folder, the project files and the installed editors while it shows, as the + menu reads its agents. **Not built**
+  A click hands the launch to the sidebar with `ask("openEditor", { space, editor, folder, path })`. **Not built**
+  `folder` is the folder the menu found, and `path` is what the editor gets: a project file or that folder. **Not built**
+  The sidebar checks `folder` with `folderExists`, runs the editor, and posts the failure notice with `notify`. **Not built**
+  The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane. **Not built**
+- `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`. **Not built**
 - `store.js`: state in `shared("space-patrol")`:
   `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders, spaceAgents }`.
   `spaceAgents`: `{space: { main: program | null, run: {program: argv} }}`, keyed by the command's first word.
@@ -229,6 +303,21 @@ A segmented profile selector sits at the bottom.
 - Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs, autoSort }`.
   `autoSort` is a boolean.
   A store without it counts as off.
+- Settings also keep `editor`, the default editor's id, and `editors`, the custom entries: `[{ id, name, command }]`. **Not built**
+  `command` is the command line as typed; the launch splits it with `splitArgs`. **Not built**
+  The built-in ids are `vscode`, `clion`, `qtcreator` and `xcode`. **Not built**
+  `PREFS_DEFAULT` gains `editor: "vscode"`, and not `editors`, so "Defaults" keeps the custom entries. **Not built**
+  A store without `editors` has no custom entries; one without `editor` takes `vscode`. **Not built**
+- Built-in editors by macOS bundle ID: VS Code `com.microsoft.VSCode`, CLion `com.jetbrains.CLion`,
+  Qt Creator `org.qt-project.qtcreator`, Xcode `com.apple.dt.Xcode`. **Not built**
+  The installed check asks Launch Services, with no Spotlight. **Not built**
+  It is one call per menu open that checks all four bundle IDs, and it does not launch any app. **Not built**
+  It runs as argv through `exec("osascript", ["-l", "JavaScript", "-e", <script>])`. **Not built**
+  The script: `ObjC.import('AppKit'); ['com.microsoft.VSCode','com.jetbrains.CLion','org.qt-project.qtcreator','com.apple.dt.Xcode'].map(function(id){var u=$.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier(id); return id+'\t'+(u.isNil()?'':u.path.js);}).join('\n')`. **Not built**
+  It prints one line per ID: `<id>`, a tab, then the app's path, or nothing when the app is not installed. **Not built**
+  An editor counts as installed when its line has a non-empty path. **Not built**
+  An ID whose line has an empty path or is missing means not installed. **Not built**
+  A call that rejects or ends with a nonzero code means none of the four is installed. **Not built**
 - Auto sort:
   - Only the sidebar copy sorts and keeps the groups and waits.
     It reads `autoSort` from the shared settings store.
@@ -344,6 +433,8 @@ A segmented profile selector sits at the bottom.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
 - Resume only works for Claude Code sessions the probe identified.
 - Agent details, the git line and folder checks are for this computer only.
+- Custom editor commands must return once the editor opens, since the sidebar waits on `exec`. **Not built**
+  What `exec` does at its 30s default timeout is unchecked. **Not built**
 
 ## Done when
 
@@ -390,4 +481,18 @@ A segmented profile selector sits at the bottom.
 - A space whose Space settings have `claude --model sonnet` starts Claude Code with Sonnet from A, the home tab, the chip and both menus.
   Other spaces in the profile still start the profile's command.
 - A space with Codex as its default agent starts Codex from A, and Claude Code stays in the + menu.
+- "Open in editor" on a terminal in a subfolder of a git repo lists editors for the repo's top level, and VS Code opens that folder. **Not built**
+- In a folder `App` with `App.xcworkspace`, `Other.xcworkspace` and `App.xcodeproj`, Xcode is first in the menu and opens `App.xcworkspace`. **Not built**
+- In a folder with `CMakeLists.txt`, the menu reads CLion, Qt Creator, VS Code when all are installed, and CLion and Qt Creator open `CMakeLists.txt`. **Not built**
+- With Xcode as the default editor and not installed, the menu has no Xcode row. **Not built**
+- "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries. **Not built**
+- The palette command opens the menu centered in the window. **Not built**
+- In a folder with `app.pro`, Qt Creator is listed and opens `app.pro`; CLion is not listed unless it is the default editor. **Not built**
+- An editor that is not installed is not in the menu. **Not built**
+- Right-click on a pane row of a split tab opens the menu for that pane's folder, not the other pane's. **Not built**
+- On the home tab, the command lists editors for the space's folder. **Not built**
+- A custom entry `subl {path}` opens the folder in Sublime Text, and a path with spaces arrives as one argument. **Not built**
+- A space on another machine has no editor menu on its rows. **Not built**
+- A folder deleted after the menu opened gives the "is not a folder." notice, and nothing starts. **Not built**
+- After a restart, the default editor and the custom entries are as they were. **Not built**
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
