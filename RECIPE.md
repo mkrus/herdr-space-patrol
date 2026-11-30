@@ -41,7 +41,8 @@ A segmented profile selector sits at the bottom.
   icon and name; the active segment is `selected` and bold.
   Segments show `!N` (blocked spaces) and `✓N` (done spaces).
   A ⋯ button opens the profile menu.
-- **Editor menu**: "Open <folder> in" in 11px `dim` text, then one row per editor. **Not built**
+- **Editor menu**: "Open <name> in" in 11px `dim` text, then one row per editor. **Not built**
+  `<name>` is the folder's base name, such as "Open web-app in". **Not built**
   A row shows the editor's name, and at the right the project file it opens, in `dim`. **Not built**
   A right-click opens it as a popup at the pointer. **Not built**
   The palette command and E open it as a small dialog centered in the window. **Not built**
@@ -103,12 +104,18 @@ A segmented profile selector sits at the bottom.
   - A line under an agent (`›`, `↳`, `$`) acts on that agent's pane. **Not built**
   - A space header has no editor control; its right-click stays the space menu. **Not built**
   - The folder: the git top level of the pane's `cwd` (`git rev-parse --show-toplevel`), else the `cwd` itself outside git. **Not built**
+  - The palette command on a layout terminal block uses `focused()`'s `cwd`, since that block has no pane. **Not built**
+    That `cwd` goes through `git rev-parse --show-toplevel`, as a pane's `cwd` does. **Not built**
   - A pane with no `cwd`, such as a mod pane or the home tab, uses the space's folder. **Not built**
     The space's folder is used as it is, with no `git rev-parse`. **Not built**
   - A space on another machine (`s.machine`) has no editor control, as for "Open in Finder": right-click and E do nothing there. **Not built**
-  - The palette command on such a space's pane posts the notice "Open in editor works for spaces on this computer only.". **Not built**
+  - A terminal whose address has a "/" is on another machine too, since remote addresses have a `machine/` prefix. **Not built**
+    This holds for a pane's terminal and for `focused()`'s terminal on a layout terminal block. **Not built**
+    Right-click and E do nothing on such a pane's rows. **Not built**
+  - The palette command on such a space's pane or terminal posts the notice "Open in editor works for spaces on this computer only.". **Not built**
+    That notice has level warning. **Not built**
   - A pane may have no `cwd` in a space with no folder. **Not built**
-    Then the palette command posts the notice "This pane has no folder.". **Not built**
+    Then the palette command posts the notice "This pane has no folder.", with level warning. **Not built**
     Right-click and E do nothing there. **Not built**
   - The menu lists each installed editor that fits the folder, best match first. **Not built**
     Order: the project matches (Xcode, CLion, Qt Creator), then the default editor, then the rest. **Not built**
@@ -121,8 +128,12 @@ A segmented profile selector sits at the bottom.
   - Project files are looked for in the folder's top level only, never in subfolders. **Not built**
   - An `.xcworkspace` or `.xcodeproj` offers Xcode, which gets the `.xcworkspace` before the `.xcodeproj`. **Not built**
   - A `CMakeLists.txt` offers CLion and Qt Creator, which both get the `CMakeLists.txt`. **Not built**
-  - A `*.pro` file offers Qt Creator, which gets the `.pro` file. **Not built**
+  - A `*.pro` file offers Qt Creator, which gets the `.pro` file when the folder has no `CMakeLists.txt`. **Not built**
+  - A folder with a `CMakeLists.txt` and a `.pro` file gives Qt Creator the `CMakeLists.txt`. **Not built**
+    Qt Creator still shows once. **Not built**
   - With several files of one kind, an editor gets the file named after the folder, else the first by name. **Not built**
+    "Named after the folder" ignores case, so a folder `myapp` matches `MyApp.xcodeproj`. **Not built**
+    "First by name" sorts without regard to case. **Not built**
   - Every other editor, and an editor with no matching file, gets the folder. **Not built**
     Custom entries fit every folder and always get the folder. **Not built**
   - The menu finds the editors and project files only when it opens, never on the sidebar's tick. **Not built**
@@ -245,6 +256,7 @@ A segmented profile selector sits at the bottom.
     Then one row per custom entry: a name field, a command field with the placeholder `code --new-window {path}`, and a remove button. **Not built**
     Then "+ Add editor", which adds an empty row. **Not built**
     A custom entry with an empty name or command is not shown in the editor menu. **Not built**
+    It gets no chip under "Default editor" either. **Not built**
     The editor settings are global: no space or profile has its own. **Not built**
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings. **Not built**
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
@@ -283,7 +295,9 @@ A segmented profile selector sits at the bottom.
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
-- The `editorMenu` role, with `props: { editorMenu: { space, pane } }`. **Not built**
+- The `editorMenu` role, with `props: { editorMenu: { space, pane, cwd } }`. **Not built**
+  `cwd` is set only from the palette command, from `focused()`. **Not built**
+  When `pane` names a pane, its `cwd` wins; `cwd` serves when `pane` is null, as on a layout terminal block. **Not built**
   It is a popup from a right-click, and a dialog from the palette command and E. **Not built**
   It reads the folder, the project files and the installed editors while it shows, as the + menu reads its agents. **Not built**
   A click hands the launch to the sidebar with `ask("openEditor", { space, editor, folder, path })`. **Not built**
@@ -488,6 +502,8 @@ A segmented profile selector sits at the bottom.
 - "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries. **Not built**
 - The palette command opens the menu centered in the window. **Not built**
 - In a folder with `app.pro`, Qt Creator is listed and opens `app.pro`; CLion is not listed unless it is the default editor. **Not built**
+- In a folder with `CMakeLists.txt` and `app.pro`, Qt Creator is listed once and opens `CMakeLists.txt`. **Not built**
+- The palette command on a layout terminal block opens the menu for that block's folder. **Not built**
 - An editor that is not installed is not in the menu. **Not built**
 - Right-click on a pane row of a split tab opens the menu for that pane's folder, not the other pane's. **Not built**
 - On the home tab, the command lists editors for the space's folder. **Not built**
