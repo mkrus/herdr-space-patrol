@@ -47,9 +47,11 @@ A segmented profile selector sits at the bottom.
   A right-click opens it as a popup at the pointer.
   The palette command and E open it as a small dialog centered in the window.
   One row has an outline, a 1px `foreground` border, as the sidebar's keyboard outline.
-  In a repo with several worktrees, it first shows "Open in" and one row per worktree:
-  the folder's base name, and at the right its branch in `dim`, or the short hash of a detached HEAD.
-  The editor rows then have a "‹" before "Open <name> in", which goes back to the worktrees.
+  In a repo with several worktrees, a row reads "<editor> · <worktree's base name>",
+  and at the right its branch in `dim`, or the short hash of a detached HEAD.
+  The rows are grouped by editor, with a 1px `border` line between groups, none before the first or after the last.
+  With one worktree there are no lines, and the menu has one row per editor as above.
+  The popup is 300px wide and the dialog 320px.
 
 ## How it behaves
 
@@ -109,11 +111,14 @@ A segmented profile selector sits at the bottom.
   - A space header has no editor control; its right-click stays the space menu.
   - The folder: the git top level of the pane's `cwd` (`git rev-parse --show-toplevel`), else the `cwd` itself outside git.
   - In git, the menu then runs `git worktree list --porcelain` in that folder.
-    When the repo has more than one worktree, the menu lists the worktrees first.
     The pane's own worktree comes first, then the others in git's order.
     Bare and prunable entries are left out; git marks a worktree whose folder is gone as prunable.
-    Picking a worktree, by a click or Enter, shows the editors for its folder, found then, as for any folder.
-    One worktree, a folder outside git, or a failed git call goes straight to the editors.
+    One worktree, a folder outside git, or a failed git call gives the one folder.
+  - Each worktree's top level is read for project files, all at once, and gets its editor rows by the rules below.
+    The rows are then grouped by editor, in the editor order below, over all worktrees.
+    An editor's group has one row per worktree it fits, in worktree order.
+    An editor that fits no worktree has no group, and each editor is in one group only.
+    A row opens its editor on its own worktree: its project file there, or that folder.
   - The palette command on a layout terminal block uses `focused()`'s `cwd`, since that block has no pane.
     That `cwd` goes through `git rev-parse --show-toplevel`, as a pane's `cwd` does.
   - A pane with no `cwd`, such as a mod pane or the home tab, uses the space's folder.
@@ -152,13 +157,12 @@ A segmented profile selector sits at the bottom.
     When it finds no editor, it shows one dim "No editor found" row.
   - A click on a row opens that editor and closes the menu; Esc closes it and opens nothing.
   - The menu takes the keyboard when it opens, in both forms.
-    Once the rows appear, the first row has the outline, in the worktree step and the editor step alike.
-    "Looking…" never has it.
-    Up and Down move the outline by one row and stop at the first and last row.
+    Once the rows appear, the first row has the outline; "Looking…" never has it.
+    Up and Down move the outline by one row, over the lines between groups, and stop at the first and last row.
+    The outlined row scrolls into view.
     Enter opens the outlined editor and closes the menu, as a click does.
     With "No editor found", Enter does nothing.
     The pointer does not move the outline.
-    Left, or a click on "‹", goes back from the editors to the worktrees.
   - Built-in editors open with `open -b <bundle id> <path>`.
   - A custom entry runs its command line as argv.
     The placeholder `{path}` is replaced by the path in each argument.
@@ -301,8 +305,7 @@ A segmented profile selector sits at the bottom.
   - E on an outlined tab or pane row opens the editor menu for that row's pane.
     It opens as the same centered dialog as the palette command.
     On a space header, E does nothing.
-  - In the editor menu, Up and Down move the outline, Enter picks that worktree or opens that editor, Esc closes the menu.
-    Left goes back from the editors to the worktrees.
+  - In the editor menu, Up and Down move the outline, Enter opens that row, Esc closes the menu.
 - **Space switcher**: the sidebar keeps the last 50 spaces visited, the last first, in memory.
   `space-patrol.spaceBack` (`alt-tab`) shows the next older space with `space.select`, and `space-patrol.spaceForward` (`alt-shift-tab`) the newer one, wrapping.
   The first press gives the sidebar the keyboard, with the outline on the space shown, to see `alt` go up.
@@ -325,7 +328,9 @@ A segmented profile selector sits at the bottom.
   It is a popup from a right-click, and a dialog from the palette command and E.
   It reads the folder, the project files and the installed editors while it shows, as the + menu reads its agents.
   It reads the worktrees with `git worktree list --porcelain`; `worktreeChoices` in `editors.js` parses them.
-  The project files are read again for each worktree picked; the installed check runs once per open.
+  `editorGroups` in `editors.js` builds each worktree's rows with `menuRows` and groups them by editor.
+  The popup's height is set at open from the built-in and custom editor count, since it cannot grow later.
+  The row list is capped to fit that height and scrolls, so more rows never get cut off.
   A click hands the launch to the sidebar with `ask("openEditor", { space, editor, folder, path })`.
   `folder` is the folder the menu found, and `path` is what the editor gets: a project file or that folder.
   The sidebar checks `folder` with `folderExists`, runs the editor, and posts the failure notice with `notify`.
@@ -528,7 +533,7 @@ A segmented profile selector sits at the bottom.
 - "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries.
 - The palette command opens the menu centered in the window.
 - After the palette command, the first editor row has the outline; Down then Enter opens the second editor.
-- On a pane in a repo with a second worktree, the menu lists both, the pane's own first; picking the other one lists the editors for its folder.
+- On a pane in a repo with a second worktree, each editor's group has a row per worktree, the pane's own first, with a line between groups; a row opens its own worktree.
 - In a folder with `app.pro`, Qt Creator is listed and opens `app.pro`; CLion is not listed unless it is the default editor.
 - In a folder with `CMakeLists.txt` and `app.pro`, Qt Creator is listed once and opens `CMakeLists.txt`.
 - The palette command on a layout terminal block opens the menu for that block's folder.

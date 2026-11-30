@@ -51,7 +51,7 @@ A pinned space stays when its last terminal closes.
   The palette command "Open in editor" does the same for the focused pane,
   and E for the row the keyboard is on.
   In the menu, the arrow keys pick an editor and Return opens it.
-  In a repo with several git worktrees, the menu first asks which worktree to open.
+  In a repo with several git worktrees, each editor lists a row per worktree, with its branch.
   The folder is the git repo's top level, else the terminal's folder, else the space's folder.
   The menu lists the editors you have installed, best match first:
   Xcode for an `.xcworkspace` or `.xcodeproj`, CLion and Qt Creator for a `CMakeLists.txt`,

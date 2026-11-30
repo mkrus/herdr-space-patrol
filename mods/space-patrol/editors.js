@@ -51,15 +51,20 @@ export function projectFiles(folder, names) {
   return { xcode: pick(".xcworkspace") ?? pick(".xcodeproj"), clion: cmake, qtcreator: cmake ?? pick(".pro") };
 }
 
+// The editor ids in menu order, each once: the project matches in `files`, the default editor, VS Code, the custom entries.
+export function editorOrder(files, defaultId, custom = []) {
+  const order = ["xcode", "clion", "qtcreator"].filter((id) => files[id]);
+  return [...new Set([...order, editorOf(defaultId, custom).id, "vscode", ...custom.map((e) => e.id)])];
+}
+
 // The menu's rows, best match first: the project matches, the default editor, VS Code,
 // then the custom entries, which count as installed.
 // Each editor shows once: { id, name, bundle | command, file, path }, `file` null when it gets the folder.
 export function menuRows(folder, installed, files, defaultId, custom = []) {
-  const order = ["xcode", "clion", "qtcreator"].filter((id) => files[id]);
-  order.push(editorOf(defaultId, custom).id, "vscode", ...custom.map((e) => e.id));
+  const order = editorOrder(files, defaultId, custom);
   const dir = String(folder).replace(/\/+$/, "") || "/";
   const has = (id) => installed.has(id) || custom.some((e) => e.id === id);
-  return [...new Set(order)].filter(has).map((id) => {
+  return order.filter(has).map((id) => {
     const file = files[id] ?? null;
     return { ...editorOf(id, custom), file, path: file ? `${dir === "/" ? "" : dir}/${file}` : folder };
   });
@@ -79,4 +84,15 @@ export function worktreeChoices(stdout, own) {
     list.push({ path, branch: ref ? ref.replace(/^refs\/heads\//, "") : head.slice(0, 7) || "detached" });
   }
   return [...list.filter((w) => w.path === own), ...list.filter((w) => w.path !== own)];
+}
+
+// The rows of every worktree, grouped by editor: [[row, …], …], each row with its worktree in `tree`.
+// The editor order is `editorOrder` over all worktrees' project files; a group lists the worktrees in their order.
+// `files[i]` are the project files of `trees[i]`.
+export function editorGroups(trees, installed, files, defaultId, custom = []) {
+  const per = trees.map((w, i) => menuRows(w.path, installed, files[i], defaultId, custom));
+  const any = Object.fromEntries(["xcode", "clion", "qtcreator"].map((id) => [id, files.find((f) => f[id])?.[id] ?? null]));
+  const order = editorOrder(any, defaultId, custom);
+  return order.map((id) => per.flatMap((rows, i) => rows.filter((r) => r.id === id).map((r) => ({ ...r, tree: trees[i] }))))
+    .filter((group) => group.length);
 }
