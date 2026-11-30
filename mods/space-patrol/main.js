@@ -1506,7 +1506,7 @@ export default class SpacesPlus extends View {
         .on_click((_e, cx) => { this.editorRows = [...this.editorRows, this.editorRow({ id: newId("e"), name: "", command: "" })]; this.saveEditors(); cx.notify(); })
         .child(icon("plus", 10)).child("Add editor")))
       .when(this.editorRows.length > 0, (el) => el.child(div().text_size(11.5).text_color(t.dim)
-        .child("{path} becomes the folder or project file; without it, the path comes last. The command must return once the editor opens, like code or open -a.")));
+        .child("{path} becomes the folder. Without it, the folder comes last. The command must return once the editor opens, like code or open -a.")));
   }
 
   settingsView(t) {
