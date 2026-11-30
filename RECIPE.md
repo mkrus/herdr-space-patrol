@@ -119,7 +119,7 @@ A segmented profile selector sits at the bottom.
     Right-click and E do nothing there.
   - The menu lists each installed editor that fits the folder, best match first.
     Order: the project matches (Xcode, CLion, Qt Creator), then the default editor, then the rest.
-    The rest is VS Code when it is not the default, then the custom entries in their settings order. **Not built**
+    The rest is VS Code when it is not the default, then the custom entries in their settings order.
     Each editor shows once, at its first place in that order.
     VS Code fits every folder and gets the folder.
   - The default editor from the Settings dialog is always in the list when it is installed, also when no project file matches it.
@@ -135,23 +135,23 @@ A segmented profile selector sits at the bottom.
     "Named after the folder" ignores case, so a folder `myapp` matches `MyApp.xcodeproj`.
     "First by name" sorts without regard to case.
   - Every other editor, and an editor with no matching file, gets the folder.
-    Custom entries fit every folder and always get the folder. **Not built**
+    Custom entries fit every folder and always get the folder.
   - The menu finds the editors and project files only when it opens, never on the sidebar's tick.
     Until that ends, it shows one dim "Looking…" row.
     When it finds no editor, it shows one dim "No editor found" row.
   - A click on a row opens that editor and closes the menu; Esc closes it and opens nothing.
   - Built-in editors open with `open -b <bundle id> <path>`.
-  - A custom entry runs its command line as argv. **Not built**
-    The placeholder `{path}` is replaced by the path in each argument. **Not built**
-    The command never goes through a shell. **Not built**
-  - A custom command line with no `{path}` gets the path as its last argument. **Not built**
-  - A custom command must return once the editor opens, like `code` or `open -a`, since the sidebar waits for it to end. **Not built**
-    `README.md` "Features" says so when this is built. **Not built**
+  - A custom entry runs its command line as argv.
+    The placeholder `{path}` is replaced by the path in each argument.
+    The command never goes through a shell.
+  - A custom command line with no `{path}` gets the path as its last argument.
+  - A custom command must return once the editor opens, like `code` or `open -a`, since the sidebar waits for it to end.
+    `README.md` "Features" says so.
   - At click time the sidebar checks the folder, not the project file.
     A folder gone then posts the error notice "Can't open in <editor>" with "<folder> is not a folder.".
     Nothing starts then.
   - An editor can fail to start: its `exec` rejects, or ends with a nonzero code.
-    This holds for built-in and custom editors alike, so a custom command never fails silently. **Not built**
+    This holds for built-in and custom editors alike, so a custom command never fails silently.
     Then the sidebar posts the error notice "<editor> did not start".
     Its body is the first line of the stderr, or the error.
   - In demo mode, right-click and E on the sidebar's rows do nothing, since the demo's folders are made up.
@@ -252,13 +252,13 @@ A segmented profile selector sits at the bottom.
     "Defaults" resets it too, so it turns the sort off.
     The switch-off rule then applies.
   The two panel switches are dimmed when the layout has no `sidebar-right` column.
-  - "Editor" section: "Default editor" chips, one per built-in editor and custom entry. **Not built**
-    Then one row per custom entry: a name field, a command field with the placeholder `code --new-window {path}`, and a remove button. **Not built**
-    Then "+ Add editor", which adds an empty row. **Not built**
-    A custom entry with an empty name or command is not shown in the editor menu. **Not built**
-    It gets no chip under "Default editor" either. **Not built**
-    The editor settings are global: no space or profile has its own. **Not built**
-    "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings. **Not built**
+  - "Editor" section: "Default editor" chips, one per built-in editor and custom entry.
+    Then one row per custom entry: a name field, a command field with the placeholder `code --new-window {path}`, and a remove button.
+    Then "+ Add editor", which adds an empty row.
+    A custom entry with an empty name or command is not shown in the editor menu.
+    It gets no chip under "Default editor" either.
+    The editor settings are global: no space or profile has its own.
+    "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
@@ -317,11 +317,11 @@ A segmented profile selector sits at the bottom.
 - Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs, autoSort }`.
   `autoSort` is a boolean.
   A store without it counts as off.
-- Settings also keep `editor`, the default editor's id, and `editors`, the custom entries: `[{ id, name, command }]`. **Not built**
-  `command` is the command line as typed; the launch splits it with `splitArgs`. **Not built**
+- Settings also keep `editor`, the default editor's id, and `editors`, the custom entries: `[{ id, name, command }]`.
+  `command` is the command line as typed; the launch splits it with `splitArgs`.
   The built-in ids are `vscode`, `clion`, `qtcreator` and `xcode`.
   `PREFS_DEFAULT` has `editor: "vscode"`, and not `editors`, so "Defaults" keeps the custom entries.
-  A store without `editors` has no custom entries; one without `editor` takes `vscode`. **Not built**
+  A store without `editors` has no custom entries; one without `editor` takes `vscode`.
 - Built-in editors by macOS bundle ID: VS Code `com.microsoft.VSCode`, CLion `com.jetbrains.CLion`,
   Qt Creator `org.qt-project.qtcreator`, Xcode `com.apple.dt.Xcode`.
   The installed check asks Launch Services, with no Spotlight.
@@ -447,8 +447,8 @@ A segmented profile selector sits at the bottom.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
 - Resume only works for Claude Code sessions the probe identified.
 - Agent details, the git line and folder checks are for this computer only.
-- Custom editor commands must return once the editor opens, since the sidebar waits on `exec`. **Not built**
-  What `exec` does at its 30s default timeout is unchecked. **Not built**
+- Custom editor commands must return once the editor opens, since the sidebar waits on `exec`.
+  What `exec` does at its 30s default timeout is unchecked.
 
 ## Done when
 
@@ -498,8 +498,8 @@ A segmented profile selector sits at the bottom.
 - "Open in editor" on a terminal in a subfolder of a git repo lists editors for the repo's top level, and VS Code opens that folder.
 - In a folder `App` with `App.xcworkspace`, `Other.xcworkspace` and `App.xcodeproj`, Xcode is first in the menu and opens `App.xcworkspace`.
 - In a folder with `CMakeLists.txt`, the menu reads CLion, Qt Creator, VS Code when all are installed, and CLion and Qt Creator open `CMakeLists.txt`.
-- With Xcode as the default editor and not installed, the menu has no Xcode row. **Not built**
-- "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries. **Not built**
+- With Xcode as the default editor and not installed, the menu has no Xcode row.
+- "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries.
 - The palette command opens the menu centered in the window.
 - In a folder with `app.pro`, Qt Creator is listed and opens `app.pro`; CLion is not listed unless it is the default editor.
 - In a folder with `CMakeLists.txt` and `app.pro`, Qt Creator is listed once and opens `CMakeLists.txt`.
@@ -507,8 +507,8 @@ A segmented profile selector sits at the bottom.
 - An editor that is not installed is not in the menu.
 - Right-click on a pane row of a split tab opens the menu for that pane's folder, not the other pane's.
 - On the home tab, the command lists editors for the space's folder.
-- A custom entry `subl {path}` opens the folder in Sublime Text, and a path with spaces arrives as one argument. **Not built**
+- A custom entry `subl {path}` opens the folder in Sublime Text, and a path with spaces arrives as one argument.
 - A space on another machine has no editor menu on its rows.
 - A folder deleted after the menu opened gives the "is not a folder." notice, and nothing starts.
-- After a restart, the default editor and the custom entries are as they were. **Not built**
+- After a restart, the default editor and the custom entries are as they were.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.

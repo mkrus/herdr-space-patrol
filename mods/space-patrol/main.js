@@ -27,7 +27,7 @@ import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
-import { INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName } from "./editors.js";
+import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf } from "./editors.js";
 
 const HISTORY_MAX = 50;
 const SWITCH_MS = 3000; // a switch ends this long after the last alt-tab, if alt-up is not seen
@@ -160,8 +160,12 @@ const openSettings = () => openOverlay({ mod: MOD, kind: "dialog", width: 460, p
 const openSpaceSettings = (id) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { spaceSettings: id } });
 
 // `kind`: "popup" at the pointer, or a centered "dialog". `cwd` serves only when `pane` is null.
-const openEditorOverlay = (kind, space, pane, cwd = null) =>
-  openOverlay({ mod: MOD, kind, width: kind === "popup" ? 250 : 280, ...(kind === "popup" ? { height: 160 } : {}), props: { editorMenu: { space, pane, cwd } } });
+// Tall enough for the header and every editor it may list; a longer list scrolls.
+function openEditorOverlay(kind, space, pane, cwd = null) {
+  const rows = BUILTINS.length + customEditors(prefs().editors).length;
+  const size = kind === "popup" ? { width: 250, height: Math.min(40 + 29 * rows, 420) } : { width: 280 };
+  openOverlay({ mod: MOD, kind, ...size, props: { editorMenu: { space, pane, cwd } } });
+}
 
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
@@ -1104,7 +1108,7 @@ export default class SpacesPlus extends View {
       cx.notify();
       const ls = await exec("ls", ["-1A", folder]).catch(() => null);
       const names = ls?.code === 0 ? ls.stdout.split("\n").filter(Boolean) : [];
-      this.rows = menuRows(folder, installedIds(await installed), projectFiles(folder, names), prefs().editor);
+      this.rows = menuRows(folder, installedIds(await installed), projectFiles(folder, names), prefs().editor, customEditors(prefs().editors));
       cx.notify();
     });
   }
@@ -1117,8 +1121,9 @@ export default class SpacesPlus extends View {
       .when(Boolean(this.folder), (el) => el.child(section(t, `Open ${baseName(this.folder)} in`)))
       .when(this.rows === null, (el) => el.child(note("e-looking", "Looking…")))
       .when(this.rows?.length === 0, (el) => el.child(note("e-none", "No editor found")))
-      .children((this.rows ?? []).map((r) => popupItem(t, o, `e-${r.id}`, r.name, () => open(r),
-        { right: r.file ? div().max_w(130).truncate().text_size(11).text_color(t.dim).child(r.file) : null })));
+      .child(v_flex().id("editor-rows").max_h(360).gap(1).overflow_y_scrollbar()
+        .children((this.rows ?? []).map((r) => popupItem(t, o, `e-${r.id}`, r.name, () => open(r),
+          { right: r.file ? div().max_w(130).truncate().text_size(11).text_color(t.dim).child(r.file) : null }))));
   }
 
   // ---- profile menu (the "⋯" beside the selector) ----
@@ -1455,6 +1460,53 @@ export default class SpacesPlus extends View {
       if (HEX.test(hex)) { savePrefs({ highlight: hex.toLowerCase() }); cx.notify(); }
     });
     this.color.on("submit", () => closeOverlay(this.overlay));
+    this.editorRows = (prefs().editors ?? []).map((e) => this.editorRow(e));
+  }
+
+  // A custom editor's fields, saved as typed on each change.
+  editorRow(e) {
+    const name = InputState.new({ value: e.name ?? "", placeholder: "Name" });
+    const command = InputState.new({ value: e.command ?? "", placeholder: "code --new-window {path}" });
+    for (const input of [name, command]) {
+      input.on("change", (_e, cx) => { this.saveEditors(); cx.notify(); });
+      input.on("submit", () => closeOverlay(this.overlay));
+    }
+    return { id: e.id, name, command };
+  }
+
+  saveEditors() {
+    savePrefs({ editors: this.editorRows.map((r) => ({ id: r.id, name: r.name.value(), command: r.command.value() })) });
+  }
+
+  // Default editor chips, one row per custom entry, and "+ Add editor".
+  editorSection(t, p) {
+    const custom = customEditors(p.editors);
+    const chosen = editorOf(p.editor, custom).id;
+    const chip = (e) => h_flex().id(`set-ed-${e.id}`).h(26).px(8).items_center().rounded(6).cursor_pointer().border_1()
+      .border_color(e.id === chosen ? t.foreground : t.border).when(e.id === chosen, (el) => el.bg(t.selected).font_semibold())
+      .hover((st) => st.bg(t.hover))
+      .on_click((_e, cx) => { savePrefs({ editor: e.id }); cx.notify(); })
+      .child(div().text_size(12).child(e.name));
+    const box = (input) => div().flex_1().min_w(0).h(30).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
+      .child(Input.new(input).w_full().text_size(12.5).text_color(t.foreground));
+    const row = (r) => h_flex().gap(6).items_center()
+      .child(div().w(110).flex_none().child(box(r.name)))
+      .child(box(r.command))
+      .child(div().id(`set-ed-rm-${r.id}`).size(26).flex_none().flex().items_center().justify_center().rounded(6).cursor_pointer()
+        .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Remove")
+        .on_click((_e, cx) => { this.editorRows = this.editorRows.filter((x) => x !== r); this.saveEditors(); cx.notify(); })
+        .child(icon("x", 12)));
+    return v_flex().gap(8)
+      .child(div().text_size(12).font_medium().text_color(t.muted).child("Default editor"))
+      .child(h_flex().gap(6).flex_wrap().children([...BUILTINS, ...custom].map(chip)))
+      .child(div().text_size(11.5).text_color(t.dim).child("First in the editor menu after the project's own editors."))
+      .children(this.editorRows.map(row))
+      .child(h_flex().child(h_flex().id("set-ed-add").h(26).px(8).gap(5).items_center().rounded(6).cursor_pointer()
+        .text_size(12).text_color(t.muted).hover((st) => st.bg(t.hover).text_color(t.foreground))
+        .on_click((_e, cx) => { this.editorRows = [...this.editorRows, this.editorRow({ id: newId("e"), name: "", command: "" })]; this.saveEditors(); cx.notify(); })
+        .child(icon("plus", 10)).child("Add editor")))
+      .when(this.editorRows.length > 0, (el) => el.child(div().text_size(11.5).text_color(t.dim)
+        .child("{path} becomes the folder or project file; without it, the path comes last. The command must return once the editor opens, like code or open -a.")));
   }
 
   settingsView(t) {
@@ -1501,6 +1553,8 @@ export default class SpacesPlus extends View {
         .child("This layout has no right sidebar: a column with the id “sidebar-right”.")))
       .child(toggle("set-sort", "Sort spaces automatically", "Sorts each profile's spaces by agent status.",
         p.autoSort, true, () => savePrefs({ autoSort: !p.autoSort })))
+      .child(div().h(1).bg(t.border))
+      .child(this.editorSection(t, p))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
           savePrefs(PREFS_DEFAULT); this.color.set_value(PREFS_DEFAULT.highlight); cx.notify();

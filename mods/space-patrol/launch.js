@@ -1,8 +1,8 @@
 // Opening terminals, agents and home tabs in a space, and folders in editors.
 
 import { home, run, panes, exec, hc, notify } from "herdr";
-import { MOD } from "./store.js";
-import { BUILTINS } from "./editors.js";
+import { MOD, prefs } from "./store.js";
+import { BUILTINS, customEditors, customArgv } from "./editors.js";
 
 export const expand = (p) => (typeof p === "string" && p.startsWith("~") ? home() + p.slice(1) : p);
 export const shortPath = (p) => (p && p.startsWith(home()) ? `~${p.slice(home().length)}` : p ?? "");
@@ -46,14 +46,17 @@ export function agentArgv(profile, run = agentRun(profile)) {
 export const folderExists = (path) => exec("test", ["-d", path]).then((r) => r.code === 0, () => false);
 
 // The editor menu's choice, from the sidebar: the menu found `folder`, and `path` is a project file in it or the folder.
+// A built-in editor opens with `open -b`; a custom one runs its argv, never through a shell.
 export async function openEditor(editorId, folder, path) {
-  const editor = BUILTINS.find((e) => e.id === editorId);
+  const editor = BUILTINS.find((e) => e.id === editorId) ?? customEditors(prefs().editors).find((e) => e.id === editorId);
   if (!editor) return;
   if (!(await folderExists(folder))) {
     notify({ title: `Can't open in ${editor.name}`, body: `${shortPath(folder)} is not a folder.`, level: "error" });
     return;
   }
-  const r = await exec("open", ["-b", editor.bundle, path]).catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+  const argv = editor.custom ? customArgv(splitArgs(editor.command), path) : ["open", "-b", editor.bundle, path];
+  argv[0] = expand(argv[0]);
+  const r = await exec(argv[0], argv.slice(1)).catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
   if (r.code === 0) return;
   const body = (r.stderr ?? "").trim().split("\n")[0];
   notify({ title: `${editor.name} did not start`, ...(body ? { body } : {}), level: "error" });

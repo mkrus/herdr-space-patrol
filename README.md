@@ -57,6 +57,9 @@ A pinned space stays when its last terminal closes.
   Each one opens the project file it matches.
   VS Code is always offered when it is installed, and opens the folder.
   It works for spaces on this computer only.
+  Settings picks the default editor, which comes right after the project's own editors.
+  You can add your own editors there too, such as `subl {path}`.
+  A custom command must return once the editor opens, like `code` or `open -a`.
 - **Recently closed sessions.**
   A Claude session that ends can be resumed from the space's + menu or its home tab.
 - **git loom.**
@@ -71,6 +74,7 @@ A pinned space stays when its last terminal closes.
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
   Its "Sort spaces automatically" switch is off by default.
   While it is on, a space drags only inside its status group.
+  It also picks the default editor and keeps your custom editor commands.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.
   Arrows or J/K move, Enter opens, Left/Right fold, T and A open a terminal or an agent, Esc goes back.

@@ -32,7 +32,8 @@ export const ask = (kind, args) => setShared(REQUEST, { id: newId("r"), kind, ..
 
 // The settings dialog's choices: the active space's color, the right sidebar's
 // panels in tabs (else stacked), Herdr's Files and Changes panels among those tabs,
-// the automatic sort of spaces, and the default editor's id.
+// the automatic sort of spaces, the default editor's id, and the custom editors
+// in `editors: [{ id, name, command }]`, which "Defaults" keeps.
 export const PREFS = "space-patrol.settings";
 export const PREFS_DEFAULT = { highlight: "#d4a017", rightTabs: true, panelsInTabs: true, autoSort: false, editor: "vscode" };
 export const prefs = () => ({ ...PREFS_DEFAULT, ...(shared(PREFS) ?? {}) });

@@ -7,8 +7,20 @@ export const BUILTINS = [
   { id: "xcode", name: "Xcode", bundle: "com.apple.dt.Xcode" },
 ];
 
+// The custom entries the menu and the chips show: a name and a command, in settings order.
+export const customEditors = (editors) => (Array.isArray(editors) ? editors : [])
+  .filter((e) => e?.id && String(e.name ?? "").trim() && String(e.command ?? "").trim())
+  .map((e) => ({ id: e.id, name: e.name.trim(), command: e.command, custom: true }));
+
 // An id that names no editor counts as VS Code.
-export const editorOf = (id) => BUILTINS.find((e) => e.id === id) ?? BUILTINS[0];
+export const editorOf = (id, custom = []) => BUILTINS.find((e) => e.id === id) ?? custom.find((e) => e.id === id) ?? BUILTINS[0];
+
+// A custom command's argv, split as typed: `{path}` is replaced inside each argument,
+// or the path comes last when no argument has it.
+export function customArgv(argv, path) {
+  if (!argv.some((a) => a.includes("{path}"))) return [...argv, path];
+  return argv.map((a) => a.replaceAll("{path}", () => path));
+}
 
 // Asks Launch Services where each app is, with no Spotlight and no launch: one line per bundle ID,
 // "<id>\t<path>", the path empty when the app is not installed.
@@ -39,14 +51,16 @@ export function projectFiles(folder, names) {
   return { xcode: pick(".xcworkspace") ?? pick(".xcodeproj"), clion: cmake, qtcreator: cmake ?? pick(".pro") };
 }
 
-// The menu's rows, best match first: the project matches, the default editor, then VS Code.
-// Each installed editor shows once: { id, name, bundle, file, path }, `file` null when it gets the folder.
-export function menuRows(folder, installed, files, defaultId) {
+// The menu's rows, best match first: the project matches, the default editor, VS Code,
+// then the custom entries, which count as installed.
+// Each editor shows once: { id, name, bundle | command, file, path }, `file` null when it gets the folder.
+export function menuRows(folder, installed, files, defaultId, custom = []) {
   const order = ["xcode", "clion", "qtcreator"].filter((id) => files[id]);
-  order.push(editorOf(defaultId).id, "vscode");
+  order.push(editorOf(defaultId, custom).id, "vscode", ...custom.map((e) => e.id));
   const dir = String(folder).replace(/\/+$/, "") || "/";
-  return [...new Set(order)].filter((id) => installed.has(id)).map((id) => {
+  const has = (id) => installed.has(id) || custom.some((e) => e.id === id);
+  return [...new Set(order)].filter(has).map((id) => {
     const file = files[id] ?? null;
-    return { ...editorOf(id), file, path: file ? `${dir === "/" ? "" : dir}/${file}` : folder };
+    return { ...editorOf(id, custom), file, path: file ? `${dir === "/" ? "" : dir}/${file}` : folder };
   });
 }
