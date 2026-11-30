@@ -136,6 +136,7 @@ A segmented profile selector sits at the bottom.
     "First by name" sorts without regard to case.
   - Every other editor, and an editor with no matching file, gets the folder.
     Custom entries fit every folder and always get the folder.
+    They count as installed, since the installed check knows only the built-in editors.
   - The menu finds the editors and project files only when it opens, never on the sidebar's tick.
     Until that ends, it shows one dim "Looking…" row.
     When it finds no editor, it shows one dim "No editor found" row.
@@ -144,6 +145,7 @@ A segmented profile selector sits at the bottom.
   - A custom entry runs its command line as argv.
     The placeholder `{path}` is replaced by the path in each argument.
     The command never goes through a shell.
+    A `~` at the start of the first argument stands for the home folder.
   - A custom command line with no `{path}` gets the path as its last argument.
   - A custom command must return once the editor opens, like `code` or `open -a`, since the sidebar waits for it to end.
     `README.md` "Features" says so.
@@ -253,8 +255,10 @@ A segmented profile selector sits at the bottom.
     The switch-off rule then applies.
   The two panel switches are dimmed when the layout has no `sidebar-right` column.
   - "Editor" section: "Default editor" chips, one per built-in editor and custom entry.
+    Under them, the hint "First in the editor menu after the project's own editors."
     Then one row per custom entry: a name field, a command field with the placeholder `code --new-window {path}`, and a remove button.
     Then "+ Add editor", which adds an empty row.
+    With one or more rows, a hint below says what `{path}` becomes and that the command must return once the editor opens.
     A custom entry with an empty name or command is not shown in the editor menu.
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
