@@ -16,7 +16,7 @@
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
 
 import { View, div, svg, image } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input } from "gpui-base";
+import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window, notify } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
@@ -127,9 +127,10 @@ function field(t, label, input, { hint = null, extra = null } = {}) {
     .when(Boolean(hint), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(hint)));
 }
 
-function popupItem(t, overlay, key, label, action, { right = null, danger = false } = {}) {
+function popupItem(t, overlay, key, label, action, { right = null, danger = false, outlined = false } = {}) {
   return h_flex().id(key).h(28).px(10).gap(8).items_center().rounded(6).cursor_pointer()
     .text_color(danger ? t.blocked : t.foreground).hover((s) => s.bg(t.hover))
+    .when(outlined, (el) => el.border_1().border_color(t.foreground))
     .on_click(() => { closeOverlay(overlay); action(); })
     .child(div().flex_1().min_w(0).truncate().child(label))
     .when(Boolean(right), (el) => el.child(right));
@@ -1093,6 +1094,11 @@ export default class SpacesPlus extends View {
     this.target = p.editorMenu;
     this.folder = null;
     this.rows = null;
+    this.sel = 0;
+    this.scroll = ScrollHandle.new();
+    this.handle = cx.focus_handle();
+    this.handle.focus();
+    cx.timer.after(300, () => this.handle.focus());
     cx.spawn(async (cx) => {
       const installed = exec("osascript", ["-l", "JavaScript", "-e", INSTALLED_SCRIPT]).catch(() => null);
       const s = spaces().find((x) => x.id === this.target.space);
@@ -1113,17 +1119,39 @@ export default class SpacesPlus extends View {
     });
   }
 
+  // Up and Down move the outline, stopping at the ends; Enter opens the outlined editor.
+  editorMenuKey(e, cx) {
+    const rows = this.rows ?? [];
+    if (e.key === "escape") closeOverlay(this.overlay);
+    else if (e.key === "down" || e.key === "up") {
+      this.sel = Math.max(0, Math.min(rows.length - 1, this.sel + (e.key === "down" ? 1 : -1)));
+      this.scroll.scroll_to_item(this.sel);
+    }
+    else if (e.key === "enter") {
+      const r = rows[this.sel];
+      if (!r) return;
+      closeOverlay(this.overlay);
+      this.openRow(r);
+    } else return;
+    cx.stop_propagation();
+    cx.notify();
+  }
+
+  openRow(r) {
+    ask("openEditor", { space: this.target.space, editor: r.id, folder: this.folder, path: r.path });
+  }
+
   editorMenuView(t) {
     const o = this.overlay;
     const note = (key, text) => h_flex().id(key).h(28).px(10).items_center().text_color(t.dim).child(text);
-    const open = (r) => ask("openEditor", { space: this.target.space, editor: r.id, folder: this.folder, path: r.path });
-    return v_flex().id("editor-menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+    return v_flex().id("editor-menu").track_focus(this.handle).on_key_down((e, cx) => this.editorMenuKey(e, cx))
+      .size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
       .when(Boolean(this.folder), (el) => el.child(section(t, `Open ${baseName(this.folder)} in`)))
       .when(this.rows === null, (el) => el.child(note("e-looking", "Looking…")))
       .when(this.rows?.length === 0, (el) => el.child(note("e-none", "No editor found")))
-      .child(v_flex().id("editor-rows").max_h(360).gap(1).overflow_y_scrollbar()
-        .children((this.rows ?? []).map((r) => popupItem(t, o, `e-${r.id}`, r.name, () => open(r),
-          { right: r.file ? div().max_w(130).truncate().text_size(11).text_color(t.dim).child(r.file) : null }))));
+      .child(v_flex().id("editor-rows").max_h(360).gap(1).overflow_y_scrollbar().track_scroll(this.scroll)
+        .children((this.rows ?? []).map((r, i) => popupItem(t, o, `e-${r.id}`, r.name, () => this.openRow(r),
+          { right: r.file ? div().max_w(130).truncate().text_size(11).text_color(t.dim).child(r.file) : null, outlined: i === this.sel }))));
   }
 
   // ---- profile menu (the "⋯" beside the selector) ----

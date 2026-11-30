@@ -46,6 +46,7 @@ A segmented profile selector sits at the bottom.
   A row shows the editor's name, and at the right the project file it opens, in `dim`.
   A right-click opens it as a popup at the pointer.
   The palette command and E open it as a small dialog centered in the window.
+  One row has an outline, a 1px `foreground` border, as the sidebar's keyboard outline.
 
 ## How it behaves
 
@@ -141,6 +142,12 @@ A segmented profile selector sits at the bottom.
     Until that ends, it shows one dim "Looking…" row.
     When it finds no editor, it shows one dim "No editor found" row.
   - A click on a row opens that editor and closes the menu; Esc closes it and opens nothing.
+  - The menu takes the keyboard when it opens, in both forms.
+    Once the rows appear, the first editor row has the outline; "Looking…" never has it.
+    Up and Down move the outline by one row and stop at the first and last row.
+    Enter opens the outlined editor and closes the menu, as a click does.
+    With "No editor found", Enter does nothing.
+    The pointer does not move the outline.
   - Built-in editors open with `open -b <bundle id> <path>`.
   - A custom entry runs its command line as argv.
     The placeholder `{path}` is replaced by the path in each argument.
@@ -283,6 +290,7 @@ A segmented profile selector sits at the bottom.
   - E on an outlined tab or pane row opens the editor menu for that row's pane.
     It opens as the same centered dialog as the palette command.
     On a space header, E does nothing.
+  - In the editor menu, Up and Down move the outline, Enter opens that editor, Esc closes the menu.
 - **Space switcher**: the sidebar keeps the last 50 spaces visited, the last first, in memory.
   `space-patrol.spaceBack` (`alt-tab`) shows the next older space with `space.select`, and `space-patrol.spaceForward` (`alt-shift-tab`) the newer one, wrapping.
   The first press gives the sidebar the keyboard, with the outline on the space shown, to see `alt` go up.
@@ -505,6 +513,7 @@ A segmented profile selector sits at the bottom.
 - With Xcode as the default editor and not installed, the menu has no Xcode row.
 - "Defaults" in the Settings dialog sets the default editor to VS Code and keeps the custom entries.
 - The palette command opens the menu centered in the window.
+- After the palette command, the first editor row has the outline; Down then Enter opens the second editor.
 - In a folder with `app.pro`, Qt Creator is listed and opens `app.pro`; CLion is not listed unless it is the default editor.
 - In a folder with `CMakeLists.txt` and `app.pro`, Qt Creator is listed once and opens `CMakeLists.txt`.
 - The palette command on a layout terminal block opens the menu for that block's folder.
