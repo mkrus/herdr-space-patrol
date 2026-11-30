@@ -583,6 +583,24 @@ export default class SpacesPlus extends View {
     save({ folded: next });
   }
 
+  // A two-finger horizontal swipe: one profile per gesture, fingers right for the previous one.
+  // After a switch, the rest of the gesture and its momentum do nothing.
+  swipe(e) {
+    const now = Date.now();
+    const w = this.swiping;
+    if (!w || e.touch_phase === "started" || now - w.at > 300) this.swiping = { x: 0, done: false, at: now };
+    const s = this.swiping;
+    s.at = now;
+    if (s.done || Math.abs(e.delta.x) <= Math.abs(e.delta.y)) return;
+    s.x += e.delta.x;
+    if (Math.abs(s.x) < 80) return;
+    s.done = true;
+    const d = data();
+    const i = d.profiles.findIndex((p) => p.id === activeProfile(d).id);
+    const next = d.profiles[i + (s.x > 0 ? -1 : 1)];
+    if (i >= 0 && next) switchProfile(next.id);
+  }
+
   toggleFold(id) {
     const folded = { ...data().folded };
     if (folded[id]) delete folded[id]; else folded[id] = true;
@@ -894,6 +912,7 @@ export default class SpacesPlus extends View {
     ];
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
+      .on_scroll_wheel((e) => this.swipe(e))
       .size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).gap(8).flex_none().items_center().text_size(11.5).text_color(t.dim)
         .child("Spaces")
