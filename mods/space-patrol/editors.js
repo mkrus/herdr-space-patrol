@@ -64,3 +64,19 @@ export function menuRows(folder, installed, files, defaultId, custom = []) {
     return { ...editorOf(id, custom), file, path: file ? `${dir === "/" ? "" : dir}/${file}` : folder };
   });
 }
+
+// The worktrees the menu offers, from `git worktree list --porcelain`: { path, branch },
+// `branch` the short branch name, else the short hash of a detached HEAD.
+// Bare and prunable entries are left out; the pane's own worktree, `own`, comes first.
+export function worktreeChoices(stdout, own) {
+  const list = [];
+  for (const block of String(stdout ?? "").split(/\n\s*\n/)) {
+    const lines = block.split("\n").filter(Boolean);
+    const path = lines.find((l) => l.startsWith("worktree "))?.slice(9);
+    if (!path || lines.some((l) => l === "bare" || l.startsWith("prunable"))) continue;
+    const ref = lines.find((l) => l.startsWith("branch "))?.slice(7);
+    const head = lines.find((l) => l.startsWith("HEAD "))?.slice(5) ?? "";
+    list.push({ path, branch: ref ? ref.replace(/^refs\/heads\//, "") : head.slice(0, 7) || "detached" });
+  }
+  return [...list.filter((w) => w.path === own), ...list.filter((w) => w.path !== own)];
+}

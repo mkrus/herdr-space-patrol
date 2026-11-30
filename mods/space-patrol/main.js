@@ -27,7 +27,7 @@ import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
-import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf } from "./editors.js";
+import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf, worktreeChoices } from "./editors.js";
 
 const HISTORY_MAX = 50;
 const SWITCH_MS = 3000; // a switch ends this long after the last alt-tab, if alt-up is not seen
@@ -127,11 +127,12 @@ function field(t, label, input, { hint = null, extra = null } = {}) {
     .when(Boolean(hint), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(hint)));
 }
 
-function popupItem(t, overlay, key, label, action, { right = null, danger = false, outlined = false } = {}) {
+// `keep`: the popup stays open after the click.
+function popupItem(t, overlay, key, label, action, { right = null, danger = false, outlined = false, keep = false } = {}) {
   return h_flex().id(key).h(28).px(10).gap(8).items_center().rounded(6).cursor_pointer()
     .text_color(danger ? t.blocked : t.foreground).hover((s) => s.bg(t.hover))
     .when(outlined, (el) => el.border_1().border_color(t.foreground))
-    .on_click(() => { closeOverlay(overlay); action(); })
+    .on_click((_e, cx) => { if (!keep) closeOverlay(overlay); action(cx); })
     .child(div().flex_1().min_w(0).truncate().child(label))
     .when(Boolean(right), (el) => el.child(right));
 }
@@ -1088,50 +1089,84 @@ export default class SpacesPlus extends View {
 
   // ---- editor menu ----
   // It finds the folder, its project files and the installed editors while it shows.
+  // A repo with several worktrees first lists them, and the editors follow for the one picked.
 
   initEditorMenu(p, cx) {
     this.role = "editorMenu";
     this.target = p.editorMenu;
     this.folder = null;
+    this.trees = null; // [{ path, branch }] when the repo has several worktrees
+    this.step = "editors"; // or "trees"
     this.rows = null;
     this.sel = 0;
+    this.found = 0;
     this.scroll = ScrollHandle.new();
     this.handle = cx.focus_handle();
     this.handle.focus();
     cx.timer.after(300, () => this.handle.focus());
+    this.installed = exec("osascript", ["-l", "JavaScript", "-e", INSTALLED_SCRIPT]).catch(() => null);
     cx.spawn(async (cx) => {
-      const installed = exec("osascript", ["-l", "JavaScript", "-e", INSTALLED_SCRIPT]).catch(() => null);
       const s = spaces().find((x) => x.id === this.target.space);
       const pane = this.target.pane ? panes().find((x) => x.pane === this.target.pane) : null;
       const cwd = this.target.pane ? pane?.cwd : this.target.cwd;
-      let folder = s?.folder || "";
+      let folder = s?.folder || "", git = false;
       if (cwd) {
         const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd }).catch(() => null);
-        folder = top?.code === 0 && top.stdout.trim() ? top.stdout.trim() : cwd;
+        git = top?.code === 0 && Boolean(top.stdout.trim());
+        folder = git ? top.stdout.trim() : cwd;
       }
       if (!folder) { this.rows = []; cx.notify(); return; }
-      this.folder = folder;
-      cx.notify();
-      const ls = await exec("ls", ["-1A", folder]).catch(() => null);
-      const names = ls?.code === 0 ? ls.stdout.split("\n").filter(Boolean) : [];
-      this.rows = menuRows(folder, installedIds(await installed), projectFiles(folder, names), prefs().editor, customEditors(prefs().editors));
-      cx.notify();
+      if (git) {
+        const list = await exec("git", ["worktree", "list", "--porcelain"], { cwd: folder }).catch(() => null);
+        const trees = list?.code === 0 ? worktreeChoices(list.stdout, folder) : [];
+        if (trees.length > 1) { this.trees = trees; this.step = "trees"; cx.notify(); }
+      }
+      if (!this.trees) await this.findEditors(folder, cx);
     });
   }
 
-  // Up and Down move the outline, stopping at the ends; Enter opens the outlined editor.
+  async findEditors(folder, cx) {
+    const run = ++this.found;
+    this.folder = folder;
+    this.rows = null;
+    cx.notify();
+    const ls = await exec("ls", ["-1A", folder]).catch(() => null);
+    const names = ls?.code === 0 ? ls.stdout.split("\n").filter(Boolean) : [];
+    const rows = menuRows(folder, installedIds(await this.installed), projectFiles(folder, names), prefs().editor, customEditors(prefs().editors));
+    if (run !== this.found) return;
+    this.rows = rows;
+    cx.notify();
+  }
+
+  // Shows a step with its first row outlined.
+  editorStep(step) {
+    this.step = step;
+    this.sel = 0;
+    this.scroll.scroll_to_item(0);
+  }
+
+  pickTree(w, cx) {
+    this.editorStep("editors");
+    this.rows = null;
+    this.folder = w.path;
+    cx.spawn((cx) => this.findEditors(w.path, cx));
+  }
+
+  // Up and Down move the outline, stopping at the ends; Enter picks the outlined row.
+  // Left goes back from the editors to the worktrees.
   editorMenuKey(e, cx) {
-    const rows = this.rows ?? [];
+    const list = (this.step === "trees" ? this.trees : this.rows) ?? [];
     if (e.key === "escape") closeOverlay(this.overlay);
     else if (e.key === "down" || e.key === "up") {
-      this.sel = Math.max(0, Math.min(rows.length - 1, this.sel + (e.key === "down" ? 1 : -1)));
+      this.sel = Math.max(0, Math.min(list.length - 1, this.sel + (e.key === "down" ? 1 : -1)));
       this.scroll.scroll_to_item(this.sel);
     }
+    else if (e.key === "left" && this.step === "editors" && this.trees) this.editorStep("trees");
     else if (e.key === "enter") {
-      const r = rows[this.sel];
+      const r = list[this.sel];
       if (!r) return;
-      closeOverlay(this.overlay);
-      this.openRow(r);
+      if (this.step === "trees") this.pickTree(r, cx);
+      else { closeOverlay(this.overlay); this.openRow(r); }
     } else return;
     cx.stop_propagation();
     cx.notify();
@@ -1144,14 +1179,28 @@ export default class SpacesPlus extends View {
   editorMenuView(t) {
     const o = this.overlay;
     const note = (key, text) => h_flex().id(key).h(28).px(10).items_center().text_color(t.dim).child(text);
+    const dimRight = (text) => div().max_w(130).truncate().text_size(11).text_color(t.dim).child(text);
+    // As tall as the popup's height allows (see openEditorOverlay); a longer list scrolls.
+    const tall = Math.min(29 * (BUILTINS.length + customEditors(prefs().editors).length), 360);
+    const trees = this.step === "trees";
+    const back = div().id("e-back").w(16).flex_none().text_color(t.dim).cursor_pointer().hover((st) => st.text_color(t.foreground))
+      .tooltip("Worktrees").on_click((_e, cx) => { this.editorStep("trees"); cx.notify(); }).child("‹");
+    const head = trees ? section(t, "Open in")
+      : this.folder ? h_flex().pl(this.trees ? 4 : 0).items_center()
+        .when(Boolean(this.trees), (el) => el.child(back))
+        .child(section(t, `Open ${baseName(this.folder)} in`).when(Boolean(this.trees), (el) => el.pl(0)))
+      : null;
+    const items = trees
+      ? this.trees.map((w, i) => popupItem(t, o, `e-tree-${i}`, baseName(w.path), (cx) => { this.pickTree(w, cx); cx.notify(); },
+        { right: dimRight(w.branch), outlined: i === this.sel, keep: true }))
+      : (this.rows ?? []).map((r, i) => popupItem(t, o, `e-${r.id}`, r.name, () => this.openRow(r),
+        { right: r.file ? dimRight(r.file) : null, outlined: i === this.sel }));
     return v_flex().id("editor-menu").track_focus(this.handle).on_key_down((e, cx) => this.editorMenuKey(e, cx))
       .size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
-      .when(Boolean(this.folder), (el) => el.child(section(t, `Open ${baseName(this.folder)} in`)))
-      .when(this.rows === null, (el) => el.child(note("e-looking", "Looking…")))
-      .when(this.rows?.length === 0, (el) => el.child(note("e-none", "No editor found")))
-      .child(v_flex().id("editor-rows").max_h(360).gap(1).overflow_y_scrollbar().track_scroll(this.scroll)
-        .children((this.rows ?? []).map((r, i) => popupItem(t, o, `e-${r.id}`, r.name, () => this.openRow(r),
-          { right: r.file ? div().max_w(130).truncate().text_size(11).text_color(t.dim).child(r.file) : null, outlined: i === this.sel }))));
+      .when(Boolean(head), (el) => el.child(head))
+      .when(!trees && this.rows === null, (el) => el.child(note("e-looking", "Looking…")))
+      .when(!trees && this.rows?.length === 0, (el) => el.child(note("e-none", "No editor found")))
+      .child(v_flex().id("editor-rows").max_h(tall).gap(1).overflow_y_scrollbar().track_scroll(this.scroll).children(items));
   }
 
   // ---- profile menu (the "⋯" beside the selector) ----
