@@ -17,7 +17,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, pickFolder, exec, knownAgents, checking, window, notify, settings } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, checking, window, notify, settings } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
 import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
@@ -151,6 +151,12 @@ function switchProfile(id, recent = []) {
   if (target) run("space.select", { id: target });
 }
 
+// Focuses the agent that most recently began to wait for input, other than the focused one.
+function toWaiting() {
+  const [a] = agents().filter((x) => x.status === "blocked" && !x.focused).sort((x, y) => y.seq - x.seq);
+  if (a) run("agent.focus", { terminal: a.address });
+}
+
 // Profiles in this order come first in Herdr's space order too (see groupOrder).
 function moveProfile(id, by) {
   const profiles = [...data().profiles];
@@ -242,6 +248,8 @@ export default class SpacesPlus extends View {
         else if (c === "settings") openSettings();
         else if (c === "spaceSettings" && front) openSpaceSettings(front.id);
         else if (c === "openInEditor") this.editorForFocused();
+        else if (/^profile[1-9]$/.test(c)) this.toProfile(Number(c.slice(7)));
+        else if (c === "waiting") toWaiting();
         else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
         cx.notify();
       }
@@ -374,6 +382,12 @@ export default class SpacesPlus extends View {
     if (!id || id === d.active) return false;
     save({ active: id });
     return true;
+  }
+
+  // The profile at `n` (from 1) in the selector.
+  toProfile(n) {
+    const p = data().profiles[n - 1];
+    if (p) switchProfile(p.id, this.recent);
   }
 
   // Spaces visited, the last first. Spaces passed while alt is held don't count.

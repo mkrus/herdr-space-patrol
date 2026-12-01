@@ -88,6 +88,8 @@ A pinned space stays when its last terminal closes.
   There, `cmd-shift-left`/`right` (or the arrows) switch tabs, and Esc goes back.
   `alt-tab` switches spaces as the macOS app switcher does: tap it for the last space,
   or hold `alt` and press `tab` again for older ones; `alt-shift-tab` steps back.
+  `ctrl-alt-1`, `ctrl-alt-2` and `ctrl-alt-3` switch to the first three profiles.
+  `ctrl-alt-w` goes to the agent that most recently began to wait for you.
 
 ## Install
 
@@ -103,7 +105,8 @@ A pinned space stays when its last terminal closes.
    ```
 
 3. Merge `keys.json` into `~/.config/herdr-app/keys.json`.
-   It binds `cmd-t`, `cmd-shift-t`, `cmd-n`, `cmd-shift-e`, `alt-tab` and `alt-shift-tab`.
+   It binds `cmd-t`, `cmd-shift-t`, `cmd-n`, `cmd-shift-e`, `alt-tab`, `alt-shift-tab`,
+   `ctrl-alt-1` to `ctrl-alt-3` and `ctrl-alt-w`.
    These keys work only while a layout with the mod shows.
 4. Optional: give git loom tabs a git-branch icon in `~/.config/herdr-app/programs.json`:
 

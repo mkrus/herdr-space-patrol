@@ -28,6 +28,26 @@
       "words": "history recent next"
     },
     {
+      "title": "Go to the agent that waits for you",
+      "command": "space-patrol.waiting",
+      "words": "blocked needs input attention jump"
+    },
+    {
+      "title": "Switch to profile 1",
+      "command": "space-patrol.profile1",
+      "words": "profile group"
+    },
+    {
+      "title": "Switch to profile 2",
+      "command": "space-patrol.profile2",
+      "words": "profile group"
+    },
+    {
+      "title": "Switch to profile 3",
+      "command": "space-patrol.profile3",
+      "words": "profile group"
+    },
+    {
       "title": "Space settings",
       "command": "space-patrol.spaceSettings",
       "words": "rename name folder agent model default claude codex sonnet"

@@ -5,6 +5,10 @@
     "cmd-n": "space-patrol.newSpace",
     "cmd-shift-e": "space-patrol.focusSidebar",
     "alt-tab": "space-patrol.spaceBack",
-    "alt-shift-tab": "space-patrol.spaceForward"
+    "alt-shift-tab": "space-patrol.spaceForward",
+    "ctrl-alt-1": "space-patrol.profile1",
+    "ctrl-alt-2": "space-patrol.profile2",
+    "ctrl-alt-3": "space-patrol.profile3",
+    "ctrl-alt-w": "space-patrol.waiting"
   }
 }
