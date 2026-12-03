@@ -25,7 +25,8 @@ A segmented profile selector sits at the bottom.
     a globe icon for a space on another machine, with the tooltip "On <machine>",
     a pin icon when pinned,
     then + (new tab menu) and ⋯ (space menu).
-    Folded, it also shows the tab count and the space's status mark.
+    Folded, it shows no pin and no +.
+    It shows the space's status mark only when that is working, blocked or done.
   - Row 2, 11px text: the git line (branch icon, branch, `~N` edits, `?N` untracked, `↑N`, `↓N`, "⚠ merge"),
     else the folder.
     At its right end, a pull-request icon and an issue icon for GitHub remotes,
