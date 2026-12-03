@@ -70,6 +70,11 @@ function shade(hex, f) {
   return "#" + [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * f).toString(16).padStart(2, "0")).join("");
 }
 
+// "Working for 3m", "Done 3m ago": an agent's status with how long it has held it.
+function statusTip(status, since) {
+  return status === "done" ? `${WORDS.done} ${ago(since)} ago` : `${WORDS[status]} for ${ago(since)}`;
+}
+
 // Status as a shape, never only a color.
 function mark(t, status, key) {
   const box = h_flex().id(`mark-${key}`).w(14).flex_none().items_center().justify_center();
@@ -226,7 +231,7 @@ export default class SpacesPlus extends View {
     this.over = null;
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     // Where the sidebar reads what it draws: Herdr and the mod's readings, or the demo's.
-    this.live = { spaces, panes, terminals, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a),
+    this.live = { spaces, panes, terminals, agents, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a),
       title: (a) => { const id = this.agents.get(a)?.id; return id ? USAGE.claude.of(id)?.title ?? null : null; } };
     this.demo = null;
     this.src = this.live;
@@ -832,10 +837,12 @@ export default class SpacesPlus extends View {
     return paneLabel(p, p.terminal ? this.src.title(p.terminal) : null);
   }
 
-  // Model, effort and context of an agent, for its row's tooltip.
+  // Model, effort, context and status time of an agent, for its row's tooltip.
   agentTip(p, w) {
-    if (!w) return p.program?.name ?? "";
-    return [p.program?.name, w.model, w.effort, w.context ? `${tokens(w.context)} context` : ""].filter(Boolean).join(" · ");
+    const since = this.since.get(p.terminal);
+    const status = p.status && since ? statusTip(p.status, since) : "";
+    if (!w) return [p.program?.name, status].filter(Boolean).join(" · ");
+    return [p.program?.name, w.model, w.effort, w.context ? `${tokens(w.context)} context` : "", status].filter(Boolean).join(" · ");
   }
 
   // Under an agent: what it is doing, its running sub-agents, and the shells it left running.
@@ -951,6 +958,7 @@ export default class SpacesPlus extends View {
     const src = this.src = this.demo ?? this.live;
     const d = src.data(), sp = src.spaces(), ps = src.panes();
     this.terms = src.terminals();
+    this.since = new Map(src.agents().map((a) => [a.address, a.since]));
     this.inPane = new Set(ps.map((p) => p.terminal).filter(Boolean));
     const active = activeProfile(d);
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);

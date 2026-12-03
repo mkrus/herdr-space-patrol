@@ -43,7 +43,8 @@ A pinned space stays when its last terminal closes.
   Spaces in no profile keep their order.
 - **Agents in detail.**
   Each agent shows its status, its last tool call, running sub-agents and background shells.
-  Its tooltip gives the model, effort and context size.
+  Its tooltip gives the model, effort and context size,
+  and how long it has had its status, such as "Working for 3m".
   A program in a plain terminal shows its command line.
 - **Git line.**
   Branch, changed and untracked files, ahead and behind, and conflicts.

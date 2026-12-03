@@ -106,7 +106,7 @@ function agents() {
     const t = s.tabs.find((x) => x.id === p.tab);
     return { address: p.terminal, pane: p.pane, space: s.id, space_name: s.name, tab: t.id, tab_index: t.index, tab_name: t.name,
       status: p.status ?? "idle", app: p.program.key === "codex" ? "codex" : "claude-code", program: p.program,
-      title: p.title, pane_name: null, seq: 0, pinned: false, focused: p.focused };
+      title: p.title, pane_name: null, seq: 0, pinned: false, focused: p.focused, since: Date.now() - 3 * 60000 };
   });
 }
 
@@ -115,6 +115,7 @@ export function demoSource() {
     spaces: () => SPACES,
     panes: () => PANES,
     terminals: () => [],
+    agents,
     data: () => DATA,
     git: (folder) => GIT[folder] ?? null,
     work: (address) => WORK[address] ?? null,
