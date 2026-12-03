@@ -761,6 +761,7 @@ export default class SpacesPlus extends View {
         .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
         .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
       .child(div().flex_1().min_w(0).truncate().font_medium().text_color(ink.fg).child(s.name))
+      .when(Boolean(s.machine), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
       .when(Boolean(home), (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
       .when(folded, (el) => el.child(div().flex_none().text_size(11).text_color(ink.dim).child(String(tabs.length))).child(mark(t, s.status, `fold-${s.id}`)))
       .child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12)))

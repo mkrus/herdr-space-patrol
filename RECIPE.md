@@ -21,7 +21,9 @@ A segmented profile selector sits at the bottom.
   A folded space's header is rounded below too.
   Its background is `selected`, or the highlight color for the active space,
   with near-black text `#1a1405` on light colors and white on dark ones.
-  - Row 1, 30px: fold chevron, name (`font_medium`), a pin icon when pinned,
+  - Row 1, 30px: fold chevron, name (`font_medium`),
+    a globe icon for a space on another machine, with the tooltip "On <machine>",
+    a pin icon when pinned,
     then + (new tab menu) and ⋯ (space menu).
     Folded, it also shows the tab count and the space's status mark.
   - Row 2, 11px text: the git line (branch icon, branch, `~N` edits, `?N` untracked, `↑N`, `↓N`, "⚠ merge"),
@@ -454,7 +456,7 @@ A segmented profile selector sits at the bottom.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
-  plus its own `pull-request.svg` and `issue.svg`.
+  plus its own `pull-request.svg`, `issue.svg` and `globe.svg`.
 
 ## Watch out
 
