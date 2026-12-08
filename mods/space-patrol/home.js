@@ -286,7 +286,7 @@ function agentsSection(t, s, view) {
     }
     if (isPi(a)) {
       const u = p?.cwd ? src.piSession?.(expand(p.cwd)) : null;
-      return { a, p, w: null, model: u?.model ?? null, effort: null, context: u?.context || null,
+      return { a, p, w: null, model: u?.model ?? null, provider: u?.provider ?? null, effort: null, context: u?.context || null,
         window: u ? src.piWindow?.(u.model) ?? null : null, speed: u?.speed ?? null,
         use: u ? { input: u.input, read: u.read, output: u.output, cost: u.cost > 0 ? u.cost : null } : null };
     }
@@ -320,7 +320,7 @@ function agentCard(t, s, r, view) {
   const color = t[a.status] ?? t.idle;
   // Claude Code keeps a rename in the transcript: the terminal title can miss it, as after --resume.
   const title = a.pane_name || r.title || (a.title || "").replace(/^[^\p{L}\p{N}]+/u, "") || a.program?.name || a.address;
-  const what = [a.program?.name, modelName(r.model), r.effort].filter(Boolean).join(" · ");
+  const what = [a.program?.name, r.provider, modelName(r.model), r.effort].filter(Boolean).join(" · ");
   const doing = w ? activityText(w.activity, a.status) : "";
   const extras = w?.shells?.length ? `${w.shells.length} shell${w.shells.length > 1 ? "s" : ""}` : "";
   const open = () => { if (LIVE.demo) return; run("tab.select", { id: a.tab }); run("pane.focus", { pane: a.pane }); };

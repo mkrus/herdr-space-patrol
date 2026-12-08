@@ -395,9 +395,9 @@ for cwd; do
       i += num(u, "input"); o += num(u, "output"); r += num(u, "cacheRead"); w += num(u, "cacheWrite")
       c = substr(u, index(u, "\\"cost\\":{")); cost += num(c, "total")
       lo = num(u, "output"); ctx = num(u, "totalTokens"); start = num($0, "timestamp")
-      at = str($0, "timestamp"); model = str($0, "model"); n++ }
+      at = str($0, "timestamp"); model = str($0, "model"); prov = str($0, "provider"); n++ }
     END { if (!n) exit
-      printf "P %s\\t%d %d %d %d %.6f %d %d %d %s %s\\n", cwd, i, o, r, w, cost, ctx, lo, start, at, model }'
+      printf "P %s\\t%d %d %d %d %.6f %d %d %d %s %s %s\\n", cwd, i, o, r, w, cost, ctx, lo, start, at, model, prov }'
 done`;
 
 // Pi agents' session totals by folder: { input, read, output, cost, context, window, model, speed }.
@@ -432,9 +432,9 @@ export class Pi {
         if (line.startsWith("M ")) models = parse(line.slice(2));
         else if (line.startsWith("P ")) {
           const tab = line.indexOf("\t"), folder = line.slice(2, tab);
-          const [i, o, read, write, cost, ctx, last, start, at, model] = line.slice(tab + 1).split(" ");
+          const [i, o, read, write, cost, ctx, last, start, at, model, provider] = line.slice(tab + 1).split(" ");
           sessions.set(folder, { input: Number(i) + Number(read) + Number(write), read: Number(read), output: Number(o),
-            cost: Number(cost), context: Number(ctx), model, speed: speedOf(Number(last), Number(start), Date.parse(at)) });
+            cost: Number(cost), context: Number(ctx), model, provider, speed: speedOf(Number(last), Number(start), Date.parse(at)) });
         }
       }
       this.sessions = sessions;
