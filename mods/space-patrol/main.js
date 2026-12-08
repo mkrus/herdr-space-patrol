@@ -844,7 +844,7 @@ export default class SpacesPlus extends View {
   agentTip(p, w) {
     const since = this.since.get(p.terminal);
     const status = p.status && since ? statusTip(p.status, since) : "";
-    if (!w && p.program?.key === "pi") {
+    if (p.program?.key === "pi") {
       const u = p.cwd ? USAGE.pi.sessions.get(expand(p.cwd)) : null;
       return [p.program.name, u?.provider, u?.model, u?.context ? `${tokens(u.context)} context` : "", status].filter(Boolean).join(" · ");
     }
