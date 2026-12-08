@@ -379,6 +379,78 @@ export class Codex {
   }
 }
 
+// POSIX sh. Arguments: folders of Pi agents. Prints, a line each:
+//   M <models.json, as one line>
+//   P <folder> <tab> <fields>   the folder's newest session: sums over its replies, then the last reply
+const PI = `base=\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
+printf 'M '; tr -d '\\n' < "$base/models.json" 2>/dev/null; printf '\\n'
+for cwd; do
+  dir="$base/sessions/--$(printf %s "\${cwd#/}" | tr / -)--"
+  f=$(ls -t "$dir"/*.jsonl 2>/dev/null | head -1)
+  [ -n "$f" ] || continue
+  grep '"role":"assistant"' "$f" | awk -v cwd="$cwd" '
+    function num(s, key,   t) { t = "\\"" key "\\":"; return match(s, t "[0-9.]+") ? substr(s, RSTART + length(t), RLENGTH - length(t)) + 0 : 0 }
+    function str(s, key,   t) { t = "\\"" key "\\":\\""; return match(s, t "[^\\"]*") ? substr(s, RSTART + length(t), RLENGTH - length(t)) : "" }
+    { u = substr($0, index($0, "\\"usage\\":{"))
+      i += num(u, "input"); o += num(u, "output"); r += num(u, "cacheRead"); w += num(u, "cacheWrite")
+      c = substr(u, index(u, "\\"cost\\":{")); cost += num(c, "total")
+      lo = num(u, "output"); ctx = num(u, "totalTokens"); start = num($0, "timestamp")
+      at = str($0, "timestamp"); model = str($0, "model"); n++ }
+    END { if (!n) exit
+      printf "P %s\\t%d %d %d %d %.6f %d %d %d %s %s\\n", cwd, i, o, r, w, cost, ctx, lo, start, at, model }'
+done`;
+
+// Pi agents' session totals by folder: { input, read, output, cost, context, window, model, speed }.
+// `speed` is the last reply's output tokens a second, when its length is known.
+export class Pi {
+  constructor() {
+    this.sessions = new Map();
+    this.models = null;
+    this.asked = 0;
+    this.busy = false;
+  }
+
+  // The context window models.json gives a model, if it lists one.
+  windowOf(model) {
+    for (const p of Object.values(this.models?.providers ?? {})) {
+      const m = p.models?.find((x) => x.id === model);
+      if (m?.contextWindow) return m.contextWindow;
+    }
+    return null;
+  }
+
+  async refresh(folders, force = false) {
+    if (this.busy || (!force && Date.now() - this.asked < SPAN_MS.codex)) return false;
+    this.busy = true;
+    this.asked = Date.now();
+    try {
+      const r = await exec("sh", ["-c", PI, "sh", ...folders], { timeout: 20000 }).catch(() => null);
+      if (!r || r.code !== 0) return false;
+      let models = null;
+      const sessions = new Map();
+      for (const line of r.stdout.split("\n")) {
+        if (line.startsWith("M ")) models = parse(line.slice(2));
+        else if (line.startsWith("P ")) {
+          const tab = line.indexOf("\t"), folder = line.slice(2, tab);
+          const [i, o, read, write, cost, ctx, last, start, at, model] = line.slice(tab + 1).split(" ");
+          sessions.set(folder, { input: Number(i) + Number(read) + Number(write), read: Number(read), output: Number(o),
+            cost: Number(cost), context: Number(ctx), model, speed: speedOf(Number(last), Number(start), Date.parse(at)) });
+        }
+      }
+      this.sessions = sessions;
+      this.models = models;
+      return true;
+    } finally {
+      this.busy = false;
+    }
+  }
+}
+
+function speedOf(tokens, start, end) {
+  const s = (end - start) / 1000;
+  return tokens > 0 && s > 0.5 ? tokens / s : null;
+}
+
 function parse(text) {
   try { return JSON.parse(text); } catch { return null; }
 }
@@ -392,4 +464,4 @@ function limitsOf(record) {
 }
 
 // One set of readers for every home tab.
-export const USAGE = { claude: new ClaudeTokens(), limits: new ClaudeLimits(), codex: new Codex() };
+export const USAGE = { claude: new ClaudeTokens(), limits: new ClaudeLimits(), codex: new Codex(), pi: new Pi() };

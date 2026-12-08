@@ -24,6 +24,7 @@ const LIVE_SOURCE = {
   work: (address) => LIVE.work?.get(address) ?? null, tokens: (id) => USAGE.claude.of(id),
   limits: (dir) => USAGE.limits.get(dir), codexLimits: () => USAGE.codex.limits,
   codexSession: (cwd) => USAGE.codex.sessions.get(cwd) ?? null,
+  piSession: (cwd) => USAGE.pi.sessions.get(cwd) ?? null, piWindow: (model) => USAGE.pi.windowOf(model),
 };
 let src = LIVE_SOURCE;
 
@@ -57,6 +58,7 @@ function ago(at) {
 }
 
 const isCodex = (a) => a.app === "codex" || a.program?.key === "codex";
+const isPi = (a) => a.app === "pi" || a.program?.key === "pi";
 
 // Claude accounts: the default config folder and each profile's CLAUDE_CONFIG_DIR,
 // with the profiles that use each.
@@ -105,6 +107,8 @@ function homeTick(view, cx) {
   const codexFolders = mine.filter(isCodex).map((a) => panes().find((p) => p.pane === a.pane)?.cwd).filter(Boolean);
   cx.spawn(async (cx) => { if (await USAGE.claude.refresh(sessions)) cx.notify(); });
   cx.spawn(async (cx) => { if (await USAGE.codex.refresh(codexFolders)) cx.notify(); });
+  const piFolders = mine.filter(isPi).map((a) => expand(panes().find((p) => p.pane === a.pane)?.cwd)).filter(Boolean);
+  if (piFolders.length) cx.spawn(async (cx) => { if (await USAGE.pi.refresh(piFolders)) cx.notify(); });
   cx.spawn(async (cx) => { if (await USAGE.limits.refresh(claudeAccounts().map((a) => a.dir))) cx.notify(); });
   const folder = withFolders([s])[0]?.folder;
   if (!s.machine && folder && Date.now() - view.extraAt >= GIT_MS) {
@@ -280,6 +284,12 @@ function agentsSection(t, s, view) {
       return { a, p, w: null, model: u?.model ?? null, effort: null, context: null, window: null,
         use: u ? { input: u.input, read: u.read, output: u.output, cost: null } : null };
     }
+    if (isPi(a)) {
+      const u = p?.cwd ? src.piSession?.(expand(p.cwd)) : null;
+      return { a, p, w: null, model: u?.model ?? null, effort: null, context: u?.context || null,
+        window: u ? src.piWindow?.(u.model) ?? null : null, speed: u?.speed ?? null,
+        use: u ? { input: u.input, read: u.read, output: u.output, cost: u.cost > 0 ? u.cost : null } : null };
+    }
     const w = src.work(a.address);
     const used = w?.id ? src.tokens(w.id) : null;
     // The transcript's last turn wins: it follows a conversation moved to a background job.
@@ -335,7 +345,8 @@ function agentCard(t, s, r, view) {
       .child(stat(`in-${a.address}`, u ? tokens(u.input) : "", "tokens in", "Input tokens, cache reads and writes included"))
       .child(stat(`out-${a.address}`, u ? tokens(u.output) || "0" : "", "tokens out"))
       .child(stat(`hit-${a.address}`, u && u.input ? percent((100 * u.read) / u.input) : "", "cache hits", "Share of input read from the prompt cache"))
-      .child(stat(`cost-${a.address}`, cost, isCodex(a) ? "no price" : "at API price", "What these tokens would cost on the API, at list prices")))
+      .when(isPi(a), (el) => el.child(stat(`speed-${a.address}`, r.speed ? `${r.speed.toFixed(r.speed < 10 ? 1 : 0)}/s` : "", "last reply", "Output tokens a second in the last reply")))
+      .child(stat(`cost-${a.address}`, cost, isCodex(a) ? "no price" : isPi(a) ? "cost" : "at API price", isPi(a) ? "What the provider charged" : "What these tokens would cost on the API, at list prices")))
     .when(r.tasks?.length > 0, (el) => el.child(steps(t, view, a.address, r.tasks)))
     .when(w?.subagents?.length > 0, (el) => el.child(subagents(t, a.address, w.subagents, r.subUse ?? {})))
     .child(h_flex().gap(12).pt(10).border_t_1().border_color(t.border).text_size(12)
