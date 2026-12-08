@@ -288,6 +288,8 @@ export default class SpacesPlus extends View {
     const sessions = panes().filter((p) => p.terminal && p.program?.key === "claude")
       .map((p) => this.agents.get(p.terminal)).filter((w) => w?.id).map((w) => ({ dir: w.dir || "", id: w.id }));
     if (sessions.length) cx.spawn(async (cx) => { if (await USAGE.claude.refresh(sessions)) cx.notify(); });
+    const pi = panes().filter((p) => p.terminal && !p.terminal.includes("/") && p.program?.key === "pi" && p.cwd).map((p) => expand(p.cwd));
+    if (pi.length) cx.spawn(async (cx) => { if (await USAGE.pi.refresh(pi)) cx.notify(); });
   }
 
   // Claude sessions that end go to their space's "Recently closed", to resume.
@@ -838,10 +840,14 @@ export default class SpacesPlus extends View {
     return paneLabel(p, p.terminal ? this.src.title(p.terminal) : null);
   }
 
-  // Model, effort, context and status time of an agent, for its row's tooltip.
+  // Model (and a Pi agent's provider), effort, context and status time of an agent, for its row's tooltip.
   agentTip(p, w) {
     const since = this.since.get(p.terminal);
     const status = p.status && since ? statusTip(p.status, since) : "";
+    if (!w && p.program?.key === "pi") {
+      const u = p.cwd ? USAGE.pi.sessions.get(expand(p.cwd)) : null;
+      return [p.program.name, u?.provider, u?.model, u?.context ? `${tokens(u.context)} context` : "", status].filter(Boolean).join(" · ");
+    }
     if (!w) return [p.program?.name, status].filter(Boolean).join(" · ");
     return [p.program?.name, w.model, w.effort, w.context ? `${tokens(w.context)} context` : "", status].filter(Boolean).join(" · ");
   }
