@@ -104,7 +104,7 @@ function homeTick(view, cx) {
   if (!s || focused()?.tab !== homeTab(s)?.id || window()?.visible === false) return;
   const mine = spaceAgents(s);
   const sessions = mine.map((a) => LIVE.work?.get(a.address)).filter((w) => w?.id).map((w) => ({ dir: w.dir || "", id: w.id }));
-  const codexFolders = mine.filter(isCodex).map((a) => panes().find((p) => p.pane === a.pane)?.cwd).filter(Boolean);
+  const codexFolders = mine.filter(isCodex).map((a) => expand(panes().find((p) => p.pane === a.pane)?.cwd)).filter(Boolean);
   cx.spawn(async (cx) => { if (await USAGE.claude.refresh(sessions)) cx.notify(); });
   cx.spawn(async (cx) => { if (await USAGE.codex.refresh(codexFolders)) cx.notify(); });
   const piFolders = mine.filter(isPi).map((a) => expand(panes().find((p) => p.pane === a.pane)?.cwd)).filter(Boolean);
@@ -280,7 +280,7 @@ function agentsSection(t, s, view) {
   const rows = list.map((a) => {
     const p = ps.find((x) => x.pane === a.pane);
     if (isCodex(a)) {
-      const u = p?.cwd ? src.codexSession(p.cwd) : null;
+      const u = p?.cwd ? src.codexSession(expand(p.cwd)) : null;
       return { a, p, w: null, model: u?.model ?? null, effort: null, context: null, window: null,
         use: u ? { input: u.input, read: u.read, output: u.output, cost: null } : null };
     }
