@@ -98,7 +98,7 @@ A pinned space stays when its last terminal closes.
    It copies `mods/space-patrol` into `~/.config/herdr-app/mods/`.
    Run it again to update.
 2. Put the mod in a personal layout.
-   Clone the shipped one first (`layout.clone {name: "main", as: "main-patrol"}`),
+   Clone the shipped one first (`layout.clone {name: "main", as: "space-patrol"}`),
    then replace the sidebar's lists with one block:
 
    ```json
