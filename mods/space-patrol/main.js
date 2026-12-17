@@ -26,7 +26,7 @@ import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { USAGE } from "./usage.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, remoteFolder, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
 import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf, worktreeChoices, editorGroups } from "./editors.js";
 
 const HISTORY_MAX = 50;
@@ -37,6 +37,8 @@ const spaces = () => withFolders(herdrSpaces());
 const GROUPS = { blocked: 0, working: 1, done: 2, idle: 2 };
 const WAIT_MS = 5000;
 const groupOf = (status) => GROUPS[status] ?? 3;
+// A machine whose layout Herdr has read; null, this computer, always counts.
+const machineReady = (name) => name === null || machines().some((m) => m.name === name && m.layout === "ready");
 
 const CHROME = "mods/workspace-chrome/";
 // The active space's header and frame: one color in light and dark themes alike
@@ -1474,9 +1476,14 @@ export default class SpacesPlus extends View {
   initNewSpace(_p, cx) {
     this.role = "newSpace";
     this.pin = true;
+    this.folderError = null;
+    this.busy = false;
+    // As Herdr's own new-space keys: the shown space's machine (null: this computer).
+    const shown = herdrSpaces().find((s) => s.active)?.machine ?? null;
+    this.machine = machineReady(shown) ? shown : null;
     this.name = InputState.new({ value: "", placeholder: "Its folder's name if empty" });
     this.folder = InputState.new({ value: "", placeholder: "e.g. ~/dev/my-app" });
-    for (const input of [this.name, this.folder]) input.on("submit", () => this.makeSpace());
+    for (const input of [this.name, this.folder]) input.on("submit", (_e, cx) => this.makeSpace(cx));
     this.folder.focus();
     cx.timer.after(300, () => this.folder.focus());
   }
@@ -1488,21 +1495,60 @@ export default class SpacesPlus extends View {
     });
   }
 
-  makeSpace() {
-    const folder = expand(this.folder.value().trim()) || null;
+  // On another machine, the folder is resolved and checked there first; the dialog stays open meanwhile.
+  makeSpace(cx) {
+    if (this.busy) return;
+    const on = this.machine, typed = this.folder.value().trim();
+    if (!on) return this.spawnSpace(null, expand(typed) || null);
+    if (!machineReady(on)) { this.folderError = `${on} is not reachable.`; return cx.notify(); }
+    if (!typed) return this.spawnSpace(on, null);
+    this.busy = true;
+    this.folderError = null;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const folder = await remoteFolder(on, typed);
+      this.busy = false;
+      if (folder) return this.spawnSpace(on, folder);
+      this.folderError = folder === null ? `${on} is not reachable.` : `${typed} is not a folder on ${on}.`;
+      cx.notify();
+    });
+  }
+
+  spawnSpace(machine, folder) {
     const name = this.name.value().trim();
-    setShared(PENDING, { before: herdrSpaces().map((s) => s.id), until: Date.now() + 10000, profile: data().active, pin: this.pin, folder });
-    run("space.new", { ...(name ? { name } : {}), ...(folder ? { folder } : {}) });
+    setShared(PENDING, { before: herdrSpaces().map((s) => s.id), until: Date.now() + 10000, profile: data().active, pin: this.pin, folder: machine ? null : folder });
+    run("space.new", { machine: machine ?? "", ...(name ? { name } : {}), ...(folder ? { folder } : {}) });
     closeOverlay(this.overlay);
   }
 
   newSpaceView(t) {
     const o = this.overlay;
     const profile = activeProfile();
+    const on = this.machine;
+    const others = machines().filter((m) => m.name !== null);
+    const chip = (name, state) => {
+      const picked = name === on, ok = name === null || state === "ready";
+      return h_flex().id(`ns-machine-${name ?? "local"}`).h(26).px(8).gap(5).items_center().rounded(6).border_1()
+        .border_color(picked ? t.foreground : t.border).when(picked, (el) => el.bg(t.selected).font_semibold())
+        .when(ok, (el) => el.cursor_pointer().hover((st) => st.bg(t.hover))
+          .on_click((_e, cx) => { this.machine = name; this.folderError = null; cx.notify(); }))
+        .when(!ok, (el) => el.opacity(0.5).tooltip(state === "loading" ? "Connecting…" : "Not reachable"))
+        .when(name !== null, (el) => el.child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none()))
+        .child(div().text_size(12).child(name ?? "This computer"));
+    };
     return v_flex().id("new-space").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
       .child(div().text_size(15).font_semibold().child(`New space in ${profile.icon || ""} ${profile.name}`))
-      .child(field(t, "Folder", this.folder, { extra: button(t, "ns-choose", "Choose…", false, (_e, cx) => this.choose(cx)) }))
+      .when(others.length > 0, (el) => el.child(v_flex().gap(6)
+        .child(div().text_size(12).font_medium().text_color(t.muted).child("Machine"))
+        .child(h_flex().gap(6).flex_wrap()
+          .child(chip(null, "ready"))
+          .children(others.map((m) => chip(m.name, m.layout))))))
+      .child(v_flex().gap(6)
+        .child(field(t, "Folder", this.folder, on
+          ? { hint: `A folder on ${on}. Empty: its home folder.` }
+          : { extra: button(t, "ns-choose", "Choose…", false, (_e, cx) => this.choose(cx)) }))
+        .when(Boolean(this.folderError), (col) => col.child(div().text_size(11.5).text_color(t.blocked).child(this.folderError))))
       .child(field(t, "Name", this.name))
       .child(h_flex().id("ns-pin").gap(8).items_center().cursor_pointer()
         .on_click((_e, cx) => { this.pin = !this.pin; cx.notify(); })
@@ -1512,7 +1558,7 @@ export default class SpacesPlus extends View {
         .child(div().text_size(12.5).child("Pin: keep it when its last terminal closes")))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "ns-cancel", "Cancel", false, () => closeOverlay(o)))
-        .child(button(t, "ns-make", "Create", true, () => this.makeSpace())));
+        .child(button(t, "ns-make", this.busy ? "Checking…" : "Create", true, (_e, cx) => this.makeSpace(cx))));
   }
 
   // ---- right sidebar tab strip ----

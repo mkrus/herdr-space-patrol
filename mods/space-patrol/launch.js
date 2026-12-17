@@ -45,6 +45,14 @@ export function agentArgv(profile, run = agentRun(profile)) {
 
 export const folderExists = (path) => exec("test", ["-d", path]).then((r) => r.code === 0, () => false);
 
+// A folder on machine `on`, a leading ~ being that machine's home: its full path when it is a folder there,
+// "" when it is not, null when the machine does not answer.
+export function remoteFolder(on, path) {
+  const script = 'p=$1; case $p in "~") p=$HOME;; "~/"*) p=$HOME/${p#"~/"};; esac; [ -d "$p" ] && printf %s "$p"';
+  return exec("sh", ["-c", script, "sh", path], { on, timeout: 10000 })
+    .then((r) => (r.code === 0 ? r.stdout : ""), () => null);
+}
+
 // The editor menu's choice, from the sidebar: the menu found `folder`, and `path` is a project file in it or the folder.
 // A built-in editor opens with `open -b`; a custom one runs its argv, never through a shell.
 export async function openEditor(editorId, folder, path) {

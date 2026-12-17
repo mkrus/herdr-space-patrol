@@ -33,6 +33,11 @@ A pinned space stays when its last terminal closes.
   A space can change that: **Space settings…** in its menu picks its default agent,
   and the command each agent starts with in it, such as `claude --model sonnet`.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
+- **Remote spaces.**
+  When Herdr knows another machine, the new space dialog (`cmd-n`) has a machine picker.
+  It starts on the shown space's machine.
+  On another machine, a `~` in the folder is that machine's home, and the folder must exist there.
+  The new space joins the active profile, as a local one does.
 - **Auto sort.**
   With "Sort spaces automatically" on, each profile's spaces sort by agent status.
   The groups are blocked, working, idle (done too), then empty.
@@ -125,6 +130,7 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
   else the first terminal's folder.
   **Space settings…** in the space menu corrects it, and renames the space.
 - Agent details, the git line and folder checks work for spaces on this computer only.
+  The new space dialog is the exception: it checks a remote folder before it makes the space.
 - The mod rearranges the shown layout's `sidebar-right` column to match its settings.
   While Files and Changes are tabs there, Herdr's tab bar hides its buttons for them, in every layout.
   They come back when the switch is off, or when another layout shows.

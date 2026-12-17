@@ -304,9 +304,24 @@ A segmented profile selector sits at the bottom.
   Drag a tab onto another to move it there.
   A 2px `accent` line shows where it lands, and the dragged tab dims to 0.5 opacity.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
-- **New space dialog** (`cmd-n`): folder (with Choose…), name, and "Pin" (on by default).
+- **New space dialog** (`cmd-n`): machine, folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
-  Spaces made elsewhere join the active profile too.
+  Spaces made elsewhere on this computer join the active profile too.
+  - The "Machine" row shows only when Herdr knows another machine.
+    It has a chip for "This computer", then one for each other machine, with the globe icon.
+    The picked chip has a `foreground` border, a `selected` background and semibold text, as in Space settings.
+  - It starts on the shown space's machine, as Herdr's own new-space keys do.
+    If that machine is not ready, it starts on this computer.
+  - A machine that is not ready is dimmed to 0.5 and cannot be picked.
+    Its tooltip says "Connecting…" while its layout loads, else "Not reachable".
+  - For another machine, the folder field has no Choose…, since the picker shows this computer's folders.
+    Its hint says "A folder on <machine>. Empty: its home folder."
+    Create resolves a leading `~` to that machine's home and checks that the folder exists there.
+    While it checks, the Create button reads "Checking…".
+  - A missing folder shows "<folder> is not a folder on <machine>." under the field, and the dialog stays.
+    A machine that is not ready, or does not answer, shows "<machine> is not reachable."
+  - `space.new` always gets `machine`: the machine's name, or "" for this computer.
+  - The mod keeps no folder of its own for a space on another machine.
 - **Keyboard**: `space-patrol.focusSidebar` or `pane.go` gives the sidebar the keyboard.
   Up/Down or K/J move an outline, Enter opens, Left/Right or H/L fold, T and A open a terminal or an agent, Esc leaves.
   `space-patrol.focusSidebar` from the sidebar gives the right sidebar's tab strip the keyboard, when it shows; from the strip, back to the sidebar.
@@ -347,6 +362,8 @@ A segmented profile selector sits at the bottom.
   The sidebar checks `folder` with `folderExists`, runs the editor, and posts the failure notice with `notify`.
   The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane.
 - `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`.
+- The `newSpace` role reads `machines()` for its "Machine" row.
+  It is a dialog, so it waits for its own remote folder check, `remoteFolder` in `launch.js`, and closes after.
 - `store.js`: state in `shared("space-patrol")`:
   `{ active, profiles: [{ id, name, icon, agent: { run, env } }], of: {space: profile}, folded, folders, spaceAgents }`.
   `spaceAgents`: `{space: { main: program | null, run: {program: argv} }}`, keyed by the command's first word.
@@ -489,6 +506,9 @@ A segmented profile selector sits at the bottom.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
 - Resume only works for Claude Code sessions the probe identified.
 - Agent details, the git line and folder checks are for this computer only.
+  The new space dialog is the one exception: it checks a folder on another machine.
+- `expand` and the local shell turn `~` into this computer's home.
+  Resolve a remote folder's `~` on its own machine, with `exec(…, { on })`.
 - Custom editor commands must return once the editor opens, since the sidebar waits on `exec`.
   What `exec` does at its 30s default timeout is unchecked.
 
@@ -554,5 +574,11 @@ A segmented profile selector sits at the bottom.
 - A custom entry `subl {path}` opens the folder in Sublime Text, and a path with spaces arrives as one argument.
 - A space on another machine has no editor menu on its rows.
 - A folder deleted after the menu opened gives the "is not a folder." notice, and nothing starts.
+- With only this computer known, the new space dialog shows no "Machine" row.
+- With another machine connected, the dialog shows "This computer" and that machine.
+  A space made there with folder `~` and Pin on opens a terminal in that machine's home.
+  It joins the active profile and gets the home tab.
+- On another machine, a folder that does not exist there shows "is not a folder on <machine>.", and no space is made.
+- With a remote space shown, the dialog starts on that space's machine.
 - After a restart, the default editor and the custom entries are as they were.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
