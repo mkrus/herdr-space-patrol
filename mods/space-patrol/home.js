@@ -4,11 +4,12 @@
 import { div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { spaces as herdrSpaces, agents, panes, focused, run, shared, setShared, exec, checking, window } from "herdr";
-import { closedIn, forgetClosed, data, withFolders } from "./store.js";
+import { MOD, closedIn, forgetClosed, data, withFolders } from "./store.js";
 import { activityText, tokens, LIVE } from "./agents.js";
 import { expand, shortPath, spaceRun, agentArgv, resumeArgv, newTab, homeTab } from "./launch.js";
 import { USAGE, contextWindow } from "./usage.js";
 
+const REPO = "https://github.com/mkrus/herdr-space-patrol";
 const NOTES = "space-patrol.notes";
 const TICK_MS = 3000;
 const GIT_MS = 60000;
@@ -175,7 +176,7 @@ export function homeView(view, t) {
     .child(agentsSection(t, s, view))
     .when(src.closed(s.id).length > 0, (el) => el.child(closedCard(t, s, profile, act)));
 
-  return v_flex().id("home").track_focus(view.handle).size_full().bg(t.background).text_color(t.foreground)
+  return v_flex().id("home").track_focus(view.handle).relative().overflow_hidden().size_full().bg(t.background).text_color(t.foreground)
     .on_size_change((size, cx) => { view.width = size.width; cx.notify(); })
     .on_key_down((e, cx) => {
       // Keys typed in the notes stay there.
@@ -183,11 +184,16 @@ export function homeView(view, t) {
       if (e.key === "enter" || e.key === "t") { newTab(s); cx.stop_propagation(); }
       else if (e.key === "a") { newTab(s, agentArgv(profile, agentCmd)); cx.stop_propagation(); }
     })
+    // First, so the cards paint over it.
+    .child(svg(`mods/${MOD}/saucer.svg`).absolute().right(24).bottom(64).w(480).h(240).text_color(t.dim).opacity(0.25))
     .child(div().id("home-scroll").flex_1().min_h(0).overflow_y_scrollbar()
-      .child(v_flex().p(24).gap(20)
+      .child(v_flex().min_h_full().justify_between().p(24).gap(20)
         .child((wide ? h_flex().items_start() : v_flex()).gap(20).child(left).child(right))
-        .child(div().w_full().text_center().text_size(11.5).text_color(t.dim)
-          .child("This tab keeps the space open while it is pinned. Unpin it from the space menu."))));
+        .child(v_flex().w_full().gap(4).items_center().text_size(11.5).text_color(t.dim)
+          .child(div().text_center().child("This tab keeps the space open while it is pinned. Unpin it from the space menu."))
+          .child(h_flex().gap(5).child("Space Patrol").child("·")
+            .child(div().id("home-repo").cursor_pointer().text_color(t.accent).hover((st) => st.text_color(t.foreground))
+              .tooltip(REPO).on_click(act(() => exec("open", [REPO]).catch(() => null))).child("GitHub"))))));
 }
 
 const label = (t, text) => div().text_size(11).font_medium().text_color(t.dim).child(text.toUpperCase());

@@ -22,6 +22,7 @@ A pinned space stays when its last terminal closes.
   in a section that folds with a click.
   A finished list goes away after your next prompt to that agent.
   Below it, each running sub-agent shows what it does, its model, tokens and cost, and how long it runs.
+  A faint outline of the 🛸 fills the bottom right corner, behind the cards.
 - **Profiles.**
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   When the names do not all fit, only the active profile shows its name.

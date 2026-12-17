@@ -103,6 +103,11 @@ A segmented profile selector sits at the bottom.
   then its model, tokens in and out and cost, and how long it runs.
   Its tokens come from its own transcript, `subagents/agent-<id>.jsonl`, and count in the agent's totals too.
   At the bottom: "This tab keeps the space open while it is pinned. Unpin it from the space menu."
+  Under it: "Space Patrol · GitHub", where "GitHub" is in `accent` and opens the mod's repository in the browser.
+  Behind it all, at the bottom right, is a 480 by 240px outline of the 🛸.
+  It is 24px from the right edge and 64px from the bottom.
+  When the content is shorter than the tab, the text stays at the bottom, under the saucer.
+  It is in `dim` at 0.25 opacity, does not scroll, and the cards cover it.
 - **Space menu**: New terminal, New <agent>, Pin/Unpin, Space settings…, Open in Finder,
   Profile (move to a profile or to Other), Delete space….
 - **Open in editor** opens a pane's folder in an editor that the person chooses from the editor menu.
@@ -457,7 +462,7 @@ A segmented profile selector sits at the bottom.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
-  plus its own `pull-request.svg`, `issue.svg` and `globe.svg`.
+  plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
 
 ## Watch out
 
