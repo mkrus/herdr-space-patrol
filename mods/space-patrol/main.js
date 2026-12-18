@@ -656,20 +656,24 @@ export default class SpacesPlus extends View {
   }
 
   // Dragging stays inside a profile (or inside Other): the order there is Herdr's.
-  // With the auto sort on, a profile's space stays inside its status group too.
+  // It stays on one machine too, since Herdr keeps each machine's spaces together.
+  // With the auto sort on, a profile's local space stays inside its status group too.
   sameGroup(a, b) {
     const d = data(), profile = profileOf(a, d);
     if (profile !== profileOf(b, d)) return false;
+    const machineOf = (id) => herdrSpaces().find((x) => x.id === id)?.machine ?? null;
+    const machine = machineOf(a);
+    if (machine !== machineOf(b)) return false;
     if (!prefs().autoSort) return true;
     if (this.demo) return false;
-    if (!profile) return true;
+    if (!profile || machine) return true;
     const x = this.sort.e.get(a), y = this.sort.e.get(b);
     return Boolean(x && y && x.group === y.group);
   }
 
-  // Herdr's index is where the space ends up, from 1.
+  // Herdr's index is where the space ends up, from 1, among all spaces.
   moveSpace(from, to) {
-    const index = herdrSpaces().filter((x) => !x.machine).findIndex((x) => x.id === to);
+    const index = this.indexOf(to);
     if (index >= 0) run("space.move", { id: from, index: index + 1 });
   }
 

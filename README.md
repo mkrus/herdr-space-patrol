@@ -38,6 +38,8 @@ A pinned space stays when its last terminal closes.
   It starts on the shown space's machine.
   On another machine, a `~` in the folder is that machine's home, and the folder must exist there.
   The new space joins the active profile, as a local one does.
+  Drag a remote space onto another space on the same machine to change the order.
+  Herdr keeps each machine's spaces together, so a space cannot go above one on another machine.
 - **Auto sort.**
   With "Sort spaces automatically" on, each profile's spaces sort by agent status.
   The groups are blocked, working, idle (done too), then empty.
@@ -84,7 +86,7 @@ A pinned space stays when its last terminal closes.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
   Its "Sort spaces automatically" switch is off by default.
-  While it is on, a space drags only inside its status group.
+  While it is on, a local space drags only inside its status group.
   It also picks the default editor and keeps your custom editor commands.
 - **Keyboard.**
   `cmd-shift-e` moves the keyboard to the sidebar.

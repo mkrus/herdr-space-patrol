@@ -67,12 +67,15 @@ A segmented profile selector sits at the bottom.
   Right-click on a header opens the space menu;
   on a tab row, a pane row or a line under an agent, it opens the editor menu.
 - **A new tab** in a folded space unfolds it, whatever made the tab.
-- **Drag** a header onto another header of the same profile to move it (`space.move`).
+- **Drag** a header onto another header of the same profile and the same machine to move it (`space.move`).
+  The index counts all of Herdr's spaces, from 1.
   A 2px accent line shows where it lands.
-  - While "Sort spaces automatically" is on, a space in a profile drops only onto a space in the same status group.
+  - Herdr keeps each machine's spaces together, after this computer's.
+    So over a space on another machine there is no drop line, and a drop there sends no `space.move`.
+  - While "Sort spaces automatically" is on, a local space in a profile drops only onto a space in the same status group.
     The sort keeps that order, since it is still in group order.
     Over a space in another group there is no drop line, and a drop there sends no `space.move`.
-    "Other spaces" drag as with the sort off.
+    "Other spaces" and spaces on other machines drag as with the sort off.
     In demo mode with the sort on, a drag does nothing.
 - **Pinning** adds a home tab: `tab.new {space, mod: "space-patrol", props: {home: spaceId}, name: "🛸", focus: false}`.
   A space with a home tab never closes.
@@ -554,6 +557,8 @@ A segmented profile selector sits at the bottom.
 - The switch is never dimmed, with or without a `sidebar-right` column.
 - With it on, a header drag onto a space in the same group moves it and it stays; onto another group, nothing moves.
   Turned off, the spaces stay put and drag works across groups.
+- With the sort on or off, a header drag of a space on another machine onto a space on the same machine moves it, and it stays.
+  Onto a space on another machine or this computer, nothing moves.
 - A space whose Space settings have `claude --model sonnet` starts Claude Code with Sonnet from A, the home tab, the chip and both menus.
   Other spaces in the profile still start the profile's command.
 - A space with Codex as its default agent starts Codex from A, and Claude Code stays in the + menu.
