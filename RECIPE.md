@@ -605,7 +605,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Quitting git loom (`q`) closes its tab.
 - "Right sidebar panels in tabs" off stacks the other panels, and Files and Changes go to the `panel` column, as "Built from" says.
   On puts them all back in the tabs.
-  A column left with no panels hides: see "Empty right sidebar". **Not built**
+  A column left with no panels hides: see "Empty right sidebar".
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
 - After visits A, B, C: `alt-tab` shows B, and again (after `alt` up) C; holding `alt`, `tab` `tab` shows B then A, and `alt` up leaves A.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
@@ -670,26 +670,26 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
 - With no `space-patrol` layout, `./install.sh` adds one, and `layout.switch {name: "space-patrol"}` shows it.
 - With a `space-patrol` layout already there, `./install.sh` leaves that file as it was and prints that it kept it.
-- With the default settings, the official layout shows as "Space Patrol" in Settings, with sidebars of 294px and 334px. **Not built**
-  Its right tabs read Changes, then Files, with Changes shown. **Not built**
-  The header's sidebar button folds the left sidebar to a rail. **Not built**
-  On that rail, `»` shows, and a click on it gives the width from before the fold. **Not built**
-- In the official layout, "Files and Changes in the tabs" off hides the right sidebar, and on shows it with both tabs. **Not built**
-  "Right sidebar panels in tabs" off and on does the same. **Not built**
-- With the right sidebar hidden by the person, "Files and Changes in the tabs" off and then on leaves it hidden. **Not built**
-- `layout.show {id: "sidebar-right"}` on the column that Space Patrol hid as empty leaves it shown after the next tick. **Not built**
-- With the official layout, turn "Files and Changes in the tabs" off, restart Herdr, and turn it on: the right sidebar shows again. **Not built**
-- In the official layout, turn "Files and Changes in the tabs" off, so Space Patrol hides the right sidebar. **Not built**
-  Show it with `layout.show {id: "sidebar-right"}`, and after the next tick hide it with `layout.hide`. **Not built**
-  Turn the switch on: the right sidebar stays hidden. **Not built**
-- In the official layout, hide the right sidebar, turn "Files and Changes in the tabs" off, and show it with `layout.show`. **Not built**
-  It stays shown after the next tick. **Not built**
-- In the official layout, turn "Files and Changes in the tabs" off, show the empty right sidebar, and restart Herdr. **Not built**
-  The right sidebar stays shown. **Not built**
-- In the official layout, after a drag of the left sidebar's edge to a rail, `»` shows. **Not built**
-  A click on it gives the width from the last button fold, else 268px. **Not built**
-- `»` does not show while the left sidebar is 160px or wider. **Not built**
-- A drag of the left sidebar's edge to a rail hides the profile bar and its ⋯ button, and `»` is the last row. **Not built**
-  The swipe, `ctrl-alt-1` and the palette's "Switch to profile 1" still switch profiles there. **Not built**
-  A drag back to 160px or wider shows the bar, with names or icons as fits that width. **Not built**
-- In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar. **Not built**
+- With the default settings, the official layout shows as "Space Patrol" in Settings, with sidebars of 294px and 334px.
+  Its right tabs read Changes, then Files, with Changes shown.
+  The header's sidebar button folds the left sidebar to a rail.
+  On that rail, `»` shows, and a click on it gives the width from before the fold.
+- In the official layout, "Files and Changes in the tabs" off hides the right sidebar, and on shows it with both tabs.
+  "Right sidebar panels in tabs" off and on does the same.
+- With the right sidebar hidden by the person, "Files and Changes in the tabs" off and then on leaves it hidden.
+- `layout.show {id: "sidebar-right"}` on the column that Space Patrol hid as empty leaves it shown after the next tick.
+- With the official layout, turn "Files and Changes in the tabs" off, restart Herdr, and turn it on: the right sidebar shows again.
+- In the official layout, turn "Files and Changes in the tabs" off, so Space Patrol hides the right sidebar.
+  Show it with `layout.show {id: "sidebar-right"}`, and after the next tick hide it with `layout.hide`.
+  Turn the switch on: the right sidebar stays hidden.
+- In the official layout, hide the right sidebar, turn "Files and Changes in the tabs" off, and show it with `layout.show`.
+  It stays shown after the next tick.
+- In the official layout, turn "Files and Changes in the tabs" off, show the empty right sidebar, and restart Herdr.
+  The right sidebar stays shown.
+- In the official layout, after a drag of the left sidebar's edge to a rail, `»` shows.
+  A click on it gives the width from the last button fold, else 268px.
+- `»` does not show while the left sidebar is 160px or wider.
+- A drag of the left sidebar's edge to a rail hides the profile bar and its ⋯ button, and `»` is the last row.
+  The swipe, `ctrl-alt-1` and the palette's "Switch to profile 1" still switch profiles there.
+  A drag back to 160px or wider shows the bar, with names or icons as fits that width.
+- In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar.
