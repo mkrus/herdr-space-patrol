@@ -367,41 +367,41 @@ A segmented profile selector sits at the bottom.
 ## Built from
 
 - One block in the layout: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
-- The official layout ships in this repository as `layouts/space-patrol.json`. **Not built**
-  It has the root `title` "Space Patrol", no `preview` and no `cloned_from`. **Not built**
-  It uses only Space Patrol and Herdr's own mods. **Not built**
-  It carries no saved clicks, keys, profiles or Space Patrol settings. **Not built**
-  - Its tree, as node ids, is below. **Not built**
-    In the tree, "mod `x`" means `content: { mod: "x" }`. **Not built**
-    - `root`, a `row`: `background: "canvas"`, `theme: { light: "paper", dark: "graphite" }`, `terminal_padding: [14, 12]`. **Not built**
-      The root also has `titlebar: "none"`, `traffic_lights: [12, 16]` and a 1px `border` `divider`. **Not built**
-      - `sidebar`, a `column`: 294px, `min` 44, `max` 480, `background: "chrome"`, `resizable: false`. **Not built**
-        `workspace-chrome` resizes this id, and `tabs` reads its width. **Not built**
-        - `brand`: mod `workspace-chrome`, 46px, `window_drag: true`. **Not built**
-        - `space-patrol`: mod `space-patrol`, `min` 90. **Not built**
-      - `work`, a `column`: `resizable: false`. **Not built**
-        - `tabs`: mod `tabs`, 42px, `window_drag: true`. **Not built**
-        - `work-body`, a `row`: `padding: 8`, `gap: 8`. **Not built**
-          - `main`: `content.tab: "active"`, with these `content.pane` properties. **Not built**
-            `header`: mod `pane`, `height: 30`, `position: "top"`, `reveal: "always"`. **Not built**
-            `background: "background"`, `radius: 10`, `gap: 8`, `lone: true`. **Not built**
-            `border`: 1px `border`. **Not built**
-            `focus`: 1px `accent`. **Not built**
-        - `status`: mod `workspace-status`, 28px. **Not built**
-      - `sidebar-right`, a `column`: 334px, `min` 44, `max` 560, `background: "chrome"`, a 1px `border` `divider`. **Not built**
-        - `sidebar-right-tabs`, a `stack`: `weight` 1, `active: "changes"`. **Not built**
-          Its `header` is mod `space-patrol` with `props: { tabs: "sidebar-right-tabs" }`, `height: 34`. **Not built**
-          - `changes`: mod `changes`. **Not built**
-          - `files`: mod `files`. **Not built**
-  - `changes` and `files` have no `bare` prop, on purpose: they keep Herdr's card look. **Not built**
-    Each of these panels shows as a card with its own header. **Not built**
-- `install.sh` also copies the layout into `layouts/`, in the same Herdr folder as the mod. **Not built**
-  It copies it only when the person has no `space-patrol` layout. **Not built**
-  So an update never replaces a personal file. **Not built**
-  When it keeps their file, it prints that it did so. **Not built**
-  It has no option to replace that file. **Not built**
-- `README.md` "Install" uses the shipped layout. **Not built**
-- `README.md` says that the layout was made with Herdr 0.1.21. **Not built**
+- The official layout ships in this repository as `layouts/space-patrol.json`.
+  It has the root `title` "Space Patrol", no `preview` and no `cloned_from`.
+  It uses only Space Patrol and Herdr's own mods.
+  It carries no saved clicks, keys, profiles or Space Patrol settings.
+  - Its tree, as node ids, is below.
+    In the tree, "mod `x`" means `content: { mod: "x" }`.
+    - `root`, a `row`: `background: "canvas"`, `theme: { light: "paper", dark: "graphite" }`, `terminal_padding: [14, 12]`.
+      The root also has `titlebar: "none"`, `traffic_lights: [12, 16]` and a 1px `border` `divider`.
+      - `sidebar`, a `column`: 294px, `min` 44, `max` 480, `background: "chrome"`, `resizable: false`.
+        `workspace-chrome` resizes this id, and `tabs` reads its width.
+        - `brand`: mod `workspace-chrome`, 46px, `window_drag: true`.
+        - `space-patrol`: mod `space-patrol`, `min` 90.
+      - `work`, a `column`: `resizable: false`.
+        - `tabs`: mod `tabs`, 42px, `window_drag: true`.
+        - `work-body`, a `row`: `padding: 8`, `gap: 8`.
+          - `main`: `content.tab: "active"`, with these `content.pane` properties.
+            `header`: mod `pane`, `height: 30`, `position: "top"`, `reveal: "always"`.
+            `background: "background"`, `radius: 10`, `gap: 8`, `lone: true`.
+            `border`: 1px `border`.
+            `focus`: 1px `accent`.
+        - `status`: mod `workspace-status`, 28px.
+      - `sidebar-right`, a `column`: 334px, `min` 44, `max` 560, `background: "chrome"`, a 1px `border` `divider`.
+        - `sidebar-right-tabs`, a `stack`: `weight` 1, `active: "changes"`.
+          Its `header` is mod `space-patrol` with `props: { tabs: "sidebar-right-tabs" }`, `height: 34`.
+          - `changes`: mod `changes`.
+          - `files`: mod `files`.
+  - `changes` and `files` have no `bare` prop, on purpose: they keep Herdr's card look.
+    Each of these panels shows as a card with its own header.
+- `install.sh` also copies the layout into `layouts/`, in the same Herdr folder as the mod.
+  It copies it only when the person has no `space-patrol` layout.
+  So an update never replaces a personal file.
+  When it keeps their file, it prints that it did so.
+  It has no option to replace that file.
+- `README.md` "Install" uses the shipped layout.
+- `README.md` says that the layout was made with Herdr 0.1.21.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`.
@@ -661,8 +661,8 @@ A segmented profile selector sits at the bottom.
 - With a remote space shown, the dialog starts on that space's machine.
 - After a restart, the default editor and the custom entries are as they were.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
-- With no `space-patrol` layout, `./install.sh` adds one, and `layout.switch {name: "space-patrol"}` shows it. **Not built**
-- With a `space-patrol` layout already there, `./install.sh` leaves that file as it was and prints that it kept it. **Not built**
+- With no `space-patrol` layout, `./install.sh` adds one, and `layout.switch {name: "space-patrol"}` shows it.
+- With a `space-patrol` layout already there, `./install.sh` leaves that file as it was and prints that it kept it.
 - With the default settings, the official layout shows as "Space Patrol" in Settings, with sidebars of 294px and 334px. **Not built**
   Its right tabs read Changes, then Files, with Changes shown. **Not built**
   The header's sidebar button folds the left sidebar to a rail. **Not built**
