@@ -86,6 +86,8 @@ A pinned space stays when its last terminal closes.
   Drag a tab to change the order.
   A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
+  The column hides when its last panel goes, and shows again when a panel comes back.
+  A column that you hid stays hidden.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
   Its "Sort spaces automatically" switch is off by default.
@@ -145,7 +147,8 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
   **Space settings…** in the space menu corrects it, and renames the space.
 - Agent details, the git line and folder checks work for spaces on this computer only.
   The new space dialog is the exception: it checks a remote folder before it makes the space.
-- The mod rearranges the shown layout's `sidebar-right` column to match its settings.
+- The mod rearranges the shown layout's `sidebar-right` column to match its settings,
+  and hides the column while it has no panels.
   While Files and Changes are tabs there, Herdr's tab bar hides its buttons for them, in every layout.
   They come back when the switch is off, or when another layout shows.
 - `space-patrol.demo` (for example `herdr-app do space-patrol.demo`) toggles made-up data, for screenshots.

@@ -306,19 +306,19 @@ A segmented profile selector sits at the bottom.
   A drag of the sidebar's edge to a rail saves no width.
   The saved width is one for all layouts.
   `»` is for the mouse only: the keyboard cannot reach it.
-- **Empty right sidebar**: Space Patrol hides the `sidebar-right` column when its last panel goes. **Not built**
-  The rules for an empty right sidebar hold in any layout that has a `sidebar-right` column. **Not built**
-  It hides the column only if it is shown then. **Not built**
-  In a layout with no saved memory, an empty column that shows counts as just emptied, and hides. **Not built**
-  When a panel comes back, Space Patrol shows the column if it hid it. **Not built**
-  A column that the person hid stays hidden. **Not built**
-  Nothing else hides an empty column, so one that the person shows stays shown. **Not built**
-  A column whose blocks are all `hidden` counts as having no panels. **Not built**
-  Space Patrol remembers, for each layout, that it hid the column. **Not built**
-  That memory clears when the column shows, whoever showed it. **Not built**
-  It also remembers, for each layout, whether the column had no panels at the last tick. **Not built**
-  Both last across a restart and a mod reload. **Not built**
-  For example, a column with only Files and Changes empties when either panel switch is off. **Not built**
+- **Empty right sidebar**: Space Patrol hides the `sidebar-right` column when its last panel goes.
+  The rules for an empty right sidebar hold in any layout that has a `sidebar-right` column.
+  It hides the column only if it is shown then.
+  In a layout with no saved memory, an empty column that shows counts as just emptied, and hides.
+  When a panel comes back, Space Patrol shows the column if it hid it.
+  A column that the person hid stays hidden.
+  Nothing else hides an empty column, so one that the person shows stays shown.
+  A column whose blocks are all `hidden` counts as having no panels.
+  Space Patrol remembers, for each layout, that it hid the column.
+  That memory clears when the column shows, whoever showed it.
+  It also remembers, for each layout, whether the column had no panels at the last tick.
+  Both last across a restart and a mod reload.
+  For example, a column with only Files and Changes empties when either panel switch is off.
   The two panel switches stay usable while the column is hidden.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
@@ -494,10 +494,11 @@ A segmented profile selector sits at the bottom.
   Under `herdr-app check` it reads nothing.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
-- Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`. **Not built**
-  The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`. **Not built**
-  `hid` and `empty` hold the two memories of "Empty right sidebar". **Not built**
-  A missing `right`, layout entry or field means false. **Not built**
+- Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`.
+  The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`.
+  `hid` and `empty` hold the two memories of "Empty right sidebar".
+  A missing `right`, layout entry or field means false.
+  After a `layout.hide` or `layout.show`, it decides nothing until `layout()` shows the change, for 5 ticks at most.
 - `launch.js`: new tabs with `tab.new {space, folder, argv}`;
   the profile's environment goes in front through `env K=V …`, since tab commands take no environment.
   The git loom tab starts with `hc run --bg --no-parent --rm --cwd <folder> --label herdr.space=<id> --label herdr.tab=<new id>`,
@@ -547,7 +548,7 @@ A segmented profile selector sits at the bottom.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
   `layout.resize {id: "sidebar", px}` for `»`.
-  `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar. **Not built**
+  `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
 
@@ -581,11 +582,11 @@ A segmented profile selector sits at the bottom.
   Resolve a remote folder's `~` on its own machine, with `exec(…, { on })`.
 - Custom editor commands must return once the editor opens, since the sidebar waits on `exec`.
   What `exec` does at its 30s default timeout is unchecked.
-- A copy of a layout made while Space Patrol hides its right sidebar has no memory of that. **Not built**
-  The right sidebar of the copy stays hidden until the person shows it. **Not built**
-  A copy made while an empty right sidebar shows has no saved memory either, so it hides that column. **Not built**
-- Space Patrol does not see a show and then a hide between two of its ticks. **Not built**
-  It can still count that column as hidden by itself. **Not built**
+- A copy of a layout made while Space Patrol hides its right sidebar has no memory of that.
+  The right sidebar of the copy stays hidden until the person shows it.
+  A copy made while an empty right sidebar shows has no saved memory either, so it hides that column.
+- Space Patrol does not see a show and then a hide between two of its ticks.
+  It can still count that column as hidden by itself.
 
 ## Done when
 
