@@ -34,7 +34,7 @@ A pinned space stays when its last terminal closes.
   and the command each agent starts with in it, such as `claude --model sonnet`.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
 - **Unfold button.**
-  While the left sidebar is a rail, a `»` shows above the profile selector.
+  While the left sidebar is a rail, a `»` shows at the bottom, in place of the profile selector and its menu.
   Click it to unfold the sidebar.
 - **Remote spaces.**
   When Herdr knows another machine, the new space dialog (`cmd-n`) has a machine picker.

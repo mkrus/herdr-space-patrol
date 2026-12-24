@@ -2,7 +2,7 @@
 
 A sidebar that lists the spaces of the active profile, each in a framed, foldable box with its tabs, panes and agents.
 Pinned spaces stay open when their last terminal closes.
-A segmented profile selector sits at the bottom.
+A segmented profile selector sits at the bottom, except while the sidebar is a rail.
 
 ![Space Patrol](preview.png)
 
@@ -40,10 +40,12 @@ A segmented profile selector sits at the bottom.
   `↳` terminals it started without a pane,
   `$` up to two background shells, then "+N more shells".
 - **Empty pinned space**: "+ Terminal" and "+ <agent>" chips.
-- **Unfold button**, a 28px row above the profile bar: `»`, centered, only while the left sidebar is a rail.
+- **Unfold button**, a 28px row at the sidebar's bottom: `»`, centered, only while the left sidebar is a rail.
   `»` is 13px text in `dim`, and `foreground` on hover, as in Herdr's `agents` mod.
-  On a rail, the rest of the sidebar stays as it is, with the list, and there is no narrow view.
-- **Profile bar**, 40px: a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
+  On a rail, `»` is the last row, since the profile bar does not show.
+  The rest of the sidebar stays as it is, with the list, and there is no narrow view.
+- **Profile bar**, 40px, only while the left sidebar is not a rail:
+  a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
   Segments show `!N` (blocked spaces) and `✓N` (done spaces).
   When a name would not fit in an equal share of the bar, the other segments show only their icon and counts.
@@ -306,6 +308,8 @@ A segmented profile selector sits at the bottom.
   A drag of the sidebar's edge to a rail saves no width.
   The saved width is one for all layouts.
   `»` is for the mouse only: the keyboard cannot reach it.
+- **Profiles on a rail**: the swipe, the profile keys and the palette commands work as on a wider sidebar.
+  The profile menu does not open there, so a new profile, Edit, Delete and Move left or right need a wider sidebar.
 - **Empty right sidebar**: Space Patrol hides the `sidebar-right` column when its last panel goes.
   The rules for an empty right sidebar hold in any layout that has a `sidebar-right` column.
   It hides the column only if it is shown then.
@@ -493,6 +497,8 @@ A segmented profile selector sits at the bottom.
   A missing file, bad JSON or a non-string `icon` gives no icon.
   Under `herdr-app check` it reads nothing.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
+  The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
+  The 400ms tick also redraws when the rail state changes.
   A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
 - Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`.
   The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`.
@@ -683,4 +689,7 @@ A segmented profile selector sits at the bottom.
 - In the official layout, after a drag of the left sidebar's edge to a rail, `»` shows. **Not built**
   A click on it gives the width from the last button fold, else 268px. **Not built**
 - `»` does not show while the left sidebar is 160px or wider. **Not built**
+- A drag of the left sidebar's edge to a rail hides the profile bar and its ⋯ button, and `»` is the last row. **Not built**
+  The swipe, `ctrl-alt-1` and the palette's "Switch to profile 1" still switch profiles there. **Not built**
+  A drag back to 160px or wider shows the bar, with names or icons as fits that width. **Not built**
 - In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar. **Not built**

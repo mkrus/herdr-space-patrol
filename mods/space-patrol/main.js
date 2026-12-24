@@ -553,7 +553,7 @@ export default class SpacesPlus extends View {
     if (w && Date.now() - w.last > SWITCH_MS) { this.endSwitch(true); cx.notify(); }
     this.handleRequest(cx);
     syncLayout(this, prefs());
-    // In case the profile bar's size changes before layout() has the new width.
+    // In case the sidebar's size changes before layout() has the new width.
     if (onRail() !== this.rail) cx.notify();
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
@@ -1005,6 +1005,7 @@ export default class SpacesPlus extends View {
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .on_scroll_wheel((e) => this.swipe(e))
+      .on_size_change((_size, cx) => cx.notify())
       .size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).gap(8).flex_none().items_center().text_size(11.5).text_color(t.dim)
         .child("Spaces")
@@ -1020,7 +1021,7 @@ export default class SpacesPlus extends View {
       .when(this.rail, (el) => el.child(h_flex().h(28).flex_none().items_center().justify_center()
         .child(div().id("unfold").text_size(13).text_color(t.dim).hover((st) => st.text_color(t.foreground))
           .on_click(unfoldSidebar).child("»"))))
-      .child(this.profileBar(t, d, sp));
+      .when(!this.rail, (el) => el.child(this.profileBar(t, d, sp)));
   }
 
   // Next to "Spaces" while the pointer pauses the auto sort: a clock, brighter when spaces wait to move.
