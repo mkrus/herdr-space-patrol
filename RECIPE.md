@@ -17,6 +17,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Then an "Other spaces" fold for spaces in no profile.
 - **Frame**: 1px `border`, radius 9, `surface` background.
   The active space's frame border is the highlight color, burnt yellow `#d4a017` unless the settings change it.
+  Its content is clipped at the border, so nothing sticks out when the sidebar is narrow.
 - **Frame header**: flush with the frame, rounded on top only (radius 8).
   A folded space's header is rounded below too.
   Its background is `selected`, or the highlight color for the active space,
@@ -693,3 +694,4 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The swipe, `ctrl-alt-1` and the palette's "Switch to profile 1" still switch profiles there.
   A drag back to 160px or wider shows the bar, with names or icons as fits that width.
 - In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar.
+- In a narrow left sidebar, no icon or button of a space's frame draws over the frame's border.
