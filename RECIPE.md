@@ -40,6 +40,9 @@ A segmented profile selector sits at the bottom.
   `↳` terminals it started without a pane,
   `$` up to two background shells, then "+N more shells".
 - **Empty pinned space**: "+ Terminal" and "+ <agent>" chips.
+- **Unfold button**, a 28px row above the profile bar: `»`, centered, only while the left sidebar is a rail. **Not built**
+  `»` is 13px text in `dim`, and `foreground` on hover, as in Herdr's `agents` mod. **Not built**
+  On a rail, the rest of the sidebar stays as it is, with the list, and there is no narrow view.
 - **Profile bar**, 40px: a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
   Segments show `!N` (blocked spaces) and `✓N` (done spaces).
@@ -299,6 +302,24 @@ A segmented profile selector sits at the bottom.
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
+- **Unfold button**: a click on `»` gives the left sidebar the width from the last button fold, else 268px. **Not built**
+  A drag of the sidebar's edge to a rail saves no width.
+  The saved width is one for all layouts.
+  `»` is for the mouse only: the keyboard cannot reach it. **Not built**
+- **Empty right sidebar**: Space Patrol hides the `sidebar-right` column when its last panel goes. **Not built**
+  The rules for an empty right sidebar hold in any layout that has a `sidebar-right` column. **Not built**
+  It hides the column only if it is shown then. **Not built**
+  In a layout with no saved memory, an empty column that shows counts as just emptied, and hides. **Not built**
+  When a panel comes back, Space Patrol shows the column if it hid it. **Not built**
+  A column that the person hid stays hidden. **Not built**
+  Nothing else hides an empty column, so one that the person shows stays shown. **Not built**
+  A column whose blocks are all `hidden` counts as having no panels. **Not built**
+  Space Patrol remembers, for each layout, that it hid the column. **Not built**
+  That memory clears when the column shows, whoever showed it. **Not built**
+  It also remembers, for each layout, whether the column had no panels at the last tick. **Not built**
+  Both last across a restart and a mod reload. **Not built**
+  For example, a column with only Files and Changes empties when either panel switch is off. **Not built**
+  The two panel switches stay usable while the column is hidden.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
@@ -346,6 +367,41 @@ A segmented profile selector sits at the bottom.
 ## Built from
 
 - One block in the layout: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
+- The official layout ships in this repository as `layouts/space-patrol.json`. **Not built**
+  It has the root `title` "Space Patrol", no `preview` and no `cloned_from`. **Not built**
+  It uses only Space Patrol and Herdr's own mods. **Not built**
+  It carries no saved clicks, keys, profiles or Space Patrol settings. **Not built**
+  - Its tree, as node ids, is below. **Not built**
+    In the tree, "mod `x`" means `content: { mod: "x" }`. **Not built**
+    - `root`, a `row`: `background: "canvas"`, `theme: { light: "paper", dark: "graphite" }`, `terminal_padding: [14, 12]`. **Not built**
+      The root also has `titlebar: "none"`, `traffic_lights: [12, 16]` and a 1px `border` `divider`. **Not built**
+      - `sidebar`, a `column`: 294px, `min` 44, `max` 480, `background: "chrome"`, `resizable: false`. **Not built**
+        `workspace-chrome` resizes this id, and `tabs` reads its width. **Not built**
+        - `brand`: mod `workspace-chrome`, 46px, `window_drag: true`. **Not built**
+        - `space-patrol`: mod `space-patrol`, `min` 90. **Not built**
+      - `work`, a `column`: `resizable: false`. **Not built**
+        - `tabs`: mod `tabs`, 42px, `window_drag: true`. **Not built**
+        - `work-body`, a `row`: `padding: 8`, `gap: 8`. **Not built**
+          - `main`: `content.tab: "active"`, with these `content.pane` properties. **Not built**
+            `header`: mod `pane`, `height: 30`, `position: "top"`, `reveal: "always"`. **Not built**
+            `background: "background"`, `radius: 10`, `gap: 8`, `lone: true`. **Not built**
+            `border`: 1px `border`. **Not built**
+            `focus`: 1px `accent`. **Not built**
+        - `status`: mod `workspace-status`, 28px. **Not built**
+      - `sidebar-right`, a `column`: 334px, `min` 44, `max` 560, `background: "chrome"`, a 1px `border` `divider`. **Not built**
+        - `sidebar-right-tabs`, a `stack`: `weight` 1, `active: "changes"`. **Not built**
+          Its `header` is mod `space-patrol` with `props: { tabs: "sidebar-right-tabs" }`, `height: 34`. **Not built**
+          - `changes`: mod `changes`. **Not built**
+          - `files`: mod `files`. **Not built**
+  - `changes` and `files` have no `bare` prop, on purpose: they keep Herdr's card look. **Not built**
+    Each of these panels shows as a card with its own header. **Not built**
+- `install.sh` also copies the layout into `layouts/`, in the same Herdr folder as the mod. **Not built**
+  It copies it only when the person has no `space-patrol` layout. **Not built**
+  So an update never replaces a personal file. **Not built**
+  When it keeps their file, it prints that it did so. **Not built**
+  It has no option to replace that file. **Not built**
+- `README.md` "Install" uses the shipped layout. **Not built**
+- `README.md` says that the layout was made with Herdr 0.1.21. **Not built**
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`.
@@ -429,10 +485,19 @@ A segmented profile selector sits at the bottom.
   They join after the other tabs, then keep the place a drag gives them.
   The shipped tab bar's Files and Changes buttons open that column,
   so while it is gone `shared("workspace.panels")` is `[]`; the old value comes back after.
+  When Files and Changes leave the tabs and no `panel` column was kept, they go to a new hidden one.
+  It is added right after the `main` block.
+  It is 368px, `min` 280, `max` 900, with the stack `panel-body`.
   The strip reads `<appHome>/mods/<mod>/mod.json` once per tab's mod that `ICONS` lacks, and redraws when an icon comes.
   It looks for new tabs every 2s.
   A missing file, bad JSON or a non-string `icon` gives no icon.
   Under `herdr-app check` it reads nothing.
+- Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it. **Not built**
+  A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`. **Not built**
+- Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`. **Not built**
+  The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`. **Not built**
+  `hid` and `empty` hold the two memories of "Empty right sidebar". **Not built**
+  A missing `right`, layout entry or field means false. **Not built**
 - `launch.js`: new tabs with `tab.new {space, folder, argv}`;
   the profile's environment goes in front through `env K=V …`, since tab commands take no environment.
   The git loom tab starts with `hc run --bg --no-parent --rm --cwd <folder> --label herdr.space=<id> --label herdr.tab=<new id>`,
@@ -481,6 +546,8 @@ A segmented profile selector sits at the bottom.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
+  `layout.resize {id: "sidebar", px}` for `»`. **Not built**
+  `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar. **Not built**
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
 
@@ -514,6 +581,11 @@ A segmented profile selector sits at the bottom.
   Resolve a remote folder's `~` on its own machine, with `exec(…, { on })`.
 - Custom editor commands must return once the editor opens, since the sidebar waits on `exec`.
   What `exec` does at its 30s default timeout is unchecked.
+- A copy of a layout made while Space Patrol hides its right sidebar has no memory of that. **Not built**
+  The right sidebar of the copy stays hidden until the person shows it. **Not built**
+  A copy made while an empty right sidebar shows has no saved memory either, so it hides that column. **Not built**
+- Space Patrol does not see a show and then a hide between two of its ticks. **Not built**
+  It can still count that column as hidden by itself. **Not built**
 
 ## Done when
 
@@ -524,7 +596,9 @@ A segmented profile selector sits at the bottom.
 - In a GitHub repo, the git line's icons open its pull requests and issues in the browser.
 - A new or dragged tab in a pinned space ends up before its home tab.
 - Quitting git loom (`q`) closes its tab.
-- "Right sidebar panels in tabs" off stacks the panels, and on puts them back in tabs, with no other change to the layout.
+- "Right sidebar panels in tabs" off stacks the other panels, and Files and Changes go to the `panel` column, as "Built from" says.
+  On puts them all back in the tabs.
+  A column left with no panels hides: see "Empty right sidebar". **Not built**
 - `cmd-shift-e` goes pane → sidebar → tabs → sidebar, and Esc in the tabs returns to the pane.
 - After visits A, B, C: `alt-tab` shows B, and again (after `alt` up) C; holding `alt`, `tab` `tab` shows B then A, and `alt` up leaves A.
 - With Files and Changes in the tabs, the tab bar has no Files or Changes button; with it off, they open the panel as before.
@@ -587,3 +661,25 @@ A segmented profile selector sits at the bottom.
 - With a remote space shown, the dialog starts on that space's machine.
 - After a restart, the default editor and the custom entries are as they were.
 - `herdr-app check ~/.config/herdr-app/mods/space-patrol` passes.
+- With no `space-patrol` layout, `./install.sh` adds one, and `layout.switch {name: "space-patrol"}` shows it. **Not built**
+- With a `space-patrol` layout already there, `./install.sh` leaves that file as it was and prints that it kept it. **Not built**
+- With the default settings, the official layout shows as "Space Patrol" in Settings, with sidebars of 294px and 334px. **Not built**
+  Its right tabs read Changes, then Files, with Changes shown. **Not built**
+  The header's sidebar button folds the left sidebar to a rail. **Not built**
+  On that rail, `»` shows, and a click on it gives the width from before the fold. **Not built**
+- In the official layout, "Files and Changes in the tabs" off hides the right sidebar, and on shows it with both tabs. **Not built**
+  "Right sidebar panels in tabs" off and on does the same. **Not built**
+- With the right sidebar hidden by the person, "Files and Changes in the tabs" off and then on leaves it hidden. **Not built**
+- `layout.show {id: "sidebar-right"}` on the column that Space Patrol hid as empty leaves it shown after the next tick. **Not built**
+- With the official layout, turn "Files and Changes in the tabs" off, restart Herdr, and turn it on: the right sidebar shows again. **Not built**
+- In the official layout, turn "Files and Changes in the tabs" off, so Space Patrol hides the right sidebar. **Not built**
+  Show it with `layout.show {id: "sidebar-right"}`, and after the next tick hide it with `layout.hide`. **Not built**
+  Turn the switch on: the right sidebar stays hidden. **Not built**
+- In the official layout, hide the right sidebar, turn "Files and Changes in the tabs" off, and show it with `layout.show`. **Not built**
+  It stays shown after the next tick. **Not built**
+- In the official layout, turn "Files and Changes in the tabs" off, show the empty right sidebar, and restart Herdr. **Not built**
+  The right sidebar stays shown. **Not built**
+- In the official layout, after a drag of the left sidebar's edge to a rail, `»` shows. **Not built**
+  A click on it gives the width from the last button fold, else 268px. **Not built**
+- `»` does not show while the left sidebar is 160px or wider. **Not built**
+- In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar. **Not built**
