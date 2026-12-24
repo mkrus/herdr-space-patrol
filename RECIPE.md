@@ -40,8 +40,8 @@ A segmented profile selector sits at the bottom.
   `↳` terminals it started without a pane,
   `$` up to two background shells, then "+N more shells".
 - **Empty pinned space**: "+ Terminal" and "+ <agent>" chips.
-- **Unfold button**, a 28px row above the profile bar: `»`, centered, only while the left sidebar is a rail. **Not built**
-  `»` is 13px text in `dim`, and `foreground` on hover, as in Herdr's `agents` mod. **Not built**
+- **Unfold button**, a 28px row above the profile bar: `»`, centered, only while the left sidebar is a rail.
+  `»` is 13px text in `dim`, and `foreground` on hover, as in Herdr's `agents` mod.
   On a rail, the rest of the sidebar stays as it is, with the list, and there is no narrow view.
 - **Profile bar**, 40px: a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
@@ -302,10 +302,10 @@ A segmented profile selector sits at the bottom.
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
-- **Unfold button**: a click on `»` gives the left sidebar the width from the last button fold, else 268px. **Not built**
+- **Unfold button**: a click on `»` gives the left sidebar the width from the last button fold, else 268px.
   A drag of the sidebar's edge to a rail saves no width.
   The saved width is one for all layouts.
-  `»` is for the mouse only: the keyboard cannot reach it. **Not built**
+  `»` is for the mouse only: the keyboard cannot reach it.
 - **Empty right sidebar**: Space Patrol hides the `sidebar-right` column when its last panel goes. **Not built**
   The rules for an empty right sidebar hold in any layout that has a `sidebar-right` column. **Not built**
   It hides the column only if it is shown then. **Not built**
@@ -492,8 +492,8 @@ A segmented profile selector sits at the bottom.
   It looks for new tabs every 2s.
   A missing file, bad JSON or a non-string `icon` gives no icon.
   Under `herdr-app check` it reads nothing.
-- Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it. **Not built**
-  A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`. **Not built**
+- Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
+  A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
 - Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`. **Not built**
   The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`. **Not built**
   `hid` and `empty` hold the two memories of "Empty right sidebar". **Not built**
@@ -546,7 +546,7 @@ A segmented profile selector sits at the bottom.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
-  `layout.resize {id: "sidebar", px}` for `»`. **Not built**
+  `layout.resize {id: "sidebar", px}` for `»`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar. **Not built**
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.

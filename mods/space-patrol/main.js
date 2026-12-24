@@ -17,10 +17,10 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, checking, window, notify, settings } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
+import { find, syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
@@ -187,6 +187,14 @@ function openEditorOverlay(kind, space, pane, cwd = null) {
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
   run("tab.select", { id: tab.id });
+}
+
+// The sidebar's rail goes by its width: a drag of its edge narrows it too.
+const onRail = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
+
+function unfoldSidebar() {
+  setShared("sidebar.collapsed", false);
+  run("layout.resize", { id: "sidebar", px: shared("sidebar.width") ?? 268 });
 }
 
 export default class SpacesPlus extends View {
@@ -545,6 +553,8 @@ export default class SpacesPlus extends View {
     if (w && Date.now() - w.last > SWITCH_MS) { this.endSwitch(true); cx.notify(); }
     this.handleRequest(cx);
     syncLayout(this, prefs());
+    // In case the profile bar's size changes before layout() has the new width.
+    if (onRail() !== this.rail) cx.notify();
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
     this.readTitles(cx);
@@ -991,6 +1001,7 @@ export default class SpacesPlus extends View {
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
+    this.rail = onRail();
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .on_scroll_wheel((e) => this.swipe(e))
@@ -1006,6 +1017,9 @@ export default class SpacesPlus extends View {
         .on_hover((hovered, cx) => { this.hovering = hovered; cx.notify(); })
         .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })
         .children(list))
+      .when(this.rail, (el) => el.child(h_flex().h(28).flex_none().items_center().justify_center()
+        .child(div().id("unfold").text_size(13).text_color(t.dim).hover((st) => st.text_color(t.foreground))
+          .on_click(unfoldSidebar).child("»"))))
       .child(this.profileBar(t, d, sp));
   }
 
