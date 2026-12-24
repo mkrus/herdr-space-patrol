@@ -1,6 +1,7 @@
 // The right sidebar (the column `sidebar-right`): its panels stacked, or in tabs
 // with this mod as the strip, and Herdr's Files and Changes panels among the tabs
-// if wanted. The sidebar copy rearranges the shown layout with layout.set.
+// if wanted. The sidebar copy rearranges the shown layout with layout.set,
+// and hides the column while it has no panels.
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -10,8 +11,11 @@ import { MOD } from "./store.js";
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
 const PANEL = "panel", BODY = "panel-body";
-// What layout.set takes away and puts back: { panels: { layoutName: node }, buttons: [...] | null }.
+// What layout.set takes away and puts back: { panels: { layoutName: node }, buttons: [...] | null },
+// and the empty right sidebar's memory: { right: { layoutName: { hid, empty } } }.
 const KEPT = "space-patrol.layout";
+// How many ticks to wait for layout() to show our hide or show.
+const ASK_TICKS = 5;
 
 const TITLES = { "github-prs": "Pull requests", "herdr-stats": "System", files: "Files", changes: "Changes" };
 const ICONS = {
@@ -116,6 +120,36 @@ export function arrange(current, prefs, kept) {
   return JSON.stringify(root) === JSON.stringify(current) ? null : { root, removed };
 }
 
+// Whether to hide or show the right sidebar. `empty`: it has no panels now.
+// `memory`: `hid`, this mod hid it; `empty`, it had no panels at the last tick.
+export function rightStep(memory, empty, hidden) {
+  let hid = Boolean(memory?.hid) && hidden;
+  let act = null;
+  if (empty && !memory?.empty && !hidden) { act = "hide"; hid = true; }
+  else if (!empty && hid) { act = "show"; hid = false; }
+  return { memory: { hid, empty }, act };
+}
+
+const showsPanel = (n) => !n.hidden && (n.type === "block" || (n.children ?? []).some(showsPanel));
+
+function syncRight(self, current, name) {
+  const right = find(current, RIGHT);
+  if (!right) return;
+  const hidden = Boolean(right.hidden);
+  // layout() can lag behind a hide or show. Decide nothing until then, so ours isn't taken for the person's.
+  const asked = self.rightAsked;
+  if (asked?.name === name && asked.hidden !== hidden && --asked.ticks > 0) return;
+  self.rightAsked = null;
+  const kept = shared(KEPT) ?? {};
+  const was = kept.right?.[name];
+  const { memory, act } = rightStep(was, !(right.children ?? []).some(showsPanel), hidden);
+  if (memory.hid !== Boolean(was?.hid) || memory.empty !== Boolean(was?.empty))
+    setShared(KEPT, { ...kept, right: { ...kept.right, [name]: memory } });
+  if (!act) return;
+  self.rightAsked = { name, hidden: act === "hide", ticks: ASK_TICKS };
+  run(`layout.${act}`, { id: RIGHT });
+}
+
 // Run by the sidebar copy on its tick. The same change isn't sent twice,
 // so a layout that refuses it (a shipped one) isn't asked again and again.
 export function syncLayout(self, prefs) {
@@ -132,6 +166,7 @@ export function syncLayout(self, prefs) {
     return;
   }
   syncButtons(current);
+  syncRight(self, current, name);
 }
 
 // The tab bar's Files and Changes buttons open the column taken out:

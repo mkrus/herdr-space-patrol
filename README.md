@@ -33,6 +33,9 @@ A pinned space stays when its last terminal closes.
   A space can change that: **Space settings…** in its menu picks its default agent,
   and the command each agent starts with in it, such as `claude --model sonnet`.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
+- **Unfold button.**
+  While the left sidebar is a rail, a `»` shows at the bottom, in place of the profile selector and its menu.
+  Click it to unfold the sidebar.
 - **Remote spaces.**
   When Herdr knows another machine, the new space dialog (`cmd-n`) has a machine picker.
   It starts on the shown space's machine.
@@ -83,6 +86,8 @@ A pinned space stays when its last terminal closes.
   Drag a tab to change the order.
   A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
+  The column hides when its last panel goes, and shows again when a panel comes back.
+  A column that you hid stays hidden.
 - **Settings.**
   The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
   Its "Sort spaces automatically" switch is off by default.
@@ -104,9 +109,18 @@ A pinned space stays when its last terminal closes.
 
 1. Clone this repo and run `./install.sh`.
    It copies `mods/space-patrol` into `~/.config/herdr-app/mods/`.
-   Run it again to update.
-2. Put the mod in a personal layout.
-   Clone the shipped one first (`layout.clone {name: "main", as: "space-patrol"}`),
+   It also adds the `space-patrol` layout to `~/.config/herdr-app/layouts/`.
+   It never replaces a `space-patrol` layout that is already there.
+   Run it again to update the mod.
+2. Switch to the layout:
+
+   ```sh
+   herdr-app do layout.switch '{"name":"space-patrol"}'
+   ```
+
+   The layout was made with Herdr 0.1.21.
+   To use the mod in a layout of your own instead, clone one first
+   (`layout.clone {name: "main", as: "mine"}`),
    then replace the sidebar's lists with one block:
 
    ```json
@@ -133,7 +147,8 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
   **Space settings…** in the space menu corrects it, and renames the space.
 - Agent details, the git line and folder checks work for spaces on this computer only.
   The new space dialog is the exception: it checks a remote folder before it makes the space.
-- The mod rearranges the shown layout's `sidebar-right` column to match its settings.
+- The mod rearranges the shown layout's `sidebar-right` column to match its settings,
+  and hides the column while it has no panels.
   While Files and Changes are tabs there, Herdr's tab bar hides its buttons for them, in every layout.
   They come back when the switch is off, or when another layout shows.
 - `space-patrol.demo` (for example `herdr-app do space-patrol.demo`) toggles made-up data, for screenshots.
