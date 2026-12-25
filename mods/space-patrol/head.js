@@ -1,4 +1,4 @@
-// An LCARS pane header's title, buttons and narrow cuts, with no Herdr or gpui imports.
+// An LCARS pane header's title, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
 
 // Status glyphs: a run of signs that a space follows, so ".zshrc" and "#123" keep theirs.
 const GLYPHS = /^(?:[^\p{L}\p{N}\p{Ps}\p{Pi}\s]+\s+)+/u;

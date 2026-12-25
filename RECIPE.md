@@ -843,11 +843,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
-  `on_size_change` gives the widths of the header and the folder box, which it divides by the zoom.
-  `headCuts` in `title.js` then says which parts show.
+  `on_size_change` gives the widths of the header and the folder box.
+  `paneHead.js` divides them by the zoom.
+  `headCuts` in `head.js` then says which parts show.
   A hidden full-width copy of the title says when the title is cut.
   The title has a tooltip only then.
-- `title.js`: a pane header's title text, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
+- `head.js`: a pane header's title text, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.

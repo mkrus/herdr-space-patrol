@@ -10,7 +10,7 @@ import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
 import { shortPath } from "./launch.js";
 import { returnFocus } from "./frame.js";
-import { paneTitle, headCuts, HEAD, BUTTONS } from "./title.js";
+import { paneTitle, headCuts, HEAD, BUTTONS } from "./head.js";
 
 export function initPaneHead(view, cx) {
   view.role = "paneHead";
