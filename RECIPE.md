@@ -143,7 +143,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - On the first tab's left edge, the line sits 4px inside the edge, top and bottom too, clear of the round end.
     - It replaces the 2px `accent` line of "Right sidebar tabs".
     - A dragged tab dims to 0.5 opacity.
-    - In a narrow strip, the tabs not shown keep only their icon, and the shown one truncates.
     - In a narrow strip, an icon-only segment has less side padding than a titled one.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
