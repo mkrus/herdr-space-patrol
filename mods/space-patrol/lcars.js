@@ -52,5 +52,25 @@ export function shell(t, body, title = null) {
     .child(body);
 }
 
+// A home tab card: an elbow with `title` in its bar, around `rows`.
+export function panel(t, { id, title, rows }) {
+  return v_flex().id(id).bg(t.ansi5).pl(8).rounded_tl(18).rounded_tr(6).rounded_bl(14)
+    .child(title
+      ? h_flex().h(24).flex_none().pl(6).items_center().text_color(t.accent_foreground).child(label(title, 15))
+      : div().h(8).flex_none())
+    .child(v_flex().px(12).pt(8).pb(10).gap(10).rounded_l(12).bg(t.background)
+      .border_t_1().border_r_1().border_b_1().border_color(t.border).children(rows));
+}
+
+// A home tab's agent card, with a spine in `color`.
+// The spine lies under the body, so no color bleeds through the right corners.
+export function spineCard(t, { id, color, rows }) {
+  return v_flex().id(id).relative()
+    .child(div().absolute().top(0).bottom(0).left(0).w(30).rounded_l(14).bg(color))
+    .child(v_flex().id(`${id}-body`).relative().ml(8).px(12).py(10).gap(10).rounded_r(14).rounded_l(9).bg(t.surface)
+      .border_t_1().border_r_1().border_b_1().border_color(t.border).hover((st) => st.border_color(t.input))
+      .children(rows));
+}
+
 // The black disc under a folded card's status mark.
 export const disc = (t, mark) => h_flex().w(20).h(18).flex_none().items_center().justify_center().rounded(9).bg(t.background).child(mark);

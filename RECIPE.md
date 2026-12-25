@@ -64,16 +64,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The rows are grouped by editor, with a 1px `border` line between groups, none before the first or after the last.
   With one worktree there are no lines, and the menu has one row per editor as above.
   The popup is 300px wide and the dialog 320px.
-- **LCARS look**: a second look, inspired by the computer screens of Star Trek, in `space-patrol-lcars` and its copies. **Not built**
+- **LCARS look**: a second look, inspired by the computer screens of Star Trek, in `space-patrol-lcars` and its copies.
   - It has one fixed LCARS palette on black, the same in light and dark mode, for panels and terminals.
-    Every color is a `theme()` name that the layout sets, so the mod holds no color of its own. **Not built**
-    Text on an `accent` fill, a card color or an arm color is always `accent_foreground`, with a picked theme too. **Not built**
+    Every color is a `theme()` name that the layout sets, so the mod holds no color of its own.
+    Text on an `accent` fill, a card color or an arm color is always `accent_foreground`, with a picked theme too.
     This replaces the white or near-black rule of "Frame header".
-  - Labels are in Antonio, in capitals. **Not built**
-    These are section headers, dialog titles and section labels, and the right sidebar's tabs. **Not built**
-    So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command. **Not built**
-    Space, tab, pane and profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font. **Not built**
-  - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look. **Not built**
+  - Labels are in Antonio, in capitals.
+    These are section headers, dialog titles and section labels, and the right sidebar's tabs.
+    So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command.
+    Space, tab, pane and profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font.
+  - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look.
     So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
   - Herdr's own parts keep their shapes and take the LCARS colors.
@@ -94,7 +94,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A row under the pointer is `hover`.
     - An empty space's buttons are rounded, with a `border` outline.
     - A folded card's status mark sits on a `background` disc.
-  - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks". **Not built**
+  - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks".
     The other marks keep their shapes, in `working`, `done` and `idle`.
   - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
   - The drop line between cards is `foreground`, in place of the accent line of "Drag".
@@ -124,12 +124,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       Closed buttons and right sidebar tabs have an `ansi5` outline.
     - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
-  - An agent card on the home tab has a spine in its status color. **Not built**
-    The home tab's other cards use `ansi5` shapes. **Not built**
-  - On a home tab's agent card, a status mark sits beside the status chip, before it. **Not built**
-  - The home tab's Terminal button is filled `accent`, and its agent button `ansi4`. **Not built**
-  - It shows no stardate, no slab numbers, no logos and no official artwork. **Not built**
-  - A blocked agent gets no alert or behavior beyond what the standard look has. **Not built**
+  - An agent card on the home tab has a spine in its status color.
+    The home tab's other cards use `ansi5` shapes.
+  - On a home tab's agent card, a status mark sits beside the status chip, before it.
+  - The home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
+  - It shows no stardate, no slab numbers, no logos and no official artwork.
+  - A blocked agent gets no alert or behavior beyond what the standard look has.
 
 ## How it behaves
 
@@ -466,11 +466,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Minimize, maximize and close window buttons show when `window().buttons` is set.
   - The window drags by the bar, and no tab or button sits under the macOS window buttons.
     This holds with the left sidebar hidden too.
-- **LCARS clicks and keys**: clicks, drags and keys work as in the standard look. **Not built**
-  This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips. **Not built**
-  The keyboard outline, the drop lines and the tab strip's keyboard frame still show. **Not built**
-- **LCARS demo mode**: demo mode shows its made-up data in the LCARS look. **Not built**
-  This holds for the sidebar, the profile column, the home tab and the top tab bar. **Not built**
+- **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
+  This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips.
+  The keyboard outline, the drop lines and the tab strip's keyboard frame still show.
+- **LCARS demo mode**: demo mode shows its made-up data in the LCARS look.
+  This holds for the sidebar, the profile column, the home tab and the top tab bar.
   The column shows the demo profiles, and the top bar demo tabs.
   There, the tabs with their close button and menu, the + button, the wheel and a swipe act on no real space or tab.
 
@@ -703,10 +703,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - `ansi0` to `ansi7`: `#2b2b36 #ff6a55 #99dd88 #ffcc66 #9999ff #cc99cc #99ccff #e8dccf`.
     - `ansi8` to `ansi15`: `#8a849c #ff9977 #bbeeaa #ffcc99 #8fa6c4 #ddbbdd #bbddff #ffffff`.
     - `cursor` `#f3e8da`.
-  - All the drawing code of the look is in `mods/space-patrol`. **Not built**
+  - All the drawing code of the look is in `mods/space-patrol`.
   - A prop on a Space Patrol block in the layout file marks the LCARS look.
-    Every view of the mod takes the look from that marker in the shown layout, not from the layout's name. **Not built**
-    So a copy under another name draws the look too. **Not built**
+    Every view of the mod takes the look from that marker in the shown layout, not from the layout's name.
+    So a copy under another name draws the look too.
 - Antonio ships in `mods/space-patrol/fonts/`, with its license, the SIL Open Font License.
   `THIRD-PARTY-NOTICES` names it.
 - `install.sh` copies `space-patrol-lcars.json` only when the person has no layout of that name, and prints what it did.
@@ -873,7 +873,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, demo mode shows demo tabs, and a click, the + button or the wheel on them changes no real tab.
 - With the LCARS look on, the Settings dialog has no "Active space color". **Not built**
 - With the LCARS look on, light and dark mode give the same colors, in panels and terminals.
-- In the LCARS look, section headers and buttons are in Antonio capitals, and a space named `web-app` reads `web-app`. **Not built**
+- In the LCARS look, section headers and buttons are in Antonio capitals, and a space named `web-app` reads `web-app`.
 - In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar.
 - In the LCARS top bar, a double-click renames a tab, a drag moves it, and the close button closes the active tab.
 - In the LCARS top bar, a right-click on a tab opens Herdr's tab menu, and + opens its new menu.
@@ -888,7 +888,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
 - A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow.
-- In the LCARS look, a blocked mark is a `blocked` tile with a dark "!". **Not built**
+- In the LCARS look, a blocked mark is a `blocked` tile with a dark "!".
 - In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
 - In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile.
 - In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings.
@@ -913,5 +913,5 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
 - A change of "Look" in the Settings dialog closes it. **Not built**
 - In the LCARS look, a tan block fills the right tab strip after the last tab.
-- In the LCARS look, a home tab's agent card shows a status mark before its status chip. **Not built**
-- In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`. **Not built**
+- In the LCARS look, a home tab's agent card shows a status mark before its status chip.
+- In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
