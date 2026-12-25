@@ -137,7 +137,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       It has a left segment that takes the free width, then the buttons at the right, with 3px before each.
     - The buttons are pull requests, issues, + (new tab menu) and ⋯ (space menu), in that order.
       Each is 24 by 18px at every sidebar width, lower than the title bar by choice.
-      The pull request and issue buttons open the repo's pages in the browser.
       A rail has no pull request or issue buttons.
     - Pull requests and issues show only where the standard git line has these icons, so Gerrit has one button.
       Their tooltips and actions are those of the icons.
