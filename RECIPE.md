@@ -248,7 +248,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The title is in 20px bold Antonio capitals, shorter than the header, with space above and below.
       For this title, the capitals replace the rule that pane names keep their case.
     - A terminal pane's title is its name, else its terminal title, else its program name.
-    - The header strips leading status glyphs from the terminal title, as tab names do.
+    - The header strips leading status glyphs from the terminal title.
+      A status glyph is a sign that a space follows, so ".zshrc" and "#123" keep theirs.
     - A mod pane with no name shows the `title` of its `mod.json`, so the home tab reads "SPACE PATROL".
     - With no `title` in its `mod.json`, such a pane shows the folder name, as Herdr gives it.
     - A terminal pane with no name, terminal title or program name reads "SHELL".
@@ -841,13 +842,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
-- `title.js`: the plain text rules for tab names and pane titles, with no Herdr or gpui imports.
+- `title.js`: the text rules for a pane header's title, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
 - `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
 - `ui.js`: the status marks, program icons and tab names that both looks draw.
-  It takes `clean` from `title.js`.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
@@ -937,6 +937,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
   A pane header copy does the same, for its own pane.
+- `pane.go` does not stop on a pane header: in a stacked or side by side pair, it moves to the other pane.
+  Right after a split, the first move up or left can do nothing, with Herdr's own header too.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
