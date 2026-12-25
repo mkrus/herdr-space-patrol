@@ -88,6 +88,7 @@ A pinned space stays when its last terminal closes.
   Drag a tab to change the order.
   A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
   The tab bar and the space list show the same icon for a mod that fills a tab.
+  The home tab is the exception: the tab bar shows no icon for it, since its name, the 🛸, is its icon.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
   This applies to the LCARS top bar too.
   The column hides when its last panel goes, and shows again when a panel comes back.
@@ -99,6 +100,11 @@ A pinned space stays when its last terminal closes.
   The mod draws its own top tab bar there.
   With "Files and Changes in the tabs" off, that bar has their buttons.
   The sidebar, the home tab, the menus and the dialogs take the look too.
+  Each pane has a 2px frame, orange while it has the focus, with a thick title bar as its top.
+  The bar shows the program's icon, the agent's status, the folder, and the pane's title in capitals.
+  Buttons to split, zoom and close the pane show while the pointer is on the bar.
+  With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
+  `./install.sh` keeps a LCARS layout that you have, so that layout keeps its old pane frame for now.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.

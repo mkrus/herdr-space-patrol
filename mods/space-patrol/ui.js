@@ -3,7 +3,7 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { lcars } from "./look.js";
-import { clean } from "./title.js";
+import { clean, pathOf } from "./title.js";
 
 export { clean };
 
@@ -47,7 +47,6 @@ export function tabLabel(tab, lead, own = null) {
   if (!lead?.program?.agent) return base;
   if (own && (tab.name === prog || !tab.named)) return own;
   const live = clean(lead.title);
-  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
-  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
+  const telling = live && live !== lead.terminal && live !== prog && pathOf(lead.title) === null && !live.includes("@") && live.toLowerCase() !== lead.program.key;
   return (tab.name === prog || !tab.named) && telling ? live : base;
 }

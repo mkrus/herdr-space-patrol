@@ -1,10 +1,10 @@
 // An LCARS pane's header, in place of Herdr's `pane` mod. Herdr's frame border has its
 // color, so the two read as one frame with a thick top. Props from Herdr: { pane, terminal }.
 
-import { div, svg, image } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run } from "herdr";
-import { mark } from "./ui.js";
+import { mark, programIcon } from "./ui.js";
 import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
 import { shortPath } from "./launch.js";
@@ -16,10 +16,10 @@ export function initPaneHead(view, cx) {
   readPaneIcons(cx);
 }
 
-// Drawn with svg() in the ink, also the icons that Herdr draws in their own colors.
+// All in the ink, so an SVG icon is tinted also where Herdr draws it in its own colors.
 function programArt(t, pane) {
-  const art = paneProgram(pane)?.icon ?? "mods/workspace-chrome/terminal.svg";
-  return art.endsWith(".svg") ? svg(art).size(14).flex_none().text_color(t.accent_foreground) : image(art).w(14).h(14).flex_none();
+  const art = paneProgram(pane), ink = t.accent_foreground;
+  return programIcon({ ...t, foreground: ink, muted: ink }, art && { ...art, tint: art.icon?.endsWith(".svg") });
 }
 
 function button(t, pane, art, tip, command, args = {}) {

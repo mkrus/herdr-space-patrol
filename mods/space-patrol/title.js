@@ -3,11 +3,16 @@
 // Drops leading status glyphs.
 export const clean = (text) => (text ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 
+// A title that is a path, without its leading status glyphs, else null.
+export function pathOf(title) {
+  const rest = (title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, "").trim();
+  return /^[~/]|^[A-Za-z]:\\/.test(rest) ? rest : null;
+}
+
 // A terminal's title for its pane header: a path keeps its "~" or "/",
 // and the terminal's own address is no title.
 function terminalTitle({ title, terminal }) {
-  const path = (title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, "").trim();
-  const text = /^[~/]/.test(path) ? path : clean(title);
+  const text = pathOf(title) ?? clean(title);
   return text === terminal || text === terminal?.split("/").pop() ? "" : text;
 }
 
