@@ -695,7 +695,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     `top` is 34px high, `bottom` is 26px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
-  - `sidebar-right` is 290px wide.
+  - `sidebar-right` is 334px wide, as in the official layout.
   - `traffic_lights` is `[84, 51]`.
   - The brand row and the top tab bar drag the window, as in the official layout.
     The `top` and `bottom` arms do not.

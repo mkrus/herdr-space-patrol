@@ -161,7 +161,7 @@
           "id": "sidebar-right",
           "type": "column",
           "size": {
-            "px": 290
+            "px": 334
           },
           "min": 44,
           "max": 560,
