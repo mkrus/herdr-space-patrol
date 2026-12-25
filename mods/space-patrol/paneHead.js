@@ -1,5 +1,6 @@
-// An LCARS pane's header, in place of Herdr's `pane` mod. Herdr's frame border has its
-// color, so the two read as one frame with a thick top. Props from Herdr: { pane, terminal }.
+// An LCARS pane's header, in place of Herdr's `pane` mod. While a pane has the keyboard, Herdr's
+// frame border has its color, so the two read as one frame with a thick top.
+// Props from Herdr: { pane, terminal }.
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";

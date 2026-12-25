@@ -937,6 +937,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
   A pane header copy does the same, for its own pane.
+  It guards a click on the header, which is not tested with a real pointer.
 - `pane.go` does not stop on a pane header: in a stacked or side by side pair, it moves to the other pane.
   Right after a split, the first move up or left can do nothing, with Herdr's own header too.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.

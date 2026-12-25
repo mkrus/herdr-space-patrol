@@ -2,10 +2,12 @@
 
 // Status glyphs: a run of signs that a space follows, so ".zshrc" and "#123" keep theirs.
 const GLYPHS = /^(?:[^\p{L}\p{N}\p{Ps}\p{Pi}\s]+\s+)+/u;
+// A title of spinner or asterisk glyphs only, with no space to follow them.
+const SPINNER_ONLY = /^[\s*·∗✢-❋⠀-⣿\uFE0E\uFE0F]+$/u;
 
 // The terminal's own address is no title.
 function terminalTitle({ title, terminal }) {
-  const text = (title ?? "").replace(GLYPHS, "").replace(/^\[ [!.] \] /, "").trim();
+  const text = (title ?? "").replace(GLYPHS, "").replace(/^\[ [!.] \] /, "").replace(SPINNER_ONLY, "").trim();
   return text === terminal || text === terminal?.split("/").pop() ? "" : text;
 }
 
