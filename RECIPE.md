@@ -133,7 +133,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A 2px `background` line separates one tab from the next, and one also follows the last tab.
     - Each tab's icon takes its text color.
     - The bar is 26px high.
-    - When the first tab is shown, its `background` area follows the bar's round left end.
+    - A tan cap, 13px wide with a round left end, sits before the first tab, with no line after it.
+      It shows also when the first tab is shown.
     - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text.
     - While a tab is dragged, no tab gets that hover fill.
     - With the keyboard, the strip only adds its `accent` frame and tint around the bar.
@@ -141,7 +142,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else.
     - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included.
     - The drop line replaces the 2px `accent` line of "Right sidebar tabs".
-    - On the first tab's left edge, the drop line sits 4px inside the edge, top and bottom too, clear of the round end.
     - In a narrow strip, an icon-only segment has less side padding than a titled one.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
@@ -959,12 +959,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - A change of "Look" in the Settings dialog closes it.
 - In the LCARS look, one tan bar with rounded ends spans the right tab strip.
 - In the LCARS look, the shown right sidebar tab has tan text on black.
-- In the LCARS look, when the first right sidebar tab is shown, its black area follows the bar's round left end.
+- In the LCARS look, the right tab strip's bar starts with a round tan end, also when the first tab is shown.
 - In the LCARS look, a 2px black line separates right sidebar tabs, and one follows the last tab.
 - In the LCARS look, a hovered right sidebar tab that is not shown has an orange fill.
 - In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange.
 - In the LCARS look, the right tab strip's drop line is 4px, orange where it touches the shown tab, else black.
 - In the LCARS look, the drop line is orange on the shown tab and on a neighbor's edge next to it, separator included.
-- In the LCARS look, a drop line on the first right sidebar tab's left edge sits clear of the round end.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.

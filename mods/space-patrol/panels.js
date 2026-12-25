@@ -8,7 +8,7 @@ import { h_flex } from "gpui-base";
 import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
 import { lcars, KEPT } from "./look.js";
-import { label as caps } from "./lcars.js";
+import { label as caps, cutFrom } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
@@ -316,20 +316,19 @@ export function tabStrip(t, view) {
   };
   const title = (c) => c.title ?? TITLES[c.content?.mod] ?? TITLES[c.id] ?? c.content?.mod ?? c.id;
   const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modIcons.get(c.content?.mod);
-  // An LCARS tab has wider padding, and the bar keeps 26px after the tabs.
-  const need = children.reduce((sum, c) => sum + (look ? 30 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 38 : 8);
+  // An LCARS tab has wider padding, and the bar adds 13px before the tabs and 26px after.
+  const need = children.reduce((sum, c) => sum + (look ? 30 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 51 : 8);
   const compact = view.width > 0 && need > view.width;
   const at = (id) => children.findIndex((c) => c.id === id);
   const tab = (c) => {
-    const on = c.id === active, art = icon(c), first = at(c.id) === 0;
+    const on = c.id === active, art = icon(c);
     const short = compact && !on && Boolean(art);
     // Dragged over: a line where it would land, on the left when it moves left.
     const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
     const left = aimed && at(view.pressed) > at(c.id);
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
-    if (look) el.h(26).px(!short ? 12 : first ? 10 : 6).bg(on ? t.background : t.ansi11)
+    if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
-      .when(first, (el) => el.rounded_l(13))
       .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));
     else el.h_full().px(10).text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
@@ -337,9 +336,7 @@ export function tabStrip(t, view) {
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
       .hover((s) => s.text_color(t.foreground));
     // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
-    // On the first LCARS tab's left edge, it moves in, clear of the bar's round end.
-    const curved = look && left && first;
-    const [inset, side, width] = curved ? [4, 4, 4] : look ? [2, 0, 4] : [6, -2, 2];
+    const [inset, side, width] = look ? [2, 0, 4] : [6, -2, 2];
     // On the tan bar, the line is accent only where it touches the shown tab.
     const touches = c.id === active || (at(active) >= 0 && at(c.id) === at(active) + (left ? 1 : -1));
     const line = !look || touches ? t.accent : t.background;
@@ -386,8 +383,8 @@ export function tabStrip(t, view) {
     })
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
     .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
-    // A separator follows each LCARS tab, and the bar's round end takes the rest.
+    // The LCARS bar: a round cap, each tab with a separator after it, then the rest.
+    .when(look, (el) => el.child(cutFrom(div().w(13).h(26).flex_none(), div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11))))
     .children(children.flatMap((c) => (look ? [tab(c), div().w(2).h(26).flex_none().bg(t.background)] : [tab(c)])))
-    .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)
-      .when(!children.length, (el) => el.rounded_l(13))));
+    .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)));
 }
