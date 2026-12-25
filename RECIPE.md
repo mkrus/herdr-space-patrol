@@ -776,7 +776,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `cardHead`, `cardBody` and `footBar` draw a space box, and `main.js` adds its handlers in `lcarsCard`.
   - `spaceTarget` in `main.js` gives a card's parts the click, right-click and drag, in both looks.
   - `cardInk` in `main.js` picks the black or white ink.
-  - Hidden copies give the full width of the name, the branch and the path's first part.
+  - Hidden copies in `main.js` give the full width of the name, the branch and the path's first part.
     The name's tooltip and the hiding of a stray path start use them.
     The branch's copy sizes the branch item.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
