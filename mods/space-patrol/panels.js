@@ -321,15 +321,15 @@ export function tabStrip(t, view) {
   const compact = view.width > 0 && need > view.width;
   const at = (id) => children.findIndex((c) => c.id === id);
   const tab = (c) => {
-    const on = c.id === active, art = icon(c);
+    const on = c.id === active, art = icon(c), first = at(c.id) === 0;
     const short = compact && !on && Boolean(art);
     // Dragged over: a line where it would land, on the left when it moves left.
     const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
     const left = aimed && at(view.pressed) > at(c.id);
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
-    if (look) el.h(26).px(!short ? 12 : at(c.id) === 0 ? 10 : 6).bg(on ? t.background : t.ansi11)
+    if (look) el.h(26).px(!short ? 12 : first ? 10 : 6).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
-      .when(at(c.id) === 0, (el) => el.rounded_l(13))
+      .when(first, (el) => el.rounded_l(13))
       .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));
     else el.h_full().px(10).text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
@@ -338,7 +338,7 @@ export function tabStrip(t, view) {
       .hover((s) => s.text_color(t.foreground));
     // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
     // On the first LCARS tab's left edge, it moves in, clear of the bar's round end.
-    const curved = look && left && at(c.id) === 0;
+    const curved = look && left && first;
     const [inset, side, width] = curved ? [4, 4, 4] : look ? [2, 0, 4] : [6, -2, 2];
     // On the tan bar, the line is accent only where it touches the shown tab.
     const touches = c.id === active || (at(active) >= 0 && at(c.id) === at(active) + (left ? 1 : -1));
@@ -370,7 +370,7 @@ export function tabStrip(t, view) {
   };
   const strip = h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).overflow_hidden();
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
-  if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).gap(0).items_center();
+  if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
   else strip.px(4).gap(2).items_end();
   return strip
     .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))
