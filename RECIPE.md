@@ -251,7 +251,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The header strips leading status glyphs from the terminal title.
       A status glyph is a sign that a space follows, so ".zshrc" and "#123" keep theirs.
       A title of spinner or asterisk glyphs only also gives the program name.
-      A leading `[ ! ]` or `[ . ]` mark goes too.
+      A leading `[ ! ]` or `[ . ]` mark that a space follows goes too.
     - A mod pane with no name shows the `title` of its `mod.json`, so the home tab reads "SPACE PATROL".
     - With no `title` in its `mod.json`, such a pane shows the folder name, as Herdr gives it.
     - A terminal pane with no name, terminal title or program name reads "SHELL".
