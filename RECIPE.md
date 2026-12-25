@@ -126,11 +126,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       A space with neither has no footer line.
     - The git line has the branch icon and branch in `dim`, then "⚠ merge", `~N`, `?N`, `↑N` and `↓N` in bold `foreground`.
       The branch keeps at least 96px, or its full length when shorter, then ends in an ellipsis.
-      The counts wrap to more lines. **Not built**
-    - The git line's tooltip starts with the branch name, then shows what it shows today. **Not built**
+      The counts wrap to more lines.
+    - The git line's tooltip starts with the branch name or "detached", then shows what the standard git line's tooltip shows.
     - A long folder path is cut before its last part, as in "~/code/cli…/integration", with no space there.
       The last part stays whole, and ends in an ellipsis only when it alone is too long.
-      A tooltip shows the full path. **Not built**
+      With less room left for the first part than an ellipsis needs, it does not show.
+      A tooltip shows the full path.
     - The footer bar is one 18px bar in the card color, from the card's left edge to its right end.
       Its bottom left corner is rounded, and its right end is round at the top and bottom, all with a 9px radius.
       It has a left segment that takes the free width, then the buttons at the right, with 3px before each.
@@ -1065,8 +1066,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     A header dragged from or onto them moves the space, as from or onto the title bar.
   - A long space name ends in an ellipsis, with its full name in a tooltip.
     A name that fits has no tooltip.
-  - A long branch keeps at least 96px while the git counts wrap to more lines. **Not built**
-  - A long folder path is cut before its last part, and its tooltip shows the full path. **Not built**
+  - A long branch keeps at least 96px while the git counts wrap to more lines.
+  - A long folder path is cut before its last part, and its tooltip shows the full path.
   - An open card of a working `web-app` space shows the status mark.
     It reads "WEB-APP" at the right of its title bar.
 - In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.

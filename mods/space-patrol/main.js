@@ -70,6 +70,11 @@ function ago(at) {
   return m < 1 ? "<1m" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
 }
 
+// The git line's tooltip: the folder, then the worktree and the counts in words.
+const gitTip = (s, g) => [shortPath(s.folder), g.worktree ? "worktree" : "",
+  g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
+  g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
+
 // Background shells listed under an agent; the rest fold into one line.
 const SHELLS_SHOWN = 2;
 const PINNED_TIP = "Pinned: stays when its terminals close";
@@ -240,6 +245,8 @@ export default class SpacesPlus extends View {
     this.role = "sidebar";
     this.barWidth = 0;
     this.nameWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's name
+    this.branchWidths = new Map(); // space id -> full width of an LCARS card's branch
+    this.headWidths = new Map(); // space id -> shown width of an LCARS card's folder head
     this.known = new Set(herdrSpaces().map((s) => s.id));
     // Auto sort, in memory: entries { profile, group, fresh, wait } by space id,
     // whether the startup read happened, the last tick's switch, and whether the sort is live.
@@ -873,9 +880,7 @@ export default class SpacesPlus extends View {
     if (folded) return [header, null, outline];
 
     const g = s.machine ? null : this.src.git(s.folder);
-    // The links are keys in the footer bar, not part of the git line here.
-    const line = g ? this.gitLine(t, s, { ...g, links: [] }, { fg: t.foreground, dim: t.dim, hover: t.hover, boldCounts: true }).px(4).pb(0).gap(5).min_h(20).text_size(11.5)
-      : s.folder ? h_flex().min_h(20).px(4).text_size(11.5).text_color(t.dim).child(div().min_w(0).truncate().child(shortPath(s.folder))) : null;
+    const line = g ? this.footGit(t, s, g) : s.folder ? this.footPath(t, s) : null;
     const key = (child) => div().w(24).h(18).flex_none().bg(color).child(child);
     const keys = [
       ...(rail ? [] : g?.links ?? []).map((l, i) => [`web-${s.id}-${i}`, l.tip, () => this.openUrl(l.url), svg(`mods/${MOD}/${l.art}.svg`).size(11)]),
@@ -905,23 +910,60 @@ export default class SpacesPlus extends View {
       .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure("full")));
   }
 
+  // An LCARS card's git line. The branch keeps 96px, or its full width when shorter, and the counts wrap.
+  // A hidden copy gives the branch's full width.
+  footGit(t, s, g) {
+    const branch = g.branch ?? "detached";
+    const full = this.branchWidths.get(s.id);
+    const item = () => div().h(17).flex_none();
+    const count = (text) => item().font_bold().text_color(t.foreground).child(text);
+    const edits = g.staged + g.changed;
+    const measure = (size, cx) => {
+      const width = Math.ceil(size.width);
+      if (this.branchWidths.get(s.id) !== width) { this.branchWidths.set(s.id, width); cx.notify(); }
+    };
+    const name = div().relative().h(17).flex_basis(Math.min(96, full ?? 96)).flex_grow(1).min_w(0).overflow_hidden()
+      .when(Boolean(full), (el) => el.max_w(full))
+      .child(div().truncate().child(branch))
+      .child(div().id(`branch-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure).child(branch));
+    return h_flex().id(`git-${s.id}`).items_start().min_h(20).py(1.5).px(4).gap(5).text_size(11.5).line_height(1.5)
+      .text_color(t.dim).tooltip(`${branch} · ${gitTip(s, g)}`)
+      .child(h_flex().h(17).flex_none().items_center().child(icon(g.worktree ? "branch" : "git-branch", 11)))
+      .child(h_flex().flex_1().min_w(0).flex_wrap().gap_x(6).child(name)
+        .when(g.conflicts > 0, (el) => el.child(count("⚠ merge")))
+        .when(edits > 0, (el) => el.child(count(`~${edits}`)))
+        .when(g.untracked > 0, (el) => el.child(count(`?${g.untracked}`)))
+        .when(g.ahead > 0, (el) => el.child(count(`↑${g.ahead}`)))
+        .when(g.behind > 0, (el) => el.child(count(`↓${g.behind}`))));
+  }
+
+  // An LCARS card's folder line, cut before the last part, which stays whole.
+  footPath(t, s) {
+    const path = shortPath(s.folder);
+    const [, head, tail] = path.match(/^(.+)(\/[^/]+)$/) ?? [null, null, path];
+    // Under the width of an ellipsis, a cut head draws as a stray dot, so it hides.
+    const stray = head?.length > 1 && this.headWidths.get(s.id) < 12;
+    const measure = (size, cx) => {
+      if (this.headWidths.get(s.id) !== size.width) { this.headWidths.set(s.id, size.width); cx.notify(); }
+    };
+    return h_flex().id(`path-${s.id}`).min_h(20).px(4).text_size(11.5).text_color(t.dim).tooltip(path)
+      .when(Boolean(head), (el) => el.child(div().id(`head-path-${s.id}`).min_w(0).truncate().text_right()
+        .opacity(stray ? 0 : 1).on_size_change(measure).child(head)))
+      .child(div().flex_none().max_w_full().truncate().child(tail));
+  }
+
   // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
   gitLine(t, s, g, ink) {
     const edits = g.staged + g.changed;
-    const tip = [shortPath(s.folder), g.worktree ? "worktree" : "",
-      g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
-      g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
     const part = (text, color = ink.dim) => div().flex_none().text_color(color).child(text);
-    // `boldCounts` (LCARS): every count is bold in the foreground, untracked too.
-    const count = (text, color = ink.fg) => part(text, ink.boldCounts ? ink.fg : color).when(Boolean(ink.boldCounts), (el) => el.font_bold());
-    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(4).gap(6).items_center().text_size(11).text_color(ink.dim).tooltip(tip)
+    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(4).gap(6).items_center().text_size(11).text_color(ink.dim).tooltip(gitTip(s, g))
       .child(icon(g.worktree ? "branch" : "git-branch", 11))
       .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
       .when(g.conflicts > 0, (el) => el.child(part("⚠ merge", ink.fg).font_bold()))
-      .when(edits > 0, (el) => el.child(count(`~${edits}`)))
-      .when(g.untracked > 0, (el) => el.child(count(`?${g.untracked}`, ink.dim)))
-      .when(g.ahead > 0, (el) => el.child(count(`↑${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(count(`↓${g.behind}`)))
+      .when(edits > 0, (el) => el.child(part(`~${edits}`, ink.fg)))
+      .when(g.untracked > 0, (el) => el.child(part(`?${g.untracked}`)))
+      .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, ink.fg)))
+      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, ink.fg)))
       .when(g.links?.length > 0, (el) => el.child(div().flex_1())
         .children(g.links.map((l, i) => this.webLink(`web-${s.id}-${i}`, l.art, l.tip, l.url, ink))));
   }
