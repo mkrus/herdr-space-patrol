@@ -845,7 +845,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
   `on_size_change` gives the widths of the header and the folder box, which it divides by the zoom.
   `headCuts` in `title.js` then says which parts show.
-  A hidden full-width copy of the title says when the title is cut, and only then it has a tooltip.
+  A hidden full-width copy of the title says when the title is cut.
+  The title has a tooltip only then.
 - `title.js`: a pane header's title text, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
