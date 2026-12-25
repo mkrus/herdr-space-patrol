@@ -200,6 +200,14 @@ function unfoldSidebar() {
   run("layout.resize", { id: "sidebar", px: shared("sidebar.width") ?? 268 });
 }
 
+// To the rail, as Herdr's own brand row does it.
+function foldSidebar() {
+  setShared("sidebar.width", find(layout(), "sidebar")?.size?.px);
+  // Mods edited before the rail went by width still read the flag.
+  setShared("sidebar.collapsed", true);
+  run("layout.resize", { id: "sidebar", px: window()?.platform === "macos" ? 76 : 44 });
+}
+
 export default class SpacesPlus extends View {
   init(_props, cx) {
     const p = props() ?? {};
@@ -995,6 +1003,9 @@ export default class SpacesPlus extends View {
     const look = this.look = lcars();
     this.rail = onRail();
     const tight = look && this.rail;
+    const headButton = (id, art, size, tip, action) => div().id(id).size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
+      .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip(tip)
+      .on_click(action).child(icon(art, size));
     const otherHead = h_flex().id("other-head").h(26).px(8).mt(4).gap(6).items_center().rounded(6).cursor_pointer()
       .text_size(look ? 12 : 11.5).text_color(t.dim).hover((st) => st.bg(t.hover))
       .on_click((_e, cx) => {
@@ -1019,9 +1030,11 @@ export default class SpacesPlus extends View {
         .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
         .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
         .child(div().flex_1())
-        .child(div().id("space-new").size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
-          .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New space")
-          .on_click(() => this.openNewSpace()).child(icon("plus", 14))))
+        .child(headButton("space-new", "plus", 14, "New space", () => this.openNewSpace()))
+        // The LCARS layout has no brand row to hold these.
+        .when(look && !this.rail, (el) => el
+          .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
+          .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar))))
       .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()
         .on_hover((hovered, cx) => { this.hovering = hovered; cx.notify(); })
         .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })

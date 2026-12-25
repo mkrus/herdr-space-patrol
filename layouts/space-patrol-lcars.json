@@ -25,8 +25,9 @@
         }
       },
       "size": {
-        "px": 22
-      }
+        "px": 29
+      },
+      "window_drag": true
     },
     {
       "id": "body",
@@ -64,20 +65,6 @@
           "background": "chrome",
           "resizable": false,
           "children": [
-            {
-              "id": "brand",
-              "type": "block",
-              "content": {
-                "mod": "space-patrol",
-                "props": {
-                  "part": "brand"
-                }
-              },
-              "size": {
-                "px": 46
-              },
-              "window_drag": true
-            },
             {
               "id": "space-patrol",
               "type": "block",

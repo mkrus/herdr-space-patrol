@@ -698,16 +698,18 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The root has `titlebar: "none"`.
     The row holds a `column` block, the sidebar, the work area and `sidebar-right`.
   - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop.
-    `top` is 22px high, `bottom` is 18px high, and `column` is 72px wide.
+    `top` is 29px high, `bottom` is 18px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
   - `sidebar-right` is 334px wide, as in the official layout.
   - `traffic_lights` is `[14, 6]`, so the macOS window buttons sit on the top elbow.
-  - The `brand` block is Space Patrol too, with the `part` prop `brand`, in place of Herdr's `workspace-chrome` mod.
-    It has the same logo, title, search button and sidebar button, with no room left for the window buttons.
-    On a rail it shows the sidebar button, on macOS too.
-  - The brand row and the top tab bar drag the window, as in the official layout.
-    The `top` and `bottom` arms do not.
+  - The sidebar has no brand row.
+    The `top` arm shows Herdr's logo and "HERDR" at its right end, in Antonio on `background`.
+    The top arm is 21px high, as high as the logo and the capitals.
+    The "Spaces" header has the search and sidebar buttons right of +.
+    On a rail it shows only +, and `»` unfolds.
+  - The `top` arm and the top tab bar drag the window.
+    The `bottom` arm does not.
   - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
   - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look.
   - It uses only Space Patrol and Herdr's own mods, with none of anybody's personal panels.
@@ -757,7 +759,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
-- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm, the profile column or the brand row.
+- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
@@ -923,7 +925,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs.
 - In the LCARS look, a swipe over the profile column switches profiles.
 - In the LCARS look on a rail, an empty space's two buttons are stacked.
-- In the LCARS look, a drag on the top or bottom arm does not move the window.
+- In the LCARS look, a drag on the top arm moves the window, and a drag on the bottom arm does not.
+- In the LCARS look, the top arm shows Herdr's logo and "HERDR" at its right end.
+- In the LCARS look, the search and sidebar buttons are right of the new space + button.
 - In the LCARS look, a rail shows the list and `»`, and the profile column shows plain color blocks.
 - In the LCARS look on a rail, each tab and pane row's status mark is visible, and no header shows a pin.
 - In the LCARS look on a rail, a folded card of a remote space with a status mark shows the mark and no globe.
