@@ -871,7 +871,7 @@ export default class SpacesPlus extends View {
 
     const g = s.machine ? null : this.src.git(s.folder);
     // The links are keys in the footer bar, not part of the git line here.
-    const line = g ? this.gitLine(t, s, { ...g, links: [] }, { fg: t.foreground, dim: t.dim, hover: t.hover }).px(4).pb(0).gap(5).min_h(20).text_size(11.5)
+    const line = g ? this.gitLine(t, s, { ...g, links: [] }, { fg: t.foreground, dim: t.dim, hover: t.hover, boldCounts: true }).px(4).pb(0).gap(5).min_h(20).text_size(11.5)
       : s.folder ? h_flex().min_h(20).px(4).text_size(11.5).text_color(t.dim).child(div().min_w(0).truncate().child(shortPath(s.folder))) : null;
     const key = (child) => div().w(24).h(18).flex_none().bg(color).child(child);
     const keys = [
@@ -909,14 +909,16 @@ export default class SpacesPlus extends View {
       g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
       g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
     const part = (text, color = ink.dim) => div().flex_none().text_color(color).child(text);
+    // `boldCounts` (LCARS): every count is bold in the foreground, untracked too.
+    const count = (text, color = ink.fg) => part(text, ink.boldCounts ? ink.fg : color).when(Boolean(ink.boldCounts), (el) => el.font_bold());
     return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(4).gap(6).items_center().text_size(11).text_color(ink.dim).tooltip(tip)
       .child(icon(g.worktree ? "branch" : "git-branch", 11))
       .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
       .when(g.conflicts > 0, (el) => el.child(part("⚠ merge", ink.fg).font_bold()))
-      .when(edits > 0, (el) => el.child(part(`~${edits}`, ink.fg)))
-      .when(g.untracked > 0, (el) => el.child(part(`?${g.untracked}`)))
-      .when(g.ahead > 0, (el) => el.child(part(`↑${g.ahead}`, ink.fg)))
-      .when(g.behind > 0, (el) => el.child(part(`↓${g.behind}`, ink.fg)))
+      .when(edits > 0, (el) => el.child(count(`~${edits}`)))
+      .when(g.untracked > 0, (el) => el.child(count(`?${g.untracked}`, ink.dim)))
+      .when(g.ahead > 0, (el) => el.child(count(`↑${g.ahead}`)))
+      .when(g.behind > 0, (el) => el.child(count(`↓${g.behind}`)))
       .when(g.links?.length > 0, (el) => el.child(div().flex_1())
         .children(g.links.map((l, i) => this.webLink(`web-${s.id}-${i}`, l.art, l.tip, l.url, ink))));
   }

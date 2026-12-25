@@ -112,7 +112,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       The colored part at the left of the title bar keeps at least 28px.
     - Left of the name, the title bar shows the status mark when it is working, blocked or done, on open cards too.
       The globe of a space on another machine comes between the mark and the name.
-      The mark has no `background` disc.
     - A folded card is its title bar only, rounded at the left.
       Its right end is a ⋯ button, 30 by 24px and round at the right, for the space menu.
       It has no footer, + button or pin mark.
@@ -120,8 +119,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       The spine stays 10px wide on the active card and 5px on the others.
       The right side has no frame, and the rows stay on `background`.
     - The active card is `accent`, and every other card is `ansi5`.
-    - The active card has no detached end cap: its title bar ends like every other card's.
-      So color alone marks a folded active card.
+    - Every card's title bar ends the same way, so color alone marks a folded active card.
     - Below the rows, a footer line on `background` shows the git line, else the folder.
       Its text is 11.5px.
       A space with neither has no footer line.
@@ -138,7 +136,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The buttons are pull requests, issues, + (new tab menu) and ⋯ (space menu), in that order.
       Each is 24 by 18px at every sidebar width, lower than the title bar by choice.
       In this look, the footer bar's buttons also do what "the git line's icons open its pull requests and issues" says under "Done when".
-      A rail has no such buttons.
+      A rail has no pull request or issue buttons.
     - Pull requests and issues show only where the git line has these icons today, so Gerrit has one button.
       Their tooltips and actions stay the same.
     - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get a tint of their ink,
