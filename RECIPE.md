@@ -71,7 +71,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     So the mod holds no color of its own, except the `#000000` or `#ffffff` ink of the space boxes.
     Text on an `accent` fill outside the space boxes is `accent_foreground`, with a picked theme too.
     So is text on a home tab card's color or on an arm color.
-    This replaces the white or near-black rule of "Frame header".
+    The white or near-black rule of "Frame header" is for the standard look.
   - Labels are in Antonio, in capitals.
     These are section headers, dialog titles and section labels, and the right sidebar's tabs.
     So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command.
@@ -84,16 +84,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
-  - A space card has its own shapes, colors and type, under "Space boxes" below.
-    Its layout, shapes and colors replace those in "Frame" and "Frame header".
+  - A space card has its own layout, shapes, colors and type, under "Space boxes" below.
+    "Frame" and "Frame header" describe the standard look's card.
     - The selected tab row is `selected`, with bold text.
     - A row under the pointer is `hover`.
     - An empty space's buttons are rounded, with a `border` outline.
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
     - The rules here are for space cards only, "Other spaces" cards too.
       The one exception is the list padding on a rail, below.
-      The "Spaces" header, the arms, the menus, the dialogs, the home tab and the standard look stay as they are.
-      Space order and stored data stay too.
     - The title bar is 24px high, in the card color.
       It has a fold triangle at its left, then a gap on `background` with the title, then a rounded end.
       The title is in Antonio at 16px.
@@ -138,10 +136,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       It has a left segment that takes the free width, then the buttons at the right, with 3px before each.
     - The buttons are pull requests, issues, + (new tab menu) and ⋯ (space menu), in that order.
       Each is 24 by 18px at every sidebar width, lower than the title bar by choice.
-      In this look, the footer bar's buttons also do what "the git line's icons open its pull requests and issues" says under "Done when".
+      The pull request and issue buttons open the repo's pages in the browser.
       A rail has no pull request or issue buttons.
-    - Pull requests and issues show only where the git line has these icons today, so Gerrit has one button.
-      Their tooltips and actions stay the same.
+    - Pull requests and issues show only where the standard git line has these icons, so Gerrit has one button.
+      Their tooltips and actions are those of the icons.
     - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get an 18% tint of their ink.
     - A pinned space has the pin mark in the footer bar, just before the first button, with its tooltip.
       The mark is not a button, and an unpinned card's bar is plain there.
@@ -164,8 +162,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - On a rail, the name is cut at the card's edge with no ellipsis, and a tooltip shows it in full.
     - On a rail, a folded card has no ⋯, and no card has a pin mark, pull request or issue button.
       `»` widens the sidebar to reach them.
+    - On a rail, a folded card with a status mark shows no globe.
     - From 68px of rail width, the footer line shows the last `/` part of the branch, or the folder's own name.
-      It ends in an ellipsis, keeps the "⚠" merge mark and has no counts.
+      A long one ends in an ellipsis.
+      A git line keeps the "⚠" merge mark and has no counts.
     - On a rail, the footer line keeps its tooltip.
       A git line shows the git tooltip, and a folder line shows the full path.
     - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯.
@@ -196,10 +196,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
-  - On a rail, the card differs further.
+  - On a rail, a card's rows differ too.
     - A tab row shows its status mark after the tab number, and a pane row after its tree line.
-    - A header shows no pinned mark.
-    - A folded card with a status mark shows no globe.
     - An empty space's two buttons are stacked.
   - An open tab or button is filled `accent`, and a closed one is outlined.
     This holds for the top tabs and the Files and Changes buttons.
@@ -712,7 +710,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Under `herdr-app check` it reads nothing.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
-  The 400ms tick also redraws when the rail state changes.
+  The 400ms tick also redraws when `widthTier` changes: under 68px, from 68 to 159px, or wider.
   A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
 - Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`.
   The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`.
@@ -774,6 +772,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
+  `cardHead`, `cardBody` and `footBar` draw a space box, and `main.js` adds its handlers in `lcarsCard`.
+  - `spaceTarget` in `main.js` gives a card's parts the click, right-click and drag, in both looks.
+  - `cardInk` in `main.js` picks the black or white ink.
+  - To find a cut name, branch or folder, `main.js` also lays out a hidden copy and keeps its width.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
@@ -884,6 +886,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Herdr's `tabs` mod keeps each space's open panel in its own `localStorage`, not in shared state.
 - A popup keeps the size it opened with.
   So the LCARS frame ends with its content, and the rest of the popup is clear.
+- A mod has no call to measure text.
+  To tell whether a text is cut, lay out a hidden, absolute `whitespace_nowrap` copy.
+  Then compare the widths that `on_size_change` gives.
+- A cut text can be narrower than its box.
+  `text_right` keeps the blank away from the last "/" of a cut path, so the path's start can indent.
+- GPUI limits a corner radius to half the shorter side.
+  Cut a thin part from a bigger shape, as `cutFrom` in `lcars.js` does.
 
 ## Done when
 
@@ -1057,7 +1066,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look on a 44px rail, a title bar shows the triangle and status mark only.
   An open card has ⋯ and no footer line.
   Its ⋯ menu has New terminal and New <agent>.
-- In the LCARS look, the active card is `accent` and every other card is `ansi5`, with no detached end cap.
+- In the LCARS look, the active card is `accent` and every other card is `ansi5`.
   The footer bar's icons are black in the default theme, and the title is `foreground`.
 - In the LCARS look, at 160px or wider:
   - A GitHub space's footer bar has pull request, issue, + and ⋯ buttons, each 24 by 18px.

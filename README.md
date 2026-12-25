@@ -96,6 +96,10 @@ A pinned space stays when its last terminal closes.
   A second look, inspired by the computer screens of Star Trek.
   It has its own colors on black, the same in light and dark mode, for panels and terminals.
   Arms frame the window, spaces show as colored cards, and the profiles are blocks in a left column.
+  Each card has a title bar, and an open one has a footer bar too.
+  The footer bar has buttons for pull requests, issues, a new tab and the space menu.
+  Above it, a line shows the git state or the folder.
+  A rail shows fewer of these.
   The mod draws its own top tab bar there.
   With "Files and Changes in the tabs" off, that bar has their buttons.
   The sidebar, the home tab, the menus and the dialogs take the look too.
