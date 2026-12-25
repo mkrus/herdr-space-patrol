@@ -234,8 +234,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Panes have LCARS frames, mod panes and a tab's only pane too. **Not built**
     - Herdr's pane frame draws a 2px border on all sides, `accent` on the focused pane and `ansi5` on the others. **Not built**
     - The width is the same with and without focus, so only the color shows focus. **Not built**
-    - The header always has the border's color, with the keyboard in the sidebar too.
-      If Herdr drops the focus border then, the header turns `ansi5`. **Not built**
+    - With the keyboard in the sidebar, the focused pane's header stays `accent`.
+      Its border is `ansi5` then, so only the border differs from the header. **Not built**
     - Space Patrol's own pane header draws the top bar, in place of Herdr's `pane` mod.
       For the pane header, this replaces "Herdr's own parts keep their shapes". **Not built**
     - The header is 30px high and filled with the border's color.
@@ -251,7 +251,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       For this title, the capitals replace the rule that pane names keep their case. **Not built**
     - The title is the pane's name, else the terminal title, else the program name. **Not built**
     - The header strips leading status glyphs from the terminal title, as tab names do. **Not built**
-    - A mod pane with no name, terminal title or program name has the mod's name, as Herdr gives it. **Not built**
+    - A mod pane with no name, terminal title or program name shows the `title` of its `mod.json`, so the home tab reads "SPACE PATROL". **Not built**
+    - With no `title` in its `mod.json`, such a pane shows the folder name, as Herdr gives it. **Not built**
     - A terminal pane with no name, terminal title or program name reads "SHELL". **Not built**
     - The header does not read the title from the Claude transcript. **Not built**
     - A terminal title that is only the terminal's address, with or without its machine prefix, is skipped. **Not built**
@@ -911,6 +912,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Herdr's pane frame border paints over the pane header.
 - A pane header is clipped to its own row.
 - Herdr takes one pane border width, for all four sides.
+- With the keyboard in the sidebar, Herdr draws the focused pane's border as unfocused.
+  A pane header cannot see this.
+- Herdr gives a mod pane its mod's folder name as its title.
 - A space's `folder` from Herdr is where it was made from, often another space's folder.
   Keep a folder per space: the one chosen in the dialog, else the first terminal's folder once,
   and check it exists before using it (a missing folder makes `tab.new` fail with "cannot start /bin/zsh").
@@ -1096,10 +1100,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
 - In the LCARS look, each pane has a 2px border on all sides, `accent` when focused and `ansi5` otherwise.
   This replaces the 2px and 1px frames above. **Not built**
-- In the LCARS look, a pane's header and border have the same color. **Not built**
+- In the LCARS look, a pane's header and border have the same color while a pane has the keyboard. **Not built**
 - In the LCARS look, the header's top corners follow the pane radius of 10, inside the border. **Not built**
 - In the LCARS look, stacked panes are 8px apart.
-- In the LCARS look, with the keyboard in the sidebar, each pane's header has the color of its border. **Not built**
+- In the LCARS look, with the keyboard in the sidebar, the focused pane's header stays `accent` and its border is `ansi5`. **Not built**
 - In the LCARS look, a tab's only pane and the home tab have the same border and top bar. **Not built**
 - In the LCARS look, a pane named `web-app` has `WEB-APP` in 20px bold Antonio near the right end of its top bar. **Not built**
 - In the LCARS look, the title is on the bar's color, with no black gap and 10px of space after it. **Not built**
@@ -1124,7 +1128,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show. **Not built**
 - In a tiny LCARS pane with the pointer on the header, the buttons stay.
   When the icon, mark and buttons do not fit, the icon goes first, then the mark. **Not built**
-- In the LCARS look, a mod pane with no name, terminal title or program name shows the mod's name, as Herdr gives it, in capitals. **Not built**
+- In the LCARS look, a mod pane with no name, terminal title or program name shows the `title` of its `mod.json` in capitals. **Not built**
+- In the LCARS look, the home tab's header reads `SPACE PATROL`. **Not built**
+- In the LCARS look, an unnamed mod pane with no `title` in its `mod.json` shows the mod's folder name in capitals. **Not built**
 - In the LCARS look, a terminal pane with no name, terminal title or program name reads `SHELL`. **Not built**
 - In the LCARS look, an idle pane's top bar has no status mark. **Not built**
 - While Claude exits, an LCARS pane title does not read "t37" or another terminal address. **Not built**
