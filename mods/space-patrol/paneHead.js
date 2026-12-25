@@ -4,7 +4,7 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, props, run } from "herdr";
+import { panes, props, run, checking } from "herdr";
 import { mark, programIcon } from "./ui.js";
 import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
@@ -15,7 +15,9 @@ import { paneTitle } from "./title.js";
 export function initPaneHead(view, cx) {
   view.role = "paneHead";
   view.hovered = false;
+  if (checking()) return;
   readPaneIcons(cx);
+  // The mod is focusable, so a click on a header may give it the keyboard.
   returnFocus(cx, () => ({ pane: props().pane }));
 }
 

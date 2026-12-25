@@ -14,7 +14,8 @@ import { label } from "./lcars.js";
 // The column's blocks are plain while the shown sidebar is a rail.
 const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
 
-// pane.go can stop on a focusable copy of this mod: the keyboard goes back to the pane that `target` names.
+// A focusable copy of this mod can get "focus", as from pane.go on an arm:
+// the keyboard goes back to the pane that `target` names.
 export function returnFocus(cx, target) {
   cx.spawn(async () => {
     for (;;) {

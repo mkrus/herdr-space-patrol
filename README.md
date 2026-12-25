@@ -104,7 +104,7 @@ A pinned space stays when its last terminal closes.
   The bar shows the program's icon, the agent's status, the folder, and the pane's title in capitals.
   Buttons to split, zoom and close the pane show while the pointer is on the bar.
   With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
-  `./install.sh` keeps an LCARS layout that you have, so that layout keeps its old pane frame for now.
+  `./install.sh` keeps an LCARS layout that you have, so that layout keeps its old pane frame.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.
