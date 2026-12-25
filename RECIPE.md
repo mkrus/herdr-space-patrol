@@ -140,8 +140,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The shown tab then stays `background`, not the `selected` one of "Keyboard".
     - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else.
     - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included.
-    - On the first tab's left edge, the line sits 4px inside the edge, top and bottom too, clear of the round end.
     - It replaces the 2px `accent` line of "Right sidebar tabs".
+    - On the first tab's left edge, the drop line sits 4px inside the edge, top and bottom too, clear of the round end.
     - A dragged tab dims to 0.5 opacity.
     - In a narrow strip, an icon-only segment has less side padding than a titled one.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
