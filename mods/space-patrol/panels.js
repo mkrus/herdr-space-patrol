@@ -324,11 +324,12 @@ export function tabStrip(t, view) {
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
       .hover((s) => s.text_color(t.foreground));
     // The drop line sits in the gap beside the tab.
-    const [inset, side] = look ? [2, -6] : [6, -2];
+    const [inset, side] = look ? [2, compact ? -5 : -6] : [6, -2];
+    const squeezed = look && compact && on;
     return el
-      // In LCARS the shown tab gives way, so that every other pill stays in view.
-      .when(look && compact && on, (el) => el.flex_shrink(1).min_w(0).overflow_hidden())
-      .when(short, (el) => el.tooltip(title(c)))
+      // The shown LCARS tab gives way, so that every other pill stays in view.
+      .when(squeezed, (el) => el.flex_shrink(1).min_w(0))
+      .when(short || squeezed, (el) => el.tooltip(title(c)))
       .when(view.pressed === c.id && view.over && view.over !== c.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().top(inset).bottom(inset).w(2).bg(t.accent)
         .when(left, (line) => line.left(side)).when(!left, (line) => line.right(side))))
