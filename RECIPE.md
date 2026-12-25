@@ -128,6 +128,26 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A closed top tab has a `dim` outline.
       Closed buttons and right sidebar tabs have an `ansi5` outline.
     - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab.
+  - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button. **Not built**
+    - It replaces the right sidebar tabs' fill and `ansi5` outline above, and the filler block. **Not built**
+    - The bar has rounded ends and the strip's full width, with the tabs at its left. **Not built**
+    - The shown tab has `ansi11` text on `background`. **Not built**
+    - A 2px `background` line separates one tab from the next, and one also follows the last tab. **Not built**
+    - Each tab's icon takes its text color. **Not built**
+    - The bar is 26px high. **Not built**
+    - When the first tab is shown, its `background` area follows the bar's round left end. **Not built**
+    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text. **Not built**
+    - While a tab is dragged, no tab gets that hover fill. **Not built**
+    - With the keyboard, the strip only adds its `accent` frame and tint around the bar. **Not built**
+    - The shown tab then stays `background`, not the `selected` one of "Keyboard". **Not built**
+    - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else. **Not built**
+    - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included. **Not built**
+    - This replaces "The drop line in the right sidebar's tab strip stays `accent`" above. **Not built**
+    - It also replaces the 2px `accent` line of "Right sidebar tabs". **Not built**
+    - A dragged tab still dims to 0.5 opacity. **Not built**
+    - In a narrow strip, the tabs not shown keep only their icon, and the shown one truncates, as now. **Not built**
+    - In a narrow strip, an icon-only segment has less side padding than a titled one, as now. **Not built**
+    - This replaces "those icon pills are narrower then" of "Right sidebar tabs". **Not built**
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
     The home tab's other cards use `ansi5` shapes.
@@ -943,5 +963,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
 - A change of "Look" in the Settings dialog closes it.
 - In the LCARS look, a tan block fills the right tab strip after the last tab.
+- In the LCARS look, one tan bar with rounded ends spans the right tab strip, with no pills and no tan block. **Not built**
+- The check "a tan block fills the right tab strip after the last tab" then goes. **Not built**
+- In the LCARS look, the shown right sidebar tab has tan text on black. **Not built**
+- The check "the open tab is filled and closed tabs are outlined" then holds for the top tabs only. **Not built**
+- In the LCARS look, when the first right sidebar tab is shown, its black area follows the bar's round left end. **Not built**
+- In the LCARS look, a 2px black line separates right sidebar tabs, and one follows the last tab. **Not built**
+- In the LCARS look, a hovered right sidebar tab that is not shown has an orange fill. **Not built**
+- In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange. **Not built**
+- In the LCARS look, the right tab strip's drop line is 4px, orange where it touches the shown tab, else black. **Not built**
+- It touches on the shown tab, and on a neighbor's edge next to it, over the separator too. **Not built**
+- It replaces only "the right tab strip's is `accent`" in the drop line check above; cards stay `foreground`. **Not built**
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
