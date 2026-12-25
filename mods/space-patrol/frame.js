@@ -53,9 +53,9 @@ const seg = (color) => div().flex_none().bg(color);
 
 function top(t) {
   return div().relative().size_full().bg(t.background)
-    .child(elbow(34).top(0)
+    .child(elbow(22).top(0)
       .child(div().size_full().bg(t.accent))
-      .child(div().absolute().left(72).top(14).w(78).h(40).bg(t.background).rounded_tl(20)))
+      .child(div().absolute().left(72).top(14).w(78).h(40).bg(t.background).rounded_tl(8)))
     .child(bar(14).top(0)
       .child(seg(t.accent).w("34%"))
       .child(seg(t.ansi5).w(110))
@@ -65,9 +65,9 @@ function top(t) {
 
 function bottom(t) {
   return div().relative().size_full().bg(t.background)
-    .child(elbow(26).bottom(0)
+    .child(elbow(18).bottom(0)
       .child(div().size_full().bg(t.ansi4))
-      .child(div().absolute().left(72).bottom(12).w(78).h(28).bg(t.background).rounded_bl(14)))
+      .child(div().absolute().left(72).bottom(12).w(78).h(28).bg(t.background).rounded_bl(6)))
     .child(bar(12).bottom(0)
       .child(seg(t.ansi4).w(120))
       .child(div().flex_1().bg(t.ansi12))
@@ -133,7 +133,7 @@ function column(view, t) {
   return v_flex().id("column").size_full().gap(4).bg(t.background)
     .on_scroll_wheel((e) => swipe(e))
     // The top elbow runs on into the column.
-    .child(block(t.accent, 8))
+    .child(block(t.accent, 20))
     .children(profiles)
     .child(div().flex_1().min_h(0).bg(t.ansi5))
     .child(more)

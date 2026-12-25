@@ -108,7 +108,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The active profile's block is `background` with `accent` text.
       The others are `ansi4`.
       Every block has the column's width, 72px.
-    - An 8px `accent` block sits above them, so the top elbow runs on into the column.
+    - A 20px `accent` block sits above them, so the top elbow runs on into the column.
     - The ⋯ button is the `ansi9` block at the column's foot.
     - With more profiles than fit, the column scrolls, and ⋯ stays visible.
     - A long profile name truncates, with the full name in its tooltip.
@@ -698,11 +698,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The root has `titlebar: "none"`.
     The row holds a `column` block, the sidebar, the work area and `sidebar-right`.
   - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop.
-    `top` is 34px high, `bottom` is 26px high, and `column` is 72px wide.
+    `top` is 22px high, `bottom` is 18px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
   - `sidebar-right` is 334px wide, as in the official layout.
-  - `traffic_lights` is `[14, 10]`, so the macOS window buttons sit on the top elbow.
+  - `traffic_lights` is `[14, 6]`, so the macOS window buttons sit on the top elbow.
   - The `brand` block is Space Patrol too, with the `part` prop `brand`, in place of Herdr's `workspace-chrome` mod.
     It has the same logo, title, search button and sidebar button, with no room left for the window buttons.
     On a rail it shows the sidebar button, on macOS too.
