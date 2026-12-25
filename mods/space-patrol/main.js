@@ -15,7 +15,7 @@
 //   tabs          the right sidebar's tab strip (a stack's header)
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
 
-import { View, div, svg, image } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
@@ -25,6 +25,9 @@ import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
 import { initHome, homeView } from "./home.js";
+import { lcars, cardColor } from "./look.js";
+import { label as caps, cardHead, cardBody, disc } from "./lcars.js";
+import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
 import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, remoteFolder, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
 import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf, worktreeChoices, editorGroups } from "./editors.js";
@@ -40,7 +43,6 @@ const groupOf = (status) => GROUPS[status] ?? 3;
 // A machine whose layout Herdr has read; null, this computer, always counts.
 const machineReady = (name) => name === null || machines().some((m) => m.name === name && m.layout === "ready");
 
-const CHROME = "mods/workspace-chrome/";
 // The active space's header and frame: one color in light and dark themes alike
 // (burnt yellow unless the settings say otherwise), with dark or white text,
 // whichever reads better on it.
@@ -52,7 +54,6 @@ function inkOn(hex) {
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const highlight = () => (HEX.test(prefs().highlight) ? prefs().highlight : PREFS_DEFAULT.highlight);
 const SWATCHES = ["#d4a017", "#e07b39", "#d9534f", "#d6589b", "#8e6bd8", "#4a7fd6", "#1f9e9e", "#4a9e52"];
-const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
 // "<1m", "4m", "2h", "3d".
 function ago(at) {
@@ -62,35 +63,9 @@ function ago(at) {
 
 // Background shells listed under an agent; the rest fold into one line.
 const SHELLS_SHOWN = 2;
-const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
-
-// "#rrggbb" darkened to `f` of its brightness; anything else as it is.
-function shade(hex, f) {
-  const m = /^#([0-9a-f]{6})/i.exec(hex ?? "");
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  return "#" + [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * f).toString(16).padStart(2, "0")).join("");
-}
-
 // "Working for 3m", "Done 3m ago": an agent's status with how long it has held it.
 function statusTip(status, since) {
   return status === "done" ? `${WORDS.done} ${ago(since)} ago` : `${WORDS[status]} for ${ago(since)}`;
-}
-
-// Status as a shape, never only a color.
-function mark(t, status, key) {
-  const box = h_flex().id(`mark-${key}`).w(14).flex_none().items_center().justify_center();
-  if (status === "working") return box.tooltip(WORDS.working).child(icon("spinner", 12).text_color(t.working).spin(900));
-  if (status === "blocked") return box.tooltip(WORDS.blocked).child(div().size(14).rounded(4).bg(shade(t.blocked, 0.72))
-    .text_size(10).font_bold().text_color("#ffffff").flex().items_center().justify_center().child("!"));
-  if (status === "done") return box.tooltip(WORDS.done).child(icon("check", 12).text_color(t.done));
-  if (status === "idle") return box.tooltip(WORDS.idle).child(div().size(7).rounded(4).border(1.5).border_color(t.idle ?? t.dim));
-  return box;
-}
-
-function programIcon(t, p, size = 14) {
-  if (!p?.icon) return icon("terminal", size).text_color(t.muted);
-  return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.foreground) : image(p.icon).w(size).h(size).flex_none();
 }
 
 // What a pane shows: its given name, an agent's title, or the program and what it set.
@@ -100,21 +75,6 @@ function paneLabel(p, own = null) {
   const prog = p.program?.name ?? "";
   if (p.program?.agent) return own || p.title || prog;
   return p.title && p.title !== prog ? `${prog} · ${p.title}` : prog || p.title || "terminal";
-}
-
-// A tab's name as Herdr's tab bar shows it (from the shipped tabs mod): a name
-// the person gave, else its lead pane's live agent title, else its program.
-const clean = (text) => (text ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
-const leadPane = (mine) => mine.find((p) => p.program?.agent) ?? mine[0];
-function tabLabel(tab, lead, own = null) {
-  const prog = lead?.program?.name;
-  const base = tab.named ? tab.name : prog ?? "Terminal";
-  if (!lead?.program?.agent) return base;
-  if (own && (tab.name === prog || !tab.named)) return own;
-  const live = clean(lead.title);
-  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
-  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
-  return (tab.name === prog || !tab.named) && telling ? live : base;
 }
 
 function button(t, id, label, primary, action) {
@@ -768,33 +728,41 @@ export default class SpacesPlus extends View {
     const folded = Boolean(d.folded[s.id]);
     const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
     // Text on the header block: the ink for the active space's color, the theme's elsewhere.
-    const active = highlight();
-    const ink = s.active ? inkOn(active) : { fg: t.foreground, dim: t.dim, hover: t.hover };
+    // In the LCARS look, the header and frame take the card's color, with one ink on all of them.
+    const look = this.look, tight = look && this.rail;
+    const color = look ? cardColor(t, s) : highlight();
+    const ink = look ? { fg: t.accent_foreground, dim: t.accent_foreground, hover: `${t.accent_foreground}2e` }
+      : s.active ? inkOn(color) : { fg: t.foreground, dim: t.dim, hover: t.hover };
     const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
       .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
       .on_click((_e, cx) => { cx.stop_propagation(); action(); })
       .child(child);
-    const row = h_flex().h(30).px(6).gap(6).items_center()
-      .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+    const status = folded && s.status && s.status !== "idle" ? mark(t, s.status, `fold-${s.id}`) : null;
+    const name = div().flex_1().min_w(0).truncate().text_color(ink.fg).child(s.name);
+    // A folded card on a rail drops its padding and its globe, so the status mark fits.
+    const row = h_flex().h(30).px(tight && folded ? 0 : 6).gap(tight && folded ? 0 : 6).items_center()
+      .child(div().id(`fold-${s.id}`).size(look ? 20 : 18).flex_none().flex().items_center().justify_center().rounded(4)
         .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg))
         .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
         .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
-      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(ink.fg).child(s.name))
-      .when(Boolean(s.machine), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
-      .when(Boolean(home) && !folded, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
-      .when(folded && s.status && s.status !== "idle", (el) => el.child(mark(t, s.status, `fold-${s.id}`)))
+      .child(look ? name.font_bold().text_size(13.5) : name.font_medium())
+      .when(Boolean(s.machine) && !(tight && status), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
+      .when(Boolean(home) && !folded && !tight, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
+      .when(Boolean(status), (el) => el.child(look ? disc(t, status) : status))
       .when(!folded, (el) => el.child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12))))
       .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
     const g = s.machine ? null : this.src.git(s.folder);
     const path = folded ? null : g ? this.gitLine(t, s, g, ink)
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
-    // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
     const locked = prefs().autoSort && this.demo;
-    const header = v_flex().id(`head-${s.id}`).overflow_hidden().rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
-      .bg(s.active ? active : t.selected)
+    const outlined = this.cursorOn(`s:${s.id}`);
+    // The standard header is flush with the frame: rounded only on top, inside its border (folded: nothing is below).
+    const header = (look ? cardHead(t, { id: s.id, color, folded, active: s.active, outlined, rows: [row, path] }) : v_flex().id(`head-${s.id}`).overflow_hidden().rounded_t(8).when(folded, (el) => el.rounded_b(8))
+      .bg(s.active ? color : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
-      .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
+      .when(outlined, (el) => el.border_1().border_color(t.foreground)))
+      .cursor_pointer()
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => this.openMenu(s.id))
       .on_mouse_down("left", () => { if (!locked) { this.pressed = s.id; this.over = s.id; } })
@@ -806,22 +774,23 @@ export default class SpacesPlus extends View {
         this.pressed = null; this.over = null;
         if (!locked && from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
         cx.notify();
-      })
-      .child(row)
-      .when(Boolean(path), (el) => el.child(path));
+      });
+    if (!look) header.child(row).when(Boolean(path), (el) => el.child(path));
     this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
     // Dragged over: a line where it would land, above when it moves up.
     const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
     // The header and the body clip, not the frame: the drop line is drawn outside it.
-    return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).rounded(9)
-      .border_1().border_color(s.active ? active : t.border).bg(t.surface)
+    const box = v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8)
+      .when(!look, (el) => el.rounded(9).border_1().border_color(s.active ? color : t.border).bg(t.surface))
       .when(!locked && this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
-      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
+      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(look ? t.foreground : t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
-      .child(header)
-      .when(body.length > 0, (el) => el.child(v_flex().p(3).overflow_hidden().rounded_b(8).children(body)));
+      .child(header);
+    if (!body.length) return box;
+    return box.child(look ? cardBody(t, { color, active: s.active, rows: body })
+      : v_flex().p(3).overflow_hidden().rounded_b(8).children(body));
   }
 
   // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
@@ -916,39 +885,50 @@ export default class SpacesPlus extends View {
     const lead = leadPane(mine);
     const label = tab.named ? tab.name : !single ? tabLabel(tab, lead, lead?.terminal ? this.src.title(lead.terminal) : null) : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
+    // On an LCARS rail the right end is cut, so a row's mark comes first.
+    const look = this.look, tight = look && this.rail;
     this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null, target: single ? first : lead });
-    const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+    const state = mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`);
+    const row = h_flex().id(`tab-${tab.id}`).h(26).pl(tight ? 4 : 10).pr(6).gap(tight ? 3 : 7).items_center().rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
+      .when(on && look, (el) => el.font_semibold())
       .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`t:${tab.id}`), (el) => el.border_1().border_color(t.foreground))
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.src.work(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .on_mouse_down("right", () => this.openEditorMenu(s, single ? first : lead))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
+      .when(tight, (el) => el.child(state))
       .child(single ? programIcon(t, first?.program) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
-      .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
+      .when(!tight, (el) => el.child(state));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
-    return [row, ...mine.flatMap((p, i) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p, target: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
-      .hover((st) => st.bg(t.hover))
-      .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
-      .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
-      .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
-      .on_mouse_down("right", () => this.openEditorMenu(s, p))
-      .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
-      .child(programIcon(t, p.program, 13))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
-      .child(mark(t, p.status, `pane-${p.pane}`)),
-      ...this.details(t, s, tab, p, 46)])];
+    return [row, ...mine.flatMap((p, i) => {
+      this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p, target: p });
+      const state = mark(t, p.status, `pane-${p.pane}`);
+      const pane = h_flex().id(`pane-${p.pane}`).h(24).pl(tight ? 4 : 29).pr(6).gap(tight ? 3 : 7).items_center().rounded(6).cursor_pointer()
+        .hover((st) => st.bg(t.hover))
+        .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
+        .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
+        .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
+        .on_mouse_down("right", () => this.openEditorMenu(s, p))
+        .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
+        .when(tight, (el) => el.child(state))
+        .child(programIcon(t, p.program, 13))
+        .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
+        .when(!tight, (el) => el.child(state));
+      return [pane, ...this.details(t, s, tab, p, 46)];
+    })];
   }
 
   emptyRow(t, s) {
-    const d = this.src.data();
-    const chip = (key, label, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(6).border_1().border_color(t.border)
+    const d = this.src.data(), look = this.look;
+    const chip = (key, text, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(look ? 12 : 6).border_1().border_color(t.border)
       .text_size(12).text_color(t.muted).cursor_pointer().hover((st) => st.bg(t.hover).text_color(t.foreground))
-      .on_click(action).child(icon("plus", 10)).child(label);
-    return h_flex().px(10).py(4).gap(6)
-      .child(chip(`empty-term-${s.id}`, "Terminal", () => newTab(s)))
+      .on_click(action).child(icon("plus", 10)).child(text);
+    const stacked = look && this.rail;
+    return (stacked ? v_flex().px(2).py(4).gap(4) : h_flex().px(look ? 8 : 10).py(4).gap(6))
+      .child(chip(`empty-term-${s.id}`, look ? caps("Terminal", 13) : "Terminal", () => newTab(s)))
       .child(chip(`empty-agent-${s.id}`, this.runIn(s, d)[0], () => newTab(s, this.argvIn(s, d))));
   }
 
@@ -988,32 +968,34 @@ export default class SpacesPlus extends View {
     const active = activeProfile(d);
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
+    const look = this.look = lcars();
+    this.rail = onRail();
+    const tight = look && this.rail;
     const otherHead = h_flex().id("other-head").h(26).px(8).mt(4).gap(6).items_center().rounded(6).cursor_pointer()
-      .text_size(11.5).text_color(t.dim).hover((st) => st.bg(t.hover))
+      .text_size(look ? 12 : 11.5).text_color(t.dim).hover((st) => st.bg(t.hover))
       .on_click((_e, cx) => {
         this.otherFolded = !this.otherFolded;
         try { localStorage.setItem("other.folded", this.otherFolded ? "1" : "0"); } catch {}
         cx.notify();
       })
       .child(icon(this.otherFolded ? "chevron-right" : "chevron-down", 11))
-      .child(div().flex_1().child("Other spaces"))
+      .child(look ? caps("Other spaces", 13).flex_1() : div().flex_1().child("Other spaces"))
       .child(div().child(String(other.length)));
     const list = [
       ...mine.map((s) => this.frame(t, s, ps, d)),
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
-    this.rail = onRail();
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .on_scroll_wheel((e) => this.swipe(e))
       .on_size_change((_size, cx) => cx.notify())
       .size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().h(31).pl(16).pr(10).gap(8).flex_none().items_center().text_size(11.5).text_color(t.dim)
-        .child("Spaces")
+      .child(h_flex().h(31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
+        .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
         .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
         .child(div().flex_1())
-        .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6)
+        .child(div().id("space-new").size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
           .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New space")
           .on_click(() => this.openNewSpace()).child(icon("plus", 14))))
       .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()

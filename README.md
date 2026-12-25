@@ -109,14 +109,17 @@ A pinned space stays when its last terminal closes.
 
 1. Clone this repo and run `./install.sh`.
    It copies `mods/space-patrol` into `~/.config/herdr-app/mods/`.
-   It also adds the `space-patrol` layout to `~/.config/herdr-app/layouts/`.
-   It never replaces a `space-patrol` layout that is already there.
+   It also adds the `space-patrol` and `space-patrol-lcars` layouts to `~/.config/herdr-app/layouts/`,
+   and the theme `space-patrol-lcars.json` to `~/.config/herdr-app/themes/`.
+   It keeps a layout or theme of those names that is already there.
    Run it again to update the mod.
 2. Switch to the layout:
 
    ```sh
    herdr-app do layout.switch '{"name":"space-patrol"}'
    ```
+
+   For the LCARS look, use the name `space-patrol-lcars`.
 
    The layout was made with Herdr 0.1.21.
    To use the mod in a layout of your own instead, clone one first
