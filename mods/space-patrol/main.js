@@ -14,17 +14,20 @@
 //   settings      the settings dialog
 //   tabs          the right sidebar's tab strip (a stack's header)
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
+//   part          the LCARS window frame: top, column or bottom (frame.js)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
+import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
-import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
+import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
 import { initHome, homeView } from "./home.js";
+import { initPart, partView } from "./frame.js";
+import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { lcars, cardColor } from "./look.js";
 import { label as caps, cardHead, cardBody, disc } from "./lcars.js";
 import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
@@ -105,19 +108,6 @@ function popupItem(t, overlay, key, label, action, { right = null, danger = fals
 const separator = (t) => div().h(1).mx(6).my(4).bg(t.border);
 const section = (t, text) => div().px(10).pt(6).pb(3).text_size(11).text_color(t.dim).child(text);
 
-// Selects the first space of the profile in `recent` (space ids, the last visited first), else its first space.
-function switchProfile(id, recent = []) {
-  const d = { ...data(), active: id };
-  save({ active: id });
-  const sp = spaces();
-  const front = sp.find((s) => s.active);
-  if (front && profileOf(front.id, d) === id) return;
-  const mine = sp.filter((s) => profileOf(s.id, d) === id);
-  const last = recent.find((x) => mine.some((s) => s.id === x));
-  const target = last ?? mine[0]?.id;
-  if (target) run("space.select", { id: target });
-}
-
 // Focuses the agent that most recently began to wait for input, other than the focused one.
 function toWaiting() {
   const [a] = agents().filter((x) => x.status === "blocked" && !x.focused).sort((x, y) => y.seq - x.seq);
@@ -149,9 +139,6 @@ function selectTab(space, tab) {
   run("tab.select", { id: tab.id });
 }
 
-// The sidebar's rail goes by its width: a drag of its edge narrows it too.
-const onRail = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
-
 function unfoldSidebar() {
   setShared("sidebar.collapsed", false);
   run("layout.resize", { id: "sidebar", px: shared("sidebar.width") ?? 268 });
@@ -161,6 +148,7 @@ export default class SpacesPlus extends View {
   init(_props, cx) {
     const p = props() ?? {};
     this.overlay = p.overlay;
+    if (p.part) return initPart(this, p.part, cx);
     if (p.home) return this.initHome(p, cx);
     if (p.menu) { this.role = "menu"; this.target = p.menu; return; }
     if (p.add) return this.initAdd(p, cx);
@@ -195,7 +183,6 @@ export default class SpacesPlus extends View {
     this.back = null; // where Esc returns: { pane, terminal } from focused()
     this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
     this.pruned = 0;
-    this.recent = []; // space ids, the last visited first
     this.switching = null; // while alt is held: { list, at, stay, last }
     this.pressed = null; // a space whose header is held down (a drag)
     this.over = null;
@@ -203,8 +190,8 @@ export default class SpacesPlus extends View {
     // Where the sidebar reads what it draws: Herdr and the mod's readings, or the demo's.
     this.live = { spaces, panes, terminals, agents, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a),
       title: (a) => { const id = this.agents.get(a)?.id; return id ? USAGE.claude.of(id)?.title ?? null : null; } };
-    this.demo = null;
-    this.src = this.live;
+    this.demo = LIVE.demo;
+    this.src = this.demo ?? this.live;
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
     cx.timer.every(400, (cx) => this.tick(cx));
@@ -225,7 +212,7 @@ export default class SpacesPlus extends View {
         else if (c === "openInEditor") this.editorForFocused();
         else if (/^profile[1-9]$/.test(c)) this.toProfile(Number(c.slice(7)));
         else if (c === "waiting") toWaiting();
-        else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
+        else if (c === "demo") { LIVE.demo = this.demo = this.demo ? null : demoSource(); tellDemoChanged(); }
         cx.notify();
       }
     });
@@ -364,13 +351,13 @@ export default class SpacesPlus extends View {
   // The profile at `n` (from 1) in the selector.
   toProfile(n) {
     const p = data().profiles[n - 1];
-    if (p && !this.demo) switchProfile(p.id, this.recent);
+    if (p && !this.demo) switchProfile(p.id, RECENT.ids);
   }
 
   // Spaces visited, the last first. Spaces passed while alt is held don't count.
   visit(id) {
     if (!id || this.switching) return;
-    this.recent = [id, ...this.recent.filter((x) => x !== id)].slice(0, HISTORY_MAX);
+    RECENT.ids = [id, ...RECENT.ids.filter((x) => x !== id)].slice(0, HISTORY_MAX);
   }
 
   // alt-tab: a step `by` down (1) or up (-1) the recent spaces, as an app switcher.
@@ -380,7 +367,7 @@ export default class SpacesPlus extends View {
     let w = this.switching;
     if (!w) {
       const sp = herdrSpaces(), ids = new Set(sp.map((s) => s.id)), front = sp.find((s) => s.active)?.id;
-      const list = [front, ...this.recent.filter((x) => x !== front)].filter((x) => x && ids.has(x));
+      const list = [front, ...RECENT.ids.filter((x) => x !== front)].filter((x) => x && ids.has(x));
       if (list.length < 2) return;
       w = this.switching = { list, at: 0, stay: this.handle.is_focused() };
       this.takeFocus();
@@ -594,26 +581,6 @@ export default class SpacesPlus extends View {
     save({ folded: next });
   }
 
-  // A two-finger horizontal swipe: one profile per gesture, fingers right for the previous one.
-  // It returns to the space last visited in that profile.
-  // After a switch, the rest of the gesture and its momentum do nothing.
-  swipe(e) {
-    if (this.demo) return;
-    const now = Date.now();
-    const w = this.swiping;
-    if (!w || e.touch_phase === "started" || now - w.at > 300) this.swiping = { x: 0, done: false, at: now };
-    const s = this.swiping;
-    s.at = now;
-    if (s.done || Math.abs(e.delta.x) <= Math.abs(e.delta.y)) return;
-    s.x += e.delta.x;
-    if (Math.abs(s.x) < 80) return;
-    s.done = true;
-    const d = data();
-    const i = d.profiles.findIndex((p) => p.id === activeProfile(d).id);
-    const next = d.profiles[i + (s.x > 0 ? -1 : 1)];
-    if (i >= 0 && next) switchProfile(next.id, this.recent);
-  }
-
   toggleFold(id) {
     const folded = { ...data().folded };
     if (folded[id]) delete folded[id]; else folded[id] = true;
@@ -739,7 +706,7 @@ export default class SpacesPlus extends View {
       .child(child);
     const status = folded && s.status && s.status !== "idle" ? mark(t, s.status, `fold-${s.id}`) : null;
     const name = div().flex_1().min_w(0).truncate().text_color(ink.fg).child(s.name);
-    // A folded card on a rail drops its padding and its globe, so the status mark fits.
+    // A folded card on a rail drops its padding, and with a status mark its globe, so the mark fits.
     const row = h_flex().h(30).px(tight && folded ? 0 : 6).gap(tight && folded ? 0 : 6).items_center()
       .child(div().id(`fold-${s.id}`).size(look ? 20 : 18).flex_none().flex().items_center().justify_center().rounded(4)
         .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg))
@@ -988,7 +955,7 @@ export default class SpacesPlus extends View {
     ];
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
-      .on_scroll_wheel((e) => this.swipe(e))
+      .on_scroll_wheel((e) => swipe(e))
       .on_size_change((_size, cx) => cx.notify())
       .size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
@@ -1005,7 +972,7 @@ export default class SpacesPlus extends View {
       .when(this.rail, (el) => el.child(h_flex().h(28).flex_none().items_center().justify_center()
         .child(div().id("unfold").text_size(13).text_color(t.dim).hover((st) => st.text_color(t.foreground))
           .on_click(unfoldSidebar).child("»"))))
-      .when(!this.rail, (el) => el.child(this.profileBar(t, d, sp)));
+      .when(!this.rail && !look, (el) => el.child(this.profileBar(t, d, sp)));
   }
 
   // Next to "Spaces" while the pointer pauses the auto sort: a clock, brighter when spaces wait to move.
@@ -1022,10 +989,7 @@ export default class SpacesPlus extends View {
   // A segment says when a space in it needs you ("!2") or finished ("✓1").
   // When a name would not fit in an equal share, only the active segment shows its name.
   profileBar(t, d, sp) {
-    const counts = (p) => {
-      const mine = sp.filter((s) => profileOf(s.id, d) === p.id);
-      return { blocked: mine.filter((s) => s.status === "blocked").length, finished: mine.filter((s) => s.status === "done").length };
-    };
+    const counts = (p) => profileCounts(p, sp, d);
     const badges = ({ blocked, finished }) => (blocked ? 5 + 7 * (String(blocked).length + 1) : 0) + (finished ? 5 + 7 * (String(finished).length + 1) : 0);
     const need = (p) => 16 + 15 + 5 + p.name.length * 7 + badges(counts(p));
     const share = this.barWidth / Math.max(1, d.profiles.length);
@@ -1052,7 +1016,7 @@ export default class SpacesPlus extends View {
         .children(d.profiles.map(segment)))
       .child(div().id("profile-more").size(24).flex_none().flex().items_center().justify_center().rounded(6)
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Profile menu")
-        .on_click(() => { if (!this.demo) openOverlay({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } }); })
+        .on_click(() => { if (!this.demo) openProfileMenu(); })
         .child("⋯"));
   }
 
@@ -1735,6 +1699,7 @@ export default class SpacesPlus extends View {
       case "spaceSettings": return this.spaceSettingsView(t);
       case "settings": return this.settingsView(t);
       case "tabs": return tabStrip(t, this);
+      case "part": return partView(this, t);
       case "editorMenu": return this.editorMenuView(t);
       default: return this.sidebar(t);
     }

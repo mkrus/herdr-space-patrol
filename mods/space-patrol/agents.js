@@ -24,6 +24,15 @@ export function activityText(activity, status) {
 // Copies share this module; the sidebar copy fills it.
 export const LIVE = { work: null, git: null, demo: null };
 
+// Copies that redraw when demo mode goes on or off wait here: the command reaches only the sidebar.
+const watching = new Set();
+export const demoChanged = () => new Promise((resolve) => watching.add(resolve));
+export function tellDemoChanged() {
+  const all = [...watching];
+  watching.clear();
+  for (const resolve of all) resolve();
+}
+
 // "159k", "1.2M": tokens of context.
 export const tokens = (n) => !Number.isFinite(n) || n <= 0 ? "" : n >= 999500 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
 

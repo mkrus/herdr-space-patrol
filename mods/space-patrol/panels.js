@@ -54,6 +54,9 @@ export function find(node, id) {
   return null;
 }
 
+// The sidebar's rail goes by its width: a drag of its edge narrows it too.
+export const onRail = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
+
 function parentOf(node, test) {
   for (const child of node?.children ?? []) {
     if (test(child)) return node;

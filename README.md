@@ -26,7 +26,8 @@ A pinned space stays when its last terminal closes.
 - **Profiles.**
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   When the names do not all fit, only the active profile shows its name.
-  A two-finger horizontal swipe over the sidebar goes to the next or previous profile.
+  In the LCARS layout, a column left of the sidebar takes the selector's place.
+  A two-finger horizontal swipe over the sidebar, or over that column, goes to the next or previous profile.
   It returns to the space you last used in that profile.
   A profile has its own default agent and environment,
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
@@ -35,6 +36,7 @@ A pinned space stays when its last terminal closes.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
 - **Unfold button.**
   While the left sidebar is a rail, a `»` shows at the bottom, in place of the profile selector and its menu.
+  The LCARS column then shows plain color blocks.
   Click it to unfold the sidebar.
 - **Remote spaces.**
   When Herdr knows another machine, the new space dialog (`cmd-n`) has a machine picker.

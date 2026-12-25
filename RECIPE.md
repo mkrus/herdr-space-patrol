@@ -75,7 +75,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     Space, tab, pane and profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font. **Not built**
   - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look. **Not built**
     So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column. **Not built**
-  - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left. **Not built**
+  - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are the brand row, pane header, status bar, Changes, Files, menus and confirm dialogs.
   - A space card keeps a frame's rows; only its shapes, colors and type differ.
@@ -101,17 +101,17 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The drop line in the right sidebar's tab strip stays `accent`.
   - In every dialog, a chosen chip is filled `accent` and has a check mark. **Not built**
     This replaces the picked chip style of "New space dialog" and Space settings. **Not built**
-  - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar". **Not built**
-    It has one block for each profile, with its icon, name and counts, and a ⋯ button. **Not built**
-    - The active profile's block is `accent` and 72px wide, the column's width. **Not built**
-      The others are `ansi4` and 62px wide. **Not built**
-    - The ⋯ button is an `ansi11` block below them. **Not built**
-    - With more profiles than fit, the column scrolls, and ⋯ stays visible. **Not built**
-    - A long profile name truncates, with the full name in its tooltip. **Not built**
-      Names do not give way to "only their icon and counts". **Not built**
-    - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯. **Not built**
-    - With the left sidebar hidden, the column stays. **Not built**
-    - A two-finger horizontal swipe over the column switches profiles, as over the sidebar. **Not built**
+  - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar".
+    It has one block for each profile, with its icon, name and counts, and a ⋯ button.
+    - The active profile's block is `accent` and 72px wide, the column's width.
+      The others are `ansi4` and 62px wide.
+    - The ⋯ button is an `ansi11` block below them.
+    - With more profiles than fit, the column scrolls, and ⋯ stays visible.
+    - A long profile name truncates, with the full name in its tooltip.
+      Names do not give way to "only their icon and counts".
+    - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯.
+    - With the left sidebar hidden, the column stays.
+    - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
   - On a rail, the card differs further.
     - A tab row shows its status mark after the tab number, and a pane row after its tree line.
     - A header shows no pinned mark.
@@ -387,7 +387,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - "Active space color" is hidden while the LCARS look shows. **Not built**
   - A theme that the person picks in Herdr overrides the LCARS colors. **Not built**
 - **Profiles in demo mode**: a click in the profile bar, ⋯ included, does nothing.
-  A click in the LCARS profile column, ⋯ included, does nothing. **Not built**
+  A click in the LCARS profile column, ⋯ included, does nothing.
   A swipe, the profile keys and the "Switch to profile" commands do nothing too.
 - **Unfold button**: a click on `»` gives the left sidebar the width from the last button fold, else 268px.
   A drag of the sidebar's edge to a rail saves no width.
@@ -514,7 +514,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `README.md` says that the layout was made with Herdr 0.1.21.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
-  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`.
+  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `part`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
 - The `editorMenu` role, with `props: { editorMenu: { space, pane, cwd } }`.
@@ -657,6 +657,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     A window whose reset time has passed shows 0%.
 - `look.js`: whether the shown layout has the LCARS marker, and each card's color.
 - `lcars.js`: the shapes and type of the LCARS look.
+- `frame.js`: the `part` role, which draws the LCARS arms and profile column.
+- `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
 - `ui.js`: the status marks, program icons and tab names that both looks draw.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
@@ -669,16 +671,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
   - Its root `title` is "Space Patrol LCARS".
   - Its `theme` is one name, `space-patrol-lcars`, not a light and dark pair.
-  - Its root is a `column`: a `top` block, a row, then a `bottom` block. **Not built**
-    The root has `titlebar: "none"`. **Not built**
-    The row holds a `column` block, the sidebar, the work area and `sidebar-right`. **Not built**
-  - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop. **Not built**
-    `top` is 34px high, `bottom` is 26px high, and `column` is 72px wide. **Not built**
-  - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`. **Not built**
+  - Its root is a `column`: a `top` block, a row, then a `bottom` block.
+    The root has `titlebar: "none"`.
+    The row holds a `column` block, the sidebar, the work area and `sidebar-right`.
+  - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop.
+    `top` is 34px high, `bottom` is 26px high, and `column` is 72px wide.
+  - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - `sidebar-right` is 290px wide.
-  - `traffic_lights` is `[84, 51]`. **Not built**
-  - The brand row and the top tab bar drag the window, as in the official layout. **Not built**
-    The `top` and `bottom` arms do not. **Not built**
+  - `traffic_lights` is `[84, 51]`.
+  - The brand row and the top tab bar drag the window, as in the official layout.
+    The `top` and `bottom` arms do not.
   - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
   - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look. **Not built**
   - It uses only Space Patrol and Herdr's own mods, with none of anybody's personal panels.
@@ -726,7 +728,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
 - The auto sort assumes one sidebar copy.
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
-- A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar waits.
+- A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
+- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
+  Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
+- In gpui, a number for `line_height` is a multiple of the text size, not pixels.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
@@ -873,23 +878,23 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, Herdr's brand row, pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
-- In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow. **Not built**
+- In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
 - A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow. **Not built**
 - In the LCARS look, a blocked mark is a `blocked` tile with a dark "!". **Not built**
 - In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
-- In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile. **Not built**
-- In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings. **Not built**
+- In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile.
+- In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings.
 - In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.
 - In demo mode, in both looks, a swipe, `ctrl-alt-1` and "Switch to profile 1" do nothing.
 - In the LCARS look, the drop line between cards is `foreground`, and the right tab strip's is `accent`.
 - In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs. **Not built**
-- In the LCARS look, a swipe over the profile column switches profiles. **Not built**
+- In the LCARS look, a swipe over the profile column switches profiles.
 - In the LCARS look on a rail, an empty space's two buttons are stacked.
-- In the LCARS look, a drag on the top or bottom arm does not move the window. **Not built**
-- In the LCARS look, a rail shows the list and `»`, and the profile column shows plain color blocks. **Not built**
+- In the LCARS look, a drag on the top or bottom arm does not move the window.
+- In the LCARS look, a rail shows the list and `»`, and the profile column shows plain color blocks.
 - In the LCARS look on a rail, each tab and pane row's status mark is visible, and no header shows a pin.
 - With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons. **Not built**
-- With more profiles than the column holds, the column scrolls and ⋯ stays visible. **Not built**
+- With more profiles than the column holds, the column scrolls and ⋯ stays visible.
 - An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
 - The active card is `accent` and has a detached end cap, folded or open, and its open spine is wider than the others'.
 - A drag or an auto sort of an inactive space leaves its card's color as it was.
