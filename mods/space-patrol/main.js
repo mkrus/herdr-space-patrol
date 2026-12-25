@@ -245,7 +245,7 @@ export default class SpacesPlus extends View {
     this.role = "sidebar";
     this.barWidth = 0;
     this.nameWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's name
-    this.branchWidths = new Map(); // space id -> full width of an LCARS card's branch
+    this.branchWidths = new Map(); // space id -> { full } width of an LCARS card's branch
     this.headWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's folder head
     this.known = new Set(herdrSpaces().map((s) => s.id));
     // Auto sort, in memory: entries { profile, group, fresh, wait } by space id,
@@ -895,19 +895,23 @@ export default class SpacesPlus extends View {
     return [header, cardBody(t, { color, active: s.active, bar, rows: foot ? [...rows, foot] : rows }), outline];
   }
 
+  // An on_size_change handler that keeps the width as `key` of `id`'s entry in `widths`, and redraws on a change.
+  keepWidth(widths, id, key) {
+    return (size, cx) => {
+      const entry = widths.get(id);
+      if (entry?.[key] !== size.width) { widths.set(id, { ...entry, [key]: size.width }); cx.notify(); }
+    };
+  }
+
   // The name in an LCARS title bar, on one line, with a tooltip when it is cut.
   // A hidden copy gives its full width.
   cardName(t, s) {
-    let width = this.nameWidths.get(s.id);
-    if (!width) this.nameWidths.set(s.id, width = {});
-    const measure = (key) => (size, cx) => {
-      if (width[key] !== size.width) { width[key] = size.width; cx.notify(); }
-    };
+    const width = this.nameWidths.get(s.id) ?? {};
     const name = () => caps(s.name, 16).line_height(1.125);
     return div().id(`title-${s.id}`).relative().min_w(0).overflow_hidden()
       .when(width.full > width.shown + 0.5, (el) => el.tooltip(s.name))
-      .child(name().id(`name-${s.id}`).truncate().text_color(t.foreground).on_size_change(measure("shown")))
-      .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure("full")));
+      .child(name().id(`name-${s.id}`).truncate().text_color(t.foreground).on_size_change(this.keepWidth(this.nameWidths, s.id, "shown")))
+      .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.nameWidths, s.id, "full")));
   }
 
   // An LCARS card's git line.
@@ -915,16 +919,13 @@ export default class SpacesPlus extends View {
   // A hidden copy gives the branch's full width.
   footGit(t, s, g) {
     const branch = g.branch ?? "detached";
-    const full = this.branchWidths.get(s.id);
+    const width = this.branchWidths.get(s.id)?.full;
+    const full = width && Math.ceil(width);
     const count = (text) => div().h(17).flex_none().font_bold().text_color(t.foreground).child(text);
     const edits = g.staged + g.changed;
-    const measure = (size, cx) => {
-      const width = Math.ceil(size.width);
-      if (this.branchWidths.get(s.id) !== width) { this.branchWidths.set(s.id, width); cx.notify(); }
-    };
     const text = div().relative().flex_1().min_w(0).overflow_hidden()
       .child(div().truncate().child(branch))
-      .child(div().id(`branch-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure).child(branch));
+      .child(div().id(`branch-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.branchWidths, s.id, "full")).child(branch));
     // The icon and its gap take 16px, so the branch's item is that much wider than its text.
     const name = h_flex().h(17).gap(5).flex_basis(16 + Math.min(96, full ?? 96)).flex_grow(1).min_w(0)
       .when(Boolean(full), (el) => el.max_w(16 + full))
@@ -943,19 +944,15 @@ export default class SpacesPlus extends View {
   // An LCARS card's folder line, cut before the last part, which stays whole.
   footPath(t, s) {
     const path = shortPath(s.folder);
-    const [, head, tail] = path.match(/^(.+)(\/[^/]+)$/) ?? [null, null, path];
+    const [, head, tail] = path.match(/^(.+)(\/[^/]+\/?)$/) ?? [null, null, path];
     // With less room than an ellipsis or its own width needs, a cut head draws as a stray dot, so it hides.
-    let width = this.headWidths.get(s.id);
-    if (!width) this.headWidths.set(s.id, width = {});
-    const measure = (key) => (size, cx) => {
-      if (width[key] !== size.width) { width[key] = size.width; cx.notify(); }
-    };
+    const width = this.headWidths.get(s.id) ?? {};
     const stray = width.shown < Math.min(12, width.full) - 0.5;
     return h_flex().id(`path-${s.id}`).min_h(20).px(4).text_size(11.5).text_color(t.dim).tooltip(path)
       .when(Boolean(head), (el) => el.child(div().id(`head-path-${s.id}`).relative().min_w(0).overflow_hidden()
-        .opacity(stray ? 0 : 1).on_size_change(measure("shown"))
+        .opacity(stray ? 0 : 1).on_size_change(this.keepWidth(this.headWidths, s.id, "shown"))
         .child(div().truncate().text_right().child(head))
-        .child(div().id(`full-path-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure("full")).child(head))))
+        .child(div().id(`full-path-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.headWidths, s.id, "full")).child(head))))
       .child(div().flex_none().max_w_full().truncate().child(tail));
   }
 
