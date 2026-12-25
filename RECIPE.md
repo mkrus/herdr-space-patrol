@@ -966,5 +966,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange.
 - In the LCARS look, the right tab strip's drop line is 4px, orange where it touches the shown tab, else black.
 - It touches on the shown tab, and on a neighbor's edge next to it, over the separator too.
+- In the LCARS look, a drop line on the first right sidebar tab's left edge sits clear of the round end.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.

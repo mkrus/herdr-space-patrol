@@ -388,5 +388,6 @@ export function tabStrip(t, view) {
     .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
     // A separator follows each LCARS tab, and the bar's round end takes the rest.
     .children(children.flatMap((c) => (look ? [tab(c), div().w(2).h(26).flex_none().bg(t.background)] : [tab(c)])))
-    .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)));
+    .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)
+      .when(!children.length, (el) => el.rounded_l(13))));
 }
