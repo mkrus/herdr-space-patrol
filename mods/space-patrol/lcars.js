@@ -22,13 +22,13 @@ export const cutFrom = (box, shape) => box.relative().overflow_hidden().child(sh
 // An open card's left part starts the elbow.
 // On a rail, `narrow` is the left part's least width, and the bar has no end.
 export function cardHead(t, { id, color, folded, active, fold, title, cap, narrow }) {
+  const items = title.filter(Boolean);
   if (narrow) {
     // The shape is at least 28px wide, so a narrow part keeps its radius.
     const shape = div().top(0).left(0).min_w(28).bg(color);
     return h_flex().id(`head-${id}`).relative().h(24)
-      .child(div().relative().flex_1().min_w(narrow).h(24)
-        .child(cutFrom(div().size_full(), folded ? shape.h(24).rounded_l(12) : shape.h(28).rounded_tl(14))))
-      .child(h_flex().min_w(0).h(24).pl(2).gap(2).bg(t.background).children(title.filter(Boolean)))
+      .child(cutFrom(div().flex_1().min_w(narrow).h(24), folded ? shape.h(24).rounded_l(12) : shape.h(28).rounded_tl(14)))
+      .when(items.length > 0, (el) => el.child(h_flex().min_w(0).h(24).pl(2).gap(2).bg(t.background).children(items)))
       // Last, so its 24px area takes the pointer over a narrower part's gap.
       .child(div().absolute().top(0).left(0).child(fold));
   }
@@ -37,7 +37,7 @@ export function cardHead(t, { id, color, folded, active, fold, title, cap, narro
     : cutFrom(part(), div().top(0).left(0).h(28).bg(color).rounded_tl(14));
   return h_flex().id(`head-${id}`).relative().h(24)
     .child(left.child(div().absolute().top(0).left(active && !folded ? 4 : 2).child(fold)))
-    .child(h_flex().min_w(0).h(24).px(4).gap(5).bg(t.background).children(title.filter(Boolean)))
+    .child(h_flex().min_w(0).h(24).px(4).gap(5).bg(t.background).children(items))
     .child(cap ?? cutFrom(div().w(14).h(24).flex_none(), div().top(0).w(28).bg(color).rounded_r(12)));
 }
 

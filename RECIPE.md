@@ -171,7 +171,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯.
     - From 44 to 67px, the title bar shows only the fold triangle and the status mark, with no name or globe.
       The colored part at the left is at least 20px wide.
-      At that width, the triangle's 24px area reaches into the gap.
+      When that part is narrower than 24px, the triangle's 24px area reaches over the gap and the edge of the status mark.
     - From 44 to 67px, there is no footer line, and the footer bar holds its rounded left corner and ⋯ only.
       The ⋯ menu's New terminal and New <agent> stand in for +.
       The other entries of the + menu (other agents, git loom and Resume) need a wider sidebar.
