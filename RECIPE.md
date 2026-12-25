@@ -34,6 +34,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     or one pull-request icon for Gerrit remotes.
 - **Tab rows**, 26px: tab index, program icon, label, status mark.
   A mod pane shows the `icon` of its `mod.json`, here and in the tab bar.
+  While the home tab has one pane, its row shows no icon, in both looks. **Not built**
+  While the home tab has one pane, its LCARS top bar tab shows no icon. **Not built**
+  That tab never shows the saucer. **Not built**
+  This is an exception to the rule that a mod pane shows its `mod.json` icon. **Not built**
+  The home tab's saucer shows in its LCARS pane header. **Not built**
+  In a split home tab, the home pane's own row shows the saucer, since that row has no emoji. **Not built**
   A split tab shows a split-pane icon and the name Herdr's tab bar gives it,
   then one 24px row per pane with `├` / `└`.
 - **Agent details**, 22px rows in 11.5px text under an agent:
@@ -252,6 +258,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A cut title has a tooltip with the full title. **Not built**
     - The folder is 12.5px, and is cut at its start. **Not built**
     - The program icon has a tooltip with the full folder. **Not built**
+    - A mod pane shows the icon that its `mod.json` names, else the terminal icon. **Not built**
+    - Space Patrol's `mod.json` names a small saucer as its icon, so the home tab's header shows it. **Not built**
     - A status mark has its LCARS shape and sits on a 20px `background` disc.
       A blocked mark is the `blocked` tile, in place of Herdr's "Needs you". **Not built**
     - An idle pane shows no status mark.
@@ -669,6 +677,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `README.md` "Install" uses the shipped layout.
 - `README.md` says that the layout was made with Herdr 0.1.21.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
+- `mod.json`: an `icon` that names a new small saucer SVG, drawn to read at 14px. **Not built**
+  The line drawing `saucer.svg`, 960 by 480, stays the home tab's art.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `part`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
@@ -1105,6 +1115,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the split, zoom and close buttons show only while the pointer is on the header. **Not built**
 - In the LCARS look, a button and a cut title each show a tooltip.
   The program icon's tooltip shows the full folder. **Not built**
+- In the LCARS look, a mod pane's header shows the icon that its `mod.json` names, else the terminal icon. **Not built**
+- In the LCARS look, the home tab's header shows a small saucer. **Not built**
+- While the home tab has one pane, its sidebar row shows no icon, in both looks. **Not built**
+- While the home tab has one pane, its LCARS top bar tab shows no icon.
+  That tab never shows the saucer. **Not built**
+- In a split home tab, the home pane's own sidebar row shows the saucer. **Not built**
 - In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show. **Not built**
 - In a tiny LCARS pane with the pointer on the header, the buttons stay.
   When the icon, mark and buttons do not fit, the icon goes first, then the mark. **Not built**
