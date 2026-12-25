@@ -87,7 +87,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
-    These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
+    These are the status bar, Changes, Files, menus and confirm dialogs.
   - "Frame" and "Frame header" describe the standard look's card.
     A space card has its own layout, shapes, colors and type, under "Space boxes" below.
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
@@ -235,11 +235,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With the keyboard in the sidebar, the focused pane's header stays `accent`.
       Its border is `ansi5` then, so only the border differs from the header.
     - Space Patrol's own pane header draws the top bar, in place of Herdr's `pane` mod.
-      For the pane header, this replaces "Herdr's own parts keep their shapes".
     - The header is 30px high and, while a pane has the keyboard, filled with the border's color.
       So the two read as one frame with a thick top.
     - The pane has radius 10 and gap 8.
-    - The header's top corners follow that radius, inside the border.
+    - The header's top corners have radius 6, inside the border.
+      The border paints over the header, and a radius of 8 or 10 leaves a dark arc there.
     - The bar's parts, from the left, are the program icon, status mark, buttons, folder and title.
       They are 8px apart, after 10px of left padding.
     - 10px of space follows the title.
@@ -1093,7 +1093,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
 - A drag on an empty part of the top bar moves the window.
 - With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
-- In the LCARS look, Herdr's pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, Herdr's status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
@@ -1101,7 +1101,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a blocked mark is a `blocked` tile with a dark "!".
 - In the LCARS look, each pane has a 2px border on all sides, `accent` when focused while a pane has the keyboard, and `ansi5` otherwise.
 - In the LCARS look, a pane's header and border have the same color while a pane has the keyboard.
-- In the LCARS look, the header's top corners follow the pane radius of 10, inside the border.
+- In the LCARS look, the header's top corners have radius 6, and no dark arc shows at the pane's corners.
 - In the LCARS look, stacked panes are 8px apart.
 - In the LCARS look, with the keyboard in the sidebar, the focused pane's header stays `accent` and its border is `ansi5`.
   The other panes' headers and borders are `ansi5`.
@@ -1109,7 +1109,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a pane named `web-app` has `WEB-APP` in 20px bold Antonio near the right end of its top bar.
 - In the LCARS look, the title is on the bar's color, with no black gap and 10px of space after it.
 - In the LCARS look, each pane header is Space Patrol's.
-  This replaces "Herdr's pane header" in the line on Herdr's parts above.
 - With an installed LCARS layout that has the old pane frame, the new frame shows, although `./install.sh` keeps that file. **Not built**
 - An LCARS layout whose pane frame the person changed keeps that frame. **Not built**
 - A copy of the LCARS layout with the old pane frame gets the new frame when it shows. **Not built**

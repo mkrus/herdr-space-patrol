@@ -42,6 +42,7 @@ export function paneHeadView(view, t) {
     : null;
   const icon = div().id(`ph-icon-${pane}`).flex_none().child(programArt(t, p));
   if (folder) icon.tooltip(folder);
+  // Top radius 6: the border paints over the header, and 8 or 10 leaves a dark arc there.
   return h_flex().id(`pane-head-${pane}`).size_full().px(10).gap(8).items_center().overflow_hidden()
     .bg(p.focused ? t.accent : t.ansi5).text_color(t.accent_foreground).rounded_tl(6).rounded_tr(6)
     .on_hover((hovered, cx) => { view.hovered = hovered; cx.notify(); })
