@@ -330,14 +330,16 @@ export function tabStrip(t, view) {
     if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
       .when(at(c.id) === 0, (el) => el.rounded_l(13))
-      .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent).text_color(t.accent_foreground)));
+      .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));
     else el.h_full().px(10).text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
       .when(on && keyed, (el) => el.bg(t.selected))
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
       .hover((s) => s.text_color(t.foreground));
     // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
-    const [inset, side, width] = look ? [2, 0, 4] : [6, -2, 2];
+    // On the first LCARS tab's left edge, it moves in, clear of the bar's round end.
+    const curved = look && left && at(c.id) === 0;
+    const [inset, side, width] = curved ? [4, 4, 4] : look ? [2, 0, 4] : [6, -2, 2];
     // On the tan bar, the line is accent only where it touches the shown tab.
     const touches = c.id === active || at(c.id) === at(active) + (left ? 1 : -1);
     const line = !look || touches ? t.accent : t.background;

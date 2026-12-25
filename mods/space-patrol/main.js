@@ -1613,6 +1613,7 @@ export default class SpacesPlus extends View {
     this.width = 0;
     this.pressed = null; // a tab held down (a drag)
     this.over = null;
+    this.dragged = false; // the drag has entered another tab
     this.handle = cx.focus_handle();
     if (checking()) return;
     // A tab added later gets its mod's icon too.

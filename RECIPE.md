@@ -139,10 +139,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The shown tab then stays `background`, not the `selected` one of "Keyboard".
     - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else.
     - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included.
+    - On the first tab's left edge, the line sits 4px inside the edge, top and bottom too, clear of the round end.
     - It replaces the 2px `accent` line of "Right sidebar tabs".
-    - A dragged tab still dims to 0.5 opacity.
-    - In a narrow strip, the tabs not shown keep only their icon, and the shown one truncates, as now.
-    - In a narrow strip, an icon-only segment has less side padding than a titled one, as now.
+    - A dragged tab dims to 0.5 opacity.
+    - In a narrow strip, the tabs not shown keep only their icon, and the shown one truncates.
+    - In a narrow strip, an icon-only segment has less side padding than a titled one.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
     The home tab's other cards use `ansi5` shapes.
@@ -957,7 +958,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout.
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
 - A change of "Look" in the Settings dialog closes it.
-- In the LCARS look, one tan bar with rounded ends spans the right tab strip, with no pills and no tan block.
+- In the LCARS look, one tan bar with rounded ends spans the right tab strip.
 - In the LCARS look, the shown right sidebar tab has tan text on black.
 - In the LCARS look, when the first right sidebar tab is shown, its black area follows the bar's round left end.
 - In the LCARS look, a 2px black line separates right sidebar tabs, and one follows the last tab.
