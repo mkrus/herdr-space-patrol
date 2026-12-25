@@ -123,9 +123,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     It replaces the underline of "Right sidebar tabs". **Not built**
     - A closed top tab has a `dim` outline. **Not built**
       Closed buttons and right sidebar tabs have an `ansi5` outline. **Not built**
+    - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab. **Not built**
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers. **Not built**
   - An agent card on the home tab has a spine in its status color. **Not built**
     The home tab's other cards use `ansi5` shapes. **Not built**
+  - On a home tab's agent card, a status mark sits beside the status chip, before it. **Not built**
+  - The home tab's Terminal button is filled `accent`, and its agent button `ansi4`. **Not built**
   - It shows no stardate, no slab numbers, no logos and no official artwork. **Not built**
   - A blocked agent gets no alert or behavior beyond what the standard look has. **Not built**
 
@@ -372,6 +375,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
   - "Look" is the first item in the Settings dialog, with two choices: "Standard" and "LCARS". **Not built**
     It shows the look of the shown layout, so a layout switch made in Herdr changes it. **Not built**
+    A change of "Look" in the dialog closes it. **Not built**
   - "LCARS" switches to the layout `space-patrol-lcars`. **Not built**
     While a copy of it shows, "LCARS" does nothing. **Not built**
     With no such layout file, "LCARS" is disabled, with the hint "Run install.sh". **Not built**
@@ -885,3 +889,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header. **Not built**
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout. **Not built**
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was. **Not built**
+- A change of "Look" in the Settings dialog closes it. **Not built**
+- In the LCARS look, a tan block fills the right tab strip after the last tab. **Not built**
+- In the LCARS look, a home tab's agent card shows a status mark before its status chip. **Not built**
+- In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`. **Not built**
