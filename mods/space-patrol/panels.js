@@ -237,7 +237,7 @@ export function reframe(current) {
 const CARRY_MS = 10000;
 
 // Puts the panels of the layout that "Look" left into the one it shows. True when it sent the layout.
-function syncCarry(current, prefs, name) {
+function syncCarry(self, current, prefs, name) {
   const kept = shared(KEPT) ?? {};
   const carry = kept.carry;
   if (!carry) return false;
@@ -255,8 +255,11 @@ function syncCarry(current, prefs, name) {
   const gone = arranged?.removed ?? next.removed;
   setShared(KEPT, { ...kept, carry: null, mirrored: kept.mirrored || carry.lcars,
     ...(gone ? { panels: { ...kept.panels, [name]: gone } } : {}) });
-  if (JSON.stringify(root) === JSON.stringify(current)) return false;
-  run("layout.set", { layout: root });
+  const sent = (lcars() && reframe(root)) || root;
+  const from = JSON.stringify(current);
+  if (JSON.stringify(sent) === from) return false;
+  self.carriedFrom = from;
+  run("layout.set", { layout: sent });
   return true;
 }
 
@@ -267,13 +270,15 @@ export function syncLayout(self, prefs) {
   if (!current) return;
   const name = shared("layout") ?? "";
   // shared("layout") can lag, so a "Look" change names the layout itself.
-  if (syncCarry(current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
+  if (syncCarry(self, current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
+  // layout() can still give the tree that the carry was sent from. A set made from it would undo the carry.
+  if (self.carriedFrom !== JSON.stringify(current)) self.carriedFrom = null;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
   // One layout.set for both, so that neither puts back what the other changed.
   const sent = (lcars() && reframe(next?.root ?? current)) || next?.root;
   const key = sent && JSON.stringify([current, sent]);
-  if (sent && key !== self.layoutSent) {
+  if (sent && !self.carriedFrom && key !== self.layoutSent) {
     self.layoutSent = key;
     if (next?.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
     run("layout.set", { layout: sent });

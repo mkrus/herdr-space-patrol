@@ -777,7 +777,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `reframe` in `panels.js` updates an installed LCARS layout's pane frame.
   It compares each block's `content.pane` with the old shipped frame by value, not as JSON text.
   The sidebar tick runs it only while the LCARS marker shows.
-  Its result goes in the same `layout.set` as the right sidebar's rearrangement.
+  Its result goes in the same `layout.set` as the right sidebar's rearrangement, or as a "Look" change's panels.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
   The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
@@ -840,6 +840,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A click on "LCARS" records it at once.
 - Panels in step: `chooseLook` puts the left layout's panels in `shared("space-patrol.layout").carry`.
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
+  Until `layout()` changes from the tree that they were copied into, the tick sends no other `layout.set`.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
