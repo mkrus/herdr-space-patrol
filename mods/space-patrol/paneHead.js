@@ -1,0 +1,55 @@
+// An LCARS pane's header, in place of Herdr's `pane` mod. Herdr's frame border has its
+// color, so the two read as one frame with a thick top. Props from Herdr: { pane, terminal }.
+
+import { div, svg, image } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { panes, props, run } from "herdr";
+import { mark } from "./ui.js";
+import { disc, label } from "./lcars.js";
+import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
+import { shortPath } from "./launch.js";
+import { paneTitle } from "./title.js";
+
+export function initPaneHead(view, cx) {
+  view.role = "paneHead";
+  view.hovered = false;
+  readPaneIcons(cx);
+}
+
+// Drawn with svg() in the ink, also the icons that Herdr draws in their own colors.
+function programArt(t, pane) {
+  const art = paneProgram(pane)?.icon ?? "mods/workspace-chrome/terminal.svg";
+  return art.endsWith(".svg") ? svg(art).size(14).flex_none().text_color(t.accent_foreground) : image(art).w(14).h(14).flex_none();
+}
+
+function button(t, pane, art, tip, command, args = {}) {
+  return h_flex().id(`ph-${art}-${pane}`).size(24).flex_none().items_center().justify_center().rounded(6)
+    .role("button").accessibility_label(tip).tooltip(tip)
+    .hover((s) => s.bg(t.accent_foreground + "2e"))
+    .on_click((_e, cx) => { cx.stop_propagation(); run(command, { ...args, pane }); })
+    .child(svg(`mods/pane/${art}.svg`).size(14).text_color(t.accent_foreground));
+}
+
+export function paneHeadView(view, t) {
+  const p = panes().find((x) => x.pane === props().pane);
+  if (!p) return div();
+  const pane = p.pane;
+  const folder = shortPath(p.cwd);
+  const status = ["working", "blocked", "done"].includes(p.status) ? disc(t, mark(t, p.status, `head-${pane}`)).h(20).rounded(10) : null;
+  const icon = div().id(`ph-icon-${pane}`).flex_none().child(programArt(t, p));
+  if (folder) icon.tooltip(folder);
+  return h_flex().id(`pane-head-${pane}`).size_full().px(10).gap(8).items_center().overflow_hidden()
+    .bg(p.focused ? t.accent : t.ansi5).text_color(t.accent_foreground).rounded_tl(6).rounded_tr(6)
+    .on_hover((hovered, cx) => { view.hovered = hovered; cx.notify(); })
+    .on_click(() => run("pane.focus", { pane }))
+    .child(icon)
+    .child(h_flex().w(20).flex_none().justify_center().children(status ? [status] : []))
+    .when(view.hovered, (el) => el.child(h_flex().flex_none().gap(2)
+      .child(button(t, pane, "split-right", "Split right", "pane.split", { direction: "right" }))
+      .child(button(t, pane, "split-down", "Split down", "pane.split", { direction: "down" }))
+      .child(button(t, pane, p.zoomed ? "unzoom" : "zoom", p.zoomed ? "Unzoom" : "Zoom", "pane.zoom"))
+      .child(button(t, pane, "close", "Close", "pane.close"))))
+    .child(div().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis_start().text_size(12.5).child(folder))
+    // The padding below keeps the accents of the capitals inside the header.
+    .child(label(paneTitle(p, modInfos.get(p.mod)), 20).min_w(0).pb(4).truncate());
+}

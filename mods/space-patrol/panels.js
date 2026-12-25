@@ -22,41 +22,40 @@ const ICONS = {
   files: "mods/files/file.svg", changes: "mods/changes/changes.svg",
 };
 
-// Icons that mods name in their own mod.json ("icon", relative to the mod's folder), once read.
-// Copies share this module, so each mod.json is read once.
-const modIcons = new Map(), reads = new Map();
+// Icons that mods name in their own mod.json ("icon", relative to the mod's folder), and their
+// titles, once read. Copies share this module, so each mod.json is read once.
+export const modInfos = new Map();
+const reads = new Map();
 
-async function readIcon(mod) {
-  let icon = null;
-  try {
-    const name = JSON.parse((await readTextFile(`${appHome()}/mods/${mod}/mod.json`)) ?? "null")?.icon;
-    if (typeof name === "string" && name) icon = `mods/${mod}/${name}`;
-  } catch {}
-  modIcons.set(mod, icon);
-  return Boolean(icon);
+async function readInfo(mod) {
+  let json = null;
+  try { json = JSON.parse((await readTextFile(`${appHome()}/mods/${mod}/mod.json`)) ?? "null"); } catch {}
+  const text = (v) => (typeof v === "string" && v ? v : null);
+  const icon = text(json?.icon);
+  modInfos.set(mod, { icon: icon && `mods/${mod}/${icon}`, title: text(json?.title) });
 }
 
-// Reads the icons of the mods that sit in panes, and redraws when one arrives.
+const modInfo = (mod) => reads.get(mod) ?? reads.set(mod, readInfo(mod)).get(mod);
+
+// Reads the mod.json of the mods that sit in panes, and redraws each caller when one arrives.
 export function readPaneIcons(cx) {
   for (const { mod } of panes()) {
-    if (!mod || reads.has(mod)) continue;
-    reads.set(mod, readIcon(mod));
-    cx.spawn(async (cx) => { await reads.get(mod); cx.notify(); });
+    if (!mod || modInfos.has(mod)) continue;
+    cx.spawn(async (cx) => { await modInfo(mod); cx.notify(); });
   }
 }
 
 // What a pane's icon shows: its program, or the icon that its mod names.
 export const paneProgram = (pane) =>
-  pane?.program ?? (modIcons.get(pane?.mod) ? { icon: modIcons.get(pane.mod), tint: true } : null);
+  pane?.program ?? (modInfos.get(pane?.mod)?.icon ? { icon: modInfos.get(pane.mod).icon, tint: true } : null);
 
 // Reads the mod.json of each tab's mod that ICONS lacks, and returns their icons.
 // A view compares them with its last ones: another copy may have read them first.
 export async function readIcons(stackId) {
   const mods = (find(layout(), stackId)?.children ?? []).map((c) => c.content?.mod)
     .filter((m) => typeof m === "string" && !ICONS[m]);
-  for (const m of mods) if (!reads.has(m)) reads.set(m, readIcon(m));
-  await Promise.all(mods.map((m) => reads.get(m)));
-  return JSON.stringify(mods.map((m) => modIcons.get(m)));
+  await Promise.all(mods.map(modInfo));
+  return JSON.stringify(mods.map((m) => modInfos.get(m)?.icon));
 }
 
 export function find(node, id) {
@@ -320,7 +319,7 @@ export function tabStrip(t, view) {
     if (next && next.id !== active) run("layout.select", { stack: stackId, child: next.id });
   };
   const title = (c) => c.title ?? TITLES[c.content?.mod] ?? TITLES[c.id] ?? c.content?.mod ?? c.id;
-  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modIcons.get(c.content?.mod);
+  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modInfos.get(c.content?.mod)?.icon;
   // An LCARS tab has wider padding, and the bar adds 13px before the tabs and 26px after.
   const need = children.reduce((sum, c) => sum + (look ? 30 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 51 : 8);
   const compact = view.width > 0 && need > view.width;
