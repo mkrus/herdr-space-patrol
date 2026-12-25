@@ -111,6 +111,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       The colored part at the left of the title bar keeps at least 28px.
     - Left of the name, the title bar shows the status mark when it is working, blocked or done, on open cards too.
       The globe of a space on another machine comes between the mark and the name.
+      Its tooltip is "On <machine>".
     - A folded card is its title bar only, rounded at the left.
       Its right end is a ⋯ button, 30 by 24px and round at the right, for the space menu.
       It has no footer, + button or pin mark.
@@ -141,7 +142,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - Pull requests and issues show only where the standard git line has these icons, so Gerrit has one button.
       Their tooltips and actions are those of the icons.
     - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get an 18% tint of their ink.
-    - A pinned space has the pin mark in the footer bar, just before the first button, with its tooltip.
+    - A pinned space has the pin mark in the footer bar, just before the first button.
+      Its tooltip is "Pinned: stays when its terminals close".
       The mark is not a button, and an unpinned card's bar is plain there.
       Pin and Unpin stay in the space menu.
     - The footer line and the footer bar take a click, right-click or drag as the title bar does.
@@ -175,6 +177,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - From 44 to 67px, there is no footer line, and the footer bar holds its rounded left corner and ⋯ only.
       The ⋯ menu's New terminal and New <agent> stand in for +.
       The other entries of the + menu (other agents, git loom and Resume) need a wider sidebar.
+    - On a rail, a card's rows differ too.
+      - A tab row shows its status mark after the tab number, and a pane row after its tree line.
+      - An empty space's two buttons are stacked.
   - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks".
     The other marks keep their shapes, in `working`, `done` and `idle`.
   - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
@@ -196,9 +201,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
-  - On a rail, a card's rows differ too.
-    - A tab row shows its status mark after the tab number, and a pane row after its tree line.
-    - An empty space's two buttons are stacked.
   - An open tab or button is filled `accent`, and a closed one is outlined.
     This holds for the top tabs and the Files and Changes buttons.
     - A closed top tab has a `dim` outline.
@@ -775,7 +777,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `cardHead`, `cardBody` and `footBar` draw a space box, and `main.js` adds its handlers in `lcarsCard`.
   - `spaceTarget` in `main.js` gives a card's parts the click, right-click and drag, in both looks.
   - `cardInk` in `main.js` picks the black or white ink.
-  - To find a cut name, branch or folder, `main.js` also lays out a hidden copy and keeps its width.
+  - Hidden copies give the full width of the name, the branch and the path's first part.
+    The name's tooltip and the hiding of a stray path start use them.
+    The branch's copy sizes the branch item.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
