@@ -369,6 +369,13 @@ export function tabStrip(t, view) {
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
   if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
   else strip.px(4).gap(2).items_end();
+  // A tab dropped on the LCARS cap moves first.
+  const capDrop = (_e, cx) => {
+    const from = view.pressed, to = children[0]?.id;
+    view.pressed = null; view.over = null;
+    if (from && to && from !== to) moveTab(stackId, from, to);
+    cx.notify();
+  };
   return strip
     .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))
     // With the keyboard: framed and tinted in the accent color.
@@ -384,7 +391,7 @@ export function tabStrip(t, view) {
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
     .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
     // The LCARS bar: a round cap, each tab with a separator after it, then the rest.
-    .when(look, (el) => el.child(cutFrom(div().w(13).h(26).flex_none(), div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11))))
+    .when(look, (el) => el.child(cutFrom(div().id("tab-cap").w(13).h(26).flex_none().on_mouse_up("left", capDrop), div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11))))
     .children(children.flatMap((c) => (look ? [tab(c), div().w(2).h(26).flex_none().bg(t.background)] : [tab(c)])))
     .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)));
 }
