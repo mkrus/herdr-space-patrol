@@ -314,7 +314,7 @@ export function tabStrip(t, view) {
     const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
     const left = aimed && at(view.pressed) > at(c.id);
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
-    if (look) el.h(26).px(12).rounded(13).border_2().border_color(on ? t.accent : t.ansi5)
+    if (look) el.h(26).px(short ? 6 : 12).rounded(13).border_2().border_color(on ? t.accent : t.ansi5)
       .text_color(on ? t.accent_foreground : t.foreground)
       .when(on, (el) => el.bg(t.accent))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)));
@@ -326,6 +326,8 @@ export function tabStrip(t, view) {
     // The drop line sits in the gap beside the tab.
     const [inset, side] = look ? [2, -6] : [6, -2];
     return el
+      // In LCARS the shown tab gives way, so that every other pill stays in view.
+      .when(look && compact && on, (el) => el.flex_shrink(1).min_w(0).overflow_hidden())
       .when(short, (el) => el.tooltip(title(c)))
       .when(view.pressed === c.id && view.over && view.over !== c.id, (el) => el.opacity(0.5))
       .when(Boolean(aimed), (el) => el.child(div().absolute().top(inset).bottom(inset).w(2).bg(t.accent)
@@ -345,11 +347,11 @@ export function tabStrip(t, view) {
       })
       .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })
       .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
-      .when(!short, (el) => el.child(look ? div().truncate().child(caps(title(c), 16)) : div().truncate().child(title(c))));
+      .when(!short, (el) => el.child(look ? div().min_w(0).truncate().child(caps(title(c), 16)) : div().truncate().child(title(c))));
   };
   const strip = h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).overflow_hidden();
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
-  if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).gap(6).items_center();
+  if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).gap(compact ? 4 : 6).items_center();
   else strip.px(4).gap(2).items_end();
   return strip
     .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))

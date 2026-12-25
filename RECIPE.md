@@ -416,6 +416,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The two panel switches stay usable while the column is hidden.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
+  In the LCARS look, those icon pills are narrower then, and the shown tab cuts its title off, so every tab stays in view.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
   a single-color SVG path relative to its folder.
   The built-in table comes first.
