@@ -1604,7 +1604,8 @@ export default class SpacesPlus extends View {
     // A tab added later gets its mod's icon too.
     cx.spawn(async (cx) => {
       for (;;) {
-        if (await readIcons(this.stack)) cx.notify();
+        const icons = await readIcons(this.stack);
+        if (icons !== this.icons) { this.icons = icons; cx.notify(); }
         await cx.sleep(2000);
       }
     });

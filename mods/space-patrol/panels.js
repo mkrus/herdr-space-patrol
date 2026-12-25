@@ -36,12 +36,14 @@ async function readIcon(mod) {
   return Boolean(icon);
 }
 
-// Reads the mod.json of each tab's mod that ICONS lacks; true when an icon came.
+// Reads the mod.json of each tab's mod that ICONS lacks, and returns their icons.
+// A view compares them with its last ones: another copy may have read them first.
 export async function readIcons(stackId) {
   const mods = (find(layout(), stackId)?.children ?? []).map((c) => c.content?.mod)
-    .filter((m) => typeof m === "string" && !ICONS[m] && !modIcons.has(m));
+    .filter((m) => typeof m === "string" && !ICONS[m]);
   for (const m of mods) if (!reads.has(m)) reads.set(m, readIcon(m));
-  return (await Promise.all(mods.map((m) => reads.get(m)))).some(Boolean);
+  await Promise.all(mods.map((m) => reads.get(m)));
+  return JSON.stringify(mods.map((m) => modIcons.get(m)));
 }
 
 export function find(node, id) {
