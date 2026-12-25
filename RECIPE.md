@@ -135,6 +135,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The bar is 26px high.
     - A tan cap, 13px wide with a round left end, sits before the first tab, with no line after it.
       It shows also when the first tab is shown.
+      A tab dropped on the cap moves first.
     - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text.
     - While a tab is dragged, no tab gets that hover fill.
     - With the keyboard, the strip only adds its `accent` frame and tint around the bar.
@@ -960,6 +961,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, one tan bar with rounded ends spans the right tab strip.
 - In the LCARS look, the shown right sidebar tab has tan text on black.
 - In the LCARS look, the right tab strip's bar starts with a round tan end, also when the first tab is shown.
+- In the LCARS look, a right sidebar tab dropped on that round end moves first.
 - In the LCARS look, a 2px black line separates right sidebar tabs, and one follows the last tab.
 - In the LCARS look, a hovered right sidebar tab that is not shown has an orange fill.
 - In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange.

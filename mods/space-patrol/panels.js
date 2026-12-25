@@ -320,6 +320,19 @@ export function tabStrip(t, view) {
   const need = children.reduce((sum, c) => sum + (look ? 30 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 51 : 8);
   const compact = view.width > 0 && need > view.width;
   const at = (id) => children.findIndex((c) => c.id === id);
+  // A drag over, and a drop on, the tab `id`: a tab, or the LCARS cap for the first one.
+  const dragOver = (id) => (e, cx) => {
+    if (!view.pressed) return;
+    // Released outside the strip: the drag is over.
+    if (e.pressed_button !== "left") { view.pressed = null; view.over = null; cx.notify(); }
+    else if (view.over !== id) { view.over = id; view.dragged ||= id !== view.pressed; cx.notify(); }
+  };
+  const drop = (id) => (_e, cx) => {
+    const from = view.pressed;
+    view.pressed = null; view.over = null;
+    if (from && id && from !== id) moveTab(stackId, from, id);
+    cx.notify();
+  };
   const tab = (c) => {
     const on = c.id === active, art = icon(c);
     const short = compact && !on && Boolean(art);
@@ -349,18 +362,8 @@ export function tabStrip(t, view) {
       .when(Boolean(aimed), (el) => el.child(div().absolute().top(inset).bottom(inset).w(width).bg(line)
         .when(left, (el) => el.left(side)).when(!left, (el) => el.right(side))))
       .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); view.pressed = c.id; view.over = c.id; view.dragged = false; })
-      .on_mouse_move((e, cx) => {
-        if (!view.pressed) return;
-        // Released outside the strip: the drag is over.
-        if (e.pressed_button !== "left") { view.pressed = null; view.over = null; cx.notify(); }
-        else if (view.over !== c.id) { view.over = c.id; view.dragged ||= c.id !== view.pressed; cx.notify(); }
-      })
-      .on_mouse_up("left", (_e, cx) => {
-        const from = view.pressed;
-        view.pressed = null; view.over = null;
-        if (from && from !== c.id) moveTab(stackId, from, c.id);
-        cx.notify();
-      })
+      .on_mouse_move(dragOver(c.id))
+      .on_mouse_up("left", drop(c.id))
       .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })
       .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
       .when(!short, (el) => el.child(look ? div().min_w(0).truncate().child(caps(title(c), 16)) : div().truncate().child(title(c))));
@@ -369,13 +372,11 @@ export function tabStrip(t, view) {
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
   if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
   else strip.px(4).gap(2).items_end();
-  // A tab dropped on the LCARS cap moves first.
-  const capDrop = (_e, cx) => {
-    const from = view.pressed, to = children[0]?.id;
-    view.pressed = null; view.over = null;
-    if (from && to && from !== to) moveTab(stackId, from, to);
-    cx.notify();
-  };
+  // The bar's round left end, 13px wide.
+  const cap = look && cutFrom(
+    div().id("tab-cap").w(13).h(26).flex_none()
+      .on_mouse_move(dragOver(children[0]?.id)).on_mouse_up("left", drop(children[0]?.id)),
+    div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11));
   return strip
     .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))
     // With the keyboard: framed and tinted in the accent color.
@@ -391,7 +392,7 @@ export function tabStrip(t, view) {
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
     .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
     // The LCARS bar: a round cap, each tab with a separator after it, then the rest.
-    .when(look, (el) => el.child(cutFrom(div().id("tab-cap").w(13).h(26).flex_none().on_mouse_up("left", capDrop), div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11))))
+    .when(look, (el) => el.child(cap))
     .children(children.flatMap((c) => (look ? [tab(c), div().w(2).h(26).flex_none().bg(t.background)] : [tab(c)])))
     .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)));
 }
