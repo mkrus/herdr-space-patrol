@@ -21,7 +21,7 @@ import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
+import { find, widthTier, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
@@ -582,7 +582,7 @@ export default class SpacesPlus extends View {
     noteStandard(this);
     readPaneIcons(cx);
     // In case the sidebar's size changes before layout() has the new width.
-    if (onRail() !== this.rail) cx.notify();
+    if (widthTier() !== this.tier) cx.notify();
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
     this.readTitles(cx);
@@ -853,7 +853,7 @@ export default class SpacesPlus extends View {
   // The LCARS look's title bar, then the rows, the git or folder line and the footer bar:
   // [header, body or null, the keyboard outline to draw over both].
   lcarsCard(t, s, home, folded, rows) {
-    const rail = this.rail;
+    const rail = this.rail, thin = this.tier === 0;
     const color = cardColor(t, s), ink = cardInk(color);
     const stop = (_e, cx) => cx.stop_propagation();
     // A button on the card's color.
@@ -865,33 +865,34 @@ export default class SpacesPlus extends View {
       .child(child);
     const more = (key, size) => button(key, "Space menu", () => this.openMenu(s.id), div().text_size(size).font_bold().child("⋯"));
     const fold = div().id(`fold-${s.id}`).size(24).flex_none().flex().items_center().justify_center().rounded(4)
-      .text_color(ink).hover((st) => st.bg(`${ink}2e`)).tooltip(folded ? "Unfold" : "Fold").role("button").accessibility_label(folded ? "Unfold" : "Fold")
+      .when(thin, (el) => el.pr(4)).text_color(ink).hover((st) => st.bg(`${ink}2e`)).tooltip(folded ? "Unfold" : "Fold").role("button").accessibility_label(folded ? "Unfold" : "Fold")
       .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
       .child(svg(`mods/${MOD}/fold-${folded ? "closed" : "open"}.svg`).size(11).flex_none());
     const status = s.status && s.status !== "idle" ? mark(t, s.status, `space-${s.id}`) : null;
     // A folded card on a rail with a status mark drops its globe, so the mark fits.
-    const globe = s.machine && !(rail && folded && status)
-      ? div().id(`machine-${s.id}`).flex_none().text_color(t.foreground).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(12).flex_none())
+    // The narrowest rail has no room for a globe or a name.
+    const globe = s.machine && !thin && !(rail && folded && status)
+      ? div().id(`machine-${s.id}`).flex_none().when(rail, (el) => el.mr(3)).text_color(t.foreground).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(12).flex_none())
       : null;
     const cap = folded && !rail ? div().w(30).h(24).flex_none().bg(color).rounded_r(12).child(more(`more-${s.id}`, 15).rounded_r(12)) : null;
     const outline = this.cursorOn(`s:${s.id}`) ? rings(t, folded) : [];
     const header = this.spaceTarget(cardHead(t, { id: s.id, color, folded, active: s.active, fold, cap,
-      title: [status, globe, this.cardName(t, s)] }), s);
+      title: [status, globe, thin ? null : this.cardName(t, s)], narrow: rail ? (thin ? 20 : 24) : null }), s);
     if (folded) return [header, null, outline];
 
     const g = s.machine ? null : this.src.git(s.folder);
-    const line = g ? this.footGit(t, s, g) : s.folder ? this.footPath(t, s) : null;
+    const line = thin ? null : g ? this.footGit(t, s, g) : s.folder ? this.footPath(t, s) : null;
     const key = (child) => div().w(24).h(18).flex_none().bg(color).child(child);
     const keys = [
       ...(rail ? [] : g?.links ?? []).map((l, i) => [`web-${s.id}-${i}`, l.tip, () => this.openUrl(l.url), svg(`mods/${MOD}/${l.art}.svg`).size(11)]),
-      [`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12)],
+      ...(thin ? [] : [[`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12)]]),
     ].map((k) => key(button(...k)));
     keys.push(key(more(`more-${s.id}`, 14).rounded_r(9)).rounded_r(9));
     const pin = home && !rail
       ? div().id(`pinned-${s.id}`).flex_none().text_color(ink).tooltip(PINNED_TIP).child(icon("pin", 11))
       : null;
     const foot = line ? this.spaceTarget(div().id(`foot-${s.id}`), s).child(line) : null;
-    const bar = this.spaceTarget(footBar(color, { id: s.id, pin, keys }), s);
+    const bar = this.spaceTarget(footBar(color, { id: s.id, pin, keys, rail }), s);
     return [header, cardBody(t, { color, active: s.active, bar, rows: foot ? [...rows, foot] : rows }), outline];
   }
 
@@ -910,18 +911,26 @@ export default class SpacesPlus extends View {
     const name = () => caps(s.name, 16).line_height(1.125);
     return div().id(`title-${s.id}`).relative().min_w(0).overflow_hidden()
       .when(width.full > width.shown + 0.5, (el) => el.tooltip(s.name))
-      .child(name().id(`name-${s.id}`).truncate().text_color(t.foreground).on_size_change(this.keepWidth(this.nameWidths, s.id, "shown")))
+      // A rail cuts the name at the card's edge, with no ellipsis.
+      .child(name().id(`name-${s.id}`).when(this.rail, (el) => el.overflow_hidden().whitespace_nowrap()).when(!this.rail, (el) => el.truncate()).text_color(t.foreground).on_size_change(this.keepWidth(this.nameWidths, s.id, "shown")))
       .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.nameWidths, s.id, "full")));
   }
 
   // An LCARS card's git line.
   // The branch keeps 96px, or its full width when shorter, and the counts wrap.
   // A hidden copy gives the branch's full width.
+  // A rail shows the branch's last part and the merge mark only.
   footGit(t, s, g) {
     const branch = g.branch ?? "detached";
+    const line = h_flex().id(`git-${s.id}`).gap_x(5).min_h(20).py(1.5).px(4).text_size(11.5).line_height(1.5)
+      .text_color(t.dim).tooltip(`${branch} · ${gitTip(s, g)}`);
+    const art = () => div().flex_none().child(icon(g.worktree ? "branch" : "git-branch", 11));
+    const count = (text) => div().h(17).flex_none().font_bold().text_color(t.foreground).child(text);
+    if (this.rail) return line.child(art())
+      .child(div().min_w(0).truncate().child(branch.split("/").pop()))
+      .when(g.conflicts > 0, (el) => el.child(count("⚠")));
     const width = this.branchWidths.get(s.id)?.full;
     const full = width && Math.ceil(width);
-    const count = (text) => div().h(17).flex_none().font_bold().text_color(t.foreground).child(text);
     const edits = g.staged + g.changed;
     const text = div().relative().flex_1().min_w(0).overflow_hidden()
       .child(div().truncate().child(branch))
@@ -929,10 +938,9 @@ export default class SpacesPlus extends View {
     // The icon and its gap take 16px, so the branch's item is that much wider than its text.
     const name = h_flex().h(17).gap(5).flex_basis(16 + Math.min(96, full ?? 96)).flex_grow(1).min_w(0)
       .when(Boolean(full), (el) => el.max_w(16 + full))
-      .child(div().flex_none().child(icon(g.worktree ? "branch" : "git-branch", 11)))
+      .child(art())
       .child(text);
-    return h_flex().id(`git-${s.id}`).flex_wrap().gap_x(5).min_h(20).py(1.5).px(4).text_size(11.5).line_height(1.5)
-      .text_color(t.dim).tooltip(`${branch} · ${gitTip(s, g)}`)
+    return line.flex_wrap()
       .child(name)
       .when(g.conflicts > 0, (el) => el.child(count("⚠ merge")))
       .when(edits > 0, (el) => el.child(count(`~${edits}`)))
@@ -944,11 +952,14 @@ export default class SpacesPlus extends View {
   // An LCARS card's folder line, cut before the last part, which stays whole.
   footPath(t, s) {
     const path = shortPath(s.folder);
+    const line = h_flex().id(`path-${s.id}`).min_h(20).px(4).text_size(11.5).text_color(t.dim).tooltip(path);
+    // A rail shows the folder's own name.
+    if (this.rail) return line.child(div().min_w(0).truncate().child(path.replace(/(?<=.)\/$/, "").split("/").pop() || path));
     const [, head, tail] = path.match(/^(.+)(\/[^/]+\/?)$/) ?? [null, null, path];
     // With less room than an ellipsis or its own width needs, a cut head draws as a stray dot, so it hides.
     const width = this.headWidths.get(s.id) ?? {};
     const stray = width.shown < Math.min(12, width.full) - 0.5;
-    return h_flex().id(`path-${s.id}`).min_h(20).px(4).text_size(11.5).text_color(t.dim).tooltip(path)
+    return line
       .when(Boolean(head), (el) => el.child(div().id(`head-path-${s.id}`).relative().min_w(0).overflow_hidden()
         .opacity(stray ? 0 : 1).on_size_change(this.keepWidth(this.headWidths, s.id, "shown"))
         .child(div().truncate().text_right().child(head))
@@ -1136,7 +1147,8 @@ export default class SpacesPlus extends View {
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
     const look = this.look = lcars();
-    this.rail = onRail();
+    this.tier = widthTier();
+    this.rail = this.tier < 2;
     const tight = look && this.rail;
     const headButton = (id, art, size, tip, action) => div().id(id).size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
       .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip(tip)
@@ -1170,7 +1182,7 @@ export default class SpacesPlus extends View {
         .when(look && !this.rail, (el) => el
           .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
           .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar))))
-      .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()
+      .child(v_flex().id("list").flex_1().min_h(0).px(tight ? 4 : 8).pt(2).pb(8).overflow_y_scrollbar()
         .on_hover((hovered, cx) => { this.hovering = hovered; cx.notify(); })
         .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })
         .children(list))

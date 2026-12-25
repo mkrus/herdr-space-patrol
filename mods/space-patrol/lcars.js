@@ -20,7 +20,18 @@ export const cutFrom = (box, shape) => box.relative().overflow_hidden().child(sh
 
 // A card's title bar: `fold` in its left part, `title` in the gap, then `cap` or a rounded end.
 // An open card's left part starts the elbow.
-export function cardHead(t, { id, color, folded, active, fold, title, cap }) {
+// On a rail, `narrow` is the left part's width, and the bar has no end.
+export function cardHead(t, { id, color, folded, active, fold, title, cap, narrow }) {
+  if (narrow) {
+    // The shape is wider than the part, so a narrow part keeps its radius.
+    const shape = div().top(0).left(0).w(28).bg(color);
+    return h_flex().id(`head-${id}`).relative().h(24)
+      .child(div().relative().w(narrow).h(24).flex_none()
+        .child(cutFrom(div().size_full(), folded ? shape.h(24).rounded_l(12) : shape.h(28).rounded_tl(14))))
+      .child(h_flex().flex_1().min_w(0).h(24).pl(2).gap(2).justify_end().bg(t.background).children(title.filter(Boolean)))
+      // Last, so its 24px area takes the pointer over a narrower part's gap.
+      .child(div().absolute().top(0).left(0).child(fold));
+  }
   const part = () => div().flex_1().min_w(28).h(24);
   const left = folded ? part().bg(color).rounded_l(12)
     : cutFrom(part(), div().top(0).left(0).h(28).bg(color).rounded_tl(14));
@@ -41,8 +52,11 @@ export function cardBody(t, { color, active, rows, bar }) {
 }
 
 // The footer bar: a left segment with `pin` takes the free width, then the `keys`.
-export const footBar = (color, { id, pin, keys }) => h_flex().id(`bar-${id}`).h(18).gap(3)
-  .child(h_flex().flex_1().min_w(10).h(18).pl(7).bg(color).rounded_bl(9).children(pin ? [pin] : []))
+// On a rail, the segment has no pin and can be narrower than its corner.
+export const footBar = (color, { id, pin, keys, rail }) => h_flex().id(`bar-${id}`).h(18).gap(3)
+  .child(rail
+    ? cutFrom(div().flex_1().min_w(0).h(18), div().left(0).min_w(18).h(18).bg(color).rounded_bl(9))
+    : h_flex().flex_1().min_w(10).h(18).pl(7).bg(color).rounded_bl(9).children(pin ? [pin] : []))
   .children(keys);
 
 // A menu's or dialog's frame: an elbow around `body`.

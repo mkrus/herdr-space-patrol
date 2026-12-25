@@ -157,23 +157,23 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       Any other color that `inkOn` cannot read gets black ink.
       The "!" of a blocked mark stays `accent_foreground`.
     - The rules below apply on a rail, a sidebar under 160px, at every rail width unless a rule names one.
-      There they take the place of the space box rules above that differ. **Not built**
-    - On a rail, the list has 4px side padding, in place of the 8px under "List". **Not built**
+      There they take the place of the space box rules above that differ.
+    - On a rail, the list has 4px side padding, in place of the 8px under "List".
     - On a rail, the title bar has no rounded end, and the gaps around the status mark are 2px.
-      Its colored part at the left is only as wide as the fold triangle's area. **Not built**
-    - On a rail, the name is cut at the card's edge with no ellipsis, and a tooltip shows it in full. **Not built**
+      Its colored part at the left is only as wide as the fold triangle's area.
+    - On a rail, the name is cut at the card's edge with no ellipsis, and a tooltip shows it in full.
     - On a rail, a folded card has no ⋯, and no card has a pin mark, pull request or issue button.
       `»` widens the sidebar to reach them.
     - From 68px of rail width, the footer line shows the last `/` part of the branch, or the folder's own name.
-      It ends in an ellipsis, keeps the "⚠" merge mark and has no counts. **Not built**
+      It ends in an ellipsis, keeps the "⚠" merge mark and has no counts.
     - On a rail, the footer line keeps its tooltip.
-      A git line shows the git tooltip, and a folder line shows the full path. **Not built**
-    - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯. **Not built**
+      A git line shows the git tooltip, and a folder line shows the full path.
+    - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯.
     - From 44 to 67px, the title bar shows only the fold triangle and the status mark, with no name or globe.
-      The colored part at the left is 20px wide, and the triangle's 24px area reaches into the gap. **Not built**
+      The colored part at the left is 20px wide, and the triangle's 24px area reaches into the gap.
     - From 44 to 67px, there is no footer line, and the footer bar holds its rounded left corner and ⋯ only.
       The ⋯ menu's New terminal and New <agent> stand in for +.
-      The other entries of the + menu (other agents, git loom and Resume) need a wider sidebar. **Not built**
+      The other entries of the + menu (other agents, git loom and Resume) need a wider sidebar.
   - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks".
     The other marks keep their shapes, in `working`, `done` and `idle`.
   - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
@@ -1051,11 +1051,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a click in the 3px strip above the footer bar does nothing.
 - In the LCARS look on a 76px rail, a card's footer line shows the last part of its branch or folder.
   Its footer bar has + and ⋯.
-  No card has a pin mark or link button, and a folded card has no ⋯. **Not built**
-- In the LCARS look on a 68px rail, the footer line and the + and ⋯ buttons still show. **Not built**
+  No card has a pin mark or link button, and a folded card has no ⋯.
+- In the LCARS look on a 68px rail, the footer line and the + and ⋯ buttons still show.
 - In the LCARS look on a 44px rail, a title bar shows the triangle and status mark only.
   An open card has ⋯ and no footer line.
-  Its ⋯ menu has New terminal and New <agent>. **Not built**
+  Its ⋯ menu has New terminal and New <agent>.
 - In the LCARS look, the active card is `accent` and every other card is `ansi5`, with no detached end cap.
   The footer bar's icons are black in the default theme, and the title is `foreground`.
 - In the LCARS look, at 160px or wider:
@@ -1072,4 +1072,4 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - An open card of a working `web-app` space shows the status mark.
     It reads "WEB-APP" at the right of its title bar.
 - In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.
-- In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip. **Not built**
+- In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip.

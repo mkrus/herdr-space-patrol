@@ -69,7 +69,12 @@ export function find(node, id) {
 }
 
 // The sidebar's rail goes by its width: a drag of its edge narrows it too.
-export const onRail = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
+// Tier 2 is the full sidebar, 1 a rail from 68px, and 0 a narrower rail.
+export const widthTier = () => {
+  const px = find(layout(), "sidebar")?.size?.px ?? Infinity;
+  return px >= 160 ? 2 : px >= 68 ? 1 : 0;
+};
+export const onRail = () => widthTier() < 2;
 
 function parentOf(node, test) {
   for (const child of node?.children ?? []) {
