@@ -101,7 +101,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The other marks keep their shapes, in `working`, `done` and `idle`.
   - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
   - The drop line between cards is `foreground`, in place of the accent line of "Drag".
-    The drop line in the right sidebar's tab strip stays `accent`.
   - In every dialog, a chosen chip is filled `accent` and has a check mark.
     This replaces the picked chip style of "New space dialog" and Space settings.
   - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar".
@@ -123,31 +122,27 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A folded card with a status mark shows no globe.
     - An empty space's two buttons are stacked.
   - An open tab or button is filled `accent`, and a closed one is outlined.
-    This holds for the top tabs, the Files and Changes buttons and the right sidebar's tabs.
-    It replaces the underline of "Right sidebar tabs".
+    This holds for the top tabs and the Files and Changes buttons.
     - A closed top tab has a `dim` outline.
-      Closed buttons and right sidebar tabs have an `ansi5` outline.
-    - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab.
-  - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button. **Not built**
-    - It replaces the right sidebar tabs' fill and `ansi5` outline above, and the filler block. **Not built**
-    - The bar has rounded ends and the strip's full width, with the tabs at its left. **Not built**
-    - The shown tab has `ansi11` text on `background`. **Not built**
-    - A 2px `background` line separates one tab from the next, and one also follows the last tab. **Not built**
-    - Each tab's icon takes its text color. **Not built**
-    - The bar is 26px high. **Not built**
-    - When the first tab is shown, its `background` area follows the bar's round left end. **Not built**
-    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text. **Not built**
-    - While a tab is dragged, no tab gets that hover fill. **Not built**
-    - With the keyboard, the strip only adds its `accent` frame and tint around the bar. **Not built**
-    - The shown tab then stays `background`, not the `selected` one of "Keyboard". **Not built**
-    - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else. **Not built**
-    - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included. **Not built**
-    - This replaces "The drop line in the right sidebar's tab strip stays `accent`" above. **Not built**
-    - It also replaces the 2px `accent` line of "Right sidebar tabs". **Not built**
-    - A dragged tab still dims to 0.5 opacity. **Not built**
-    - In a narrow strip, the tabs not shown keep only their icon, and the shown one truncates, as now. **Not built**
-    - In a narrow strip, an icon-only segment has less side padding than a titled one, as now. **Not built**
-    - This replaces "those icon pills are narrower then" of "Right sidebar tabs". **Not built**
+      Closed buttons have an `ansi5` outline.
+  - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button.
+    - It replaces the underline of "Right sidebar tabs".
+    - The bar has rounded ends and the strip's full width, with the tabs at its left.
+    - The shown tab has `ansi11` text on `background`.
+    - A 2px `background` line separates one tab from the next, and one also follows the last tab.
+    - Each tab's icon takes its text color.
+    - The bar is 26px high.
+    - When the first tab is shown, its `background` area follows the bar's round left end.
+    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text.
+    - While a tab is dragged, no tab gets that hover fill.
+    - With the keyboard, the strip only adds its `accent` frame and tint around the bar.
+    - The shown tab then stays `background`, not the `selected` one of "Keyboard".
+    - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else.
+    - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included.
+    - It replaces the 2px `accent` line of "Right sidebar tabs".
+    - A dragged tab still dims to 0.5 opacity.
+    - In a narrow strip, the tabs not shown keep only their icon, and the shown one truncates, as now.
+    - In a narrow strip, an icon-only segment has less side padding than a titled one, as now.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
     The home tab's other cards use `ansi5` shapes.
@@ -441,7 +436,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The two panel switches stay usable while the column is hidden.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
-  In the LCARS look, those icon pills are narrower then, and the shown tab cuts its title off, with the title as a tooltip.
+  In the LCARS look, the shown tab cuts its title off, with the title as a tooltip.
   So every tab stays in view while the other tabs have icons and the column is wide enough.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
   a single-color SVG path relative to its folder.
@@ -942,7 +937,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings.
 - In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.
 - In demo mode, in both looks, a swipe, `ctrl-alt-1` and "Switch to profile 1" do nothing.
-- In the LCARS look, the drop line between cards is `foreground`, and the right tab strip's is `accent`.
+- In the LCARS look, the drop line between cards is `foreground`.
 - In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs.
 - In the LCARS look, a swipe over the profile column switches profiles.
 - In the LCARS look on a rail, an empty space's two buttons are stacked.
@@ -957,22 +952,18 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
 - The active card is `accent` and has a detached end cap, folded or open, and its open spine is wider than the others'.
 - A drag or an auto sort of an inactive space leaves its card's color as it was.
-- In the LCARS look, the open tab is filled and closed tabs are outlined, in both tab strips.
+- In the LCARS look, the open tab is filled and closed tabs are outlined, in the top tab bar.
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout.
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
 - A change of "Look" in the Settings dialog closes it.
-- In the LCARS look, a tan block fills the right tab strip after the last tab.
-- In the LCARS look, one tan bar with rounded ends spans the right tab strip, with no pills and no tan block. **Not built**
-- The check "a tan block fills the right tab strip after the last tab" then goes. **Not built**
-- In the LCARS look, the shown right sidebar tab has tan text on black. **Not built**
-- The check "the open tab is filled and closed tabs are outlined" then holds for the top tabs only. **Not built**
-- In the LCARS look, when the first right sidebar tab is shown, its black area follows the bar's round left end. **Not built**
-- In the LCARS look, a 2px black line separates right sidebar tabs, and one follows the last tab. **Not built**
-- In the LCARS look, a hovered right sidebar tab that is not shown has an orange fill. **Not built**
-- In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange. **Not built**
-- In the LCARS look, the right tab strip's drop line is 4px, orange where it touches the shown tab, else black. **Not built**
-- It touches on the shown tab, and on a neighbor's edge next to it, over the separator too. **Not built**
-- It replaces only "the right tab strip's is `accent`" in the drop line check above; cards stay `foreground`. **Not built**
+- In the LCARS look, one tan bar with rounded ends spans the right tab strip, with no pills and no tan block.
+- In the LCARS look, the shown right sidebar tab has tan text on black.
+- In the LCARS look, when the first right sidebar tab is shown, its black area follows the bar's round left end.
+- In the LCARS look, a 2px black line separates right sidebar tabs, and one follows the last tab.
+- In the LCARS look, a hovered right sidebar tab that is not shown has an orange fill.
+- In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange.
+- In the LCARS look, the right tab strip's drop line is 4px, orange where it touches the shown tab, else black.
+- It touches on the shown tab, and on a neighbor's edge next to it, over the separator too.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
