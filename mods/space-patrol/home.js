@@ -8,6 +8,9 @@ import { MOD, closedIn, forgetClosed, data, withFolders } from "./store.js";
 import { activityText, tokens, LIVE } from "./agents.js";
 import { expand, shortPath, spaceRun, agentArgv, resumeArgv, newTab, homeTab } from "./launch.js";
 import { USAGE, contextWindow } from "./usage.js";
+import { lcars, noteStandard } from "./look.js";
+import { label as caps, panel, spineCard } from "./lcars.js";
+import { mark } from "./ui.js";
 
 const REPO = "https://github.com/mkrus/herdr-space-patrol";
 const NOTES = "space-patrol.notes";
@@ -103,6 +106,7 @@ function homeTick(view, cx) {
   view.saveNotes();
   const s = herdrSpaces().find((x) => x.id === view.spaceId);
   if (!s || focused()?.tab !== homeTab(s)?.id || window()?.visible === false) return;
+  noteStandard(view);
   const mine = spaceAgents(s);
   const sessions = mine.map((a) => LIVE.work?.get(a.address)).filter((w) => w?.id).map((w) => ({ dir: w.dir || "", id: w.id }));
   const codexFolders = mine.filter(isCodex).map((a) => expand(panes().find((p) => p.pane === a.pane)?.cwd)).filter(Boolean);
@@ -117,7 +121,7 @@ function homeTick(view, cx) {
     cx.spawn(async (cx) => { view.extra = await repoExtra(folder); cx.notify(); });
   }
   // The sidebar's probe updates what an agent is doing: redraw when the cards would change.
-  const seen = JSON.stringify([Boolean(LIVE.demo), mine.map((a) => [a.address, a.status, LIVE.work?.get(a.address)])]);
+  const seen = JSON.stringify([Boolean(LIVE.demo), lcars(), mine.map((a) => [a.address, a.status, LIVE.work?.get(a.address)])]);
   if (seen !== view.seen) { view.seen = seen; cx.notify(); }
 }
 
@@ -158,21 +162,23 @@ export function homeView(view, t) {
   const agentCmd = spaceRun(profile, d.spaceAgents?.[s.id]);
   const agentName = agentCmd[0];
   const wide = view.width === 0 || view.width >= TWO_COLUMNS;
+  const look = lcars();
+  const gap = look ? 10 : 14;
 
-  const left = v_flex().gap(14).when(wide, (el) => el.w(300).flex_none()).when(!wide, (el) => el.w_full())
+  const left = v_flex().gap(gap).when(wide, (el) => el.w(300).flex_none()).when(!wide, (el) => el.w_full())
     .child(v_flex().gap(4)
       .child(div().text_size(22).font_semibold().child(s.name))
       .child(div().text_size(12.5).text_color(t.muted).child(`${profile.icon || ""} ${profile.name}`.trim()))
       .child(div().text_size(12).text_color(t.dim).truncate().child(shortPath(s.folder) || "~")))
-    .child(v_flex().gap(8)
+    .child(v_flex().gap(look ? 10 : 8)
       .child(bigButton(t, "home-term", "Terminal", "T", act(() => newTab(s))))
-      .child(bigButton(t, "home-agent", agentName, "A", act(() => newTab(s, agentArgv(profile, agentCmd))))))
+      .child(bigButton(t, "home-agent", agentName, "A", act(() => newTab(s, agentArgv(profile, agentCmd))), true)))
     .child(usageCard(t))
     .when(!s.machine, (el) => el.child(gitCard(t, s, demo ? demo.extra : view.extra)))
-    .child(card(t, "home-notes", "Notes")
-      .child(demo ? div().text_size(12.5).child(demo.notes) : Textarea.new(view.notes).w_full().text_size(12.5)));
+    .child(card(t, "home-notes", "Notes",
+      [demo ? div().text_size(12.5).child(demo.notes) : Textarea.new(view.notes).w_full().text_size(12.5)]));
 
-  const right = v_flex().gap(14).flex_1().min_w(0).when(!wide, (el) => el.w_full())
+  const right = v_flex().gap(gap).flex_1().min_w(0).when(!wide, (el) => el.w_full())
     .child(agentsSection(t, s, view))
     .when(src.closed(s.id).length > 0, (el) => el.child(closedCard(t, s, profile, act)));
 
@@ -198,12 +204,23 @@ export function homeView(view, t) {
 
 const label = (t, text) => div().text_size(11).font_medium().text_color(t.dim).child(text.toUpperCase());
 
-function card(t, id, title) {
+function card(t, id, title, rows) {
+  if (lcars()) return panel(t, { id, title, rows });
   return v_flex().id(id).p(14).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface)
-    .when(Boolean(title), (el) => el.child(label(t, title)));
+    .when(Boolean(title), (el) => el.child(label(t, title)))
+    .children(rows);
 }
 
-function bigButton(t, id, text, key, action) {
+// `agent`: the text is a command, which keeps its case in LCARS.
+function bigButton(t, id, text, key, action, agent = false) {
+  if (lcars()) {
+    const ink = t.accent_foreground;
+    return h_flex().id(id).h(36).px(14).gap(8).items_center().rounded(18).bg(agent ? t.ansi4 : t.accent).text_color(ink)
+      .cursor_pointer().hover((st) => st.opacity(0.88)).on_click(() => action())
+      .child(icon("plus", 13).text_color(ink))
+      .child(div().flex_1().min_w(0).truncate().font_semibold().child(agent ? text : caps(text, 16)))
+      .child(div().px(6).rounded(4).border_1().border_color(ink).text_size(11).child(key));
+  }
   return h_flex().id(id).h(40).px(14).gap(8).items_center().rounded(9).border_1().border_color(t.border).bg(t.surface)
     .cursor_pointer().hover((st) => st.bg(t.hover)).on_click(() => action())
     .child(icon("plus", 13)).child(div().flex_1().min_w(0).truncate().font_medium().child(text))
@@ -232,7 +249,7 @@ function limitRows(t, key, fiveRead, weekRead) {
 }
 
 function usageCard(t) {
-  const c = card(t, "home-usage", "Plan usage");
+  const rows = [];
   const accounts = claudeAccounts(src.data());
   const head = (name, note) => h_flex().gap(8).text_size(12.5)
     .child(div().flex_1().min_w(0).truncate().font_medium().child(name))
@@ -240,43 +257,43 @@ function usageCard(t) {
   accounts.forEach((a, i) => {
     const info = src.limits(a.dir);
     const name = accounts.length > 1 ? `Claude · ${a.names.join(", ")}` : "Claude";
-    c.child(v_flex().gap(6).child(head(name, info?.plan))
+    rows.push(v_flex().gap(6).child(head(name, info?.plan))
       .child(!info ? div().text_size(11.5).text_color(t.dim).child("Reading…")
         : info.error && !info.five ? div().text_size(11.5).text_color(t.dim).child(info.error)
         : limitRows(t, `lim-claude-${i}`, info.five, info.week)));
   });
   const codex = src.codexLimits();
   if (codex) {
-    c.child(v_flex().gap(6).child(head("Codex", codex.plan)).child(limitRows(t, "lim-codex", codex.five, codex.week))
+    rows.push(v_flex().gap(6).child(head("Codex", codex.plan)).child(limitRows(t, "lim-codex", codex.five, codex.week))
       .child(div().text_size(11).text_color(t.dim).child(`as of its last turn, ${ago(codex.at)} ago`)));
   }
-  return c;
+  return card(t, "home-usage", "Plan usage", rows);
 }
 
 function gitCard(t, s, extra) {
   const g = src.git(s.folder);
-  const c = card(t, "home-git", "Git");
-  if (!g) return c.child(div().text_size(12).text_color(t.dim).child(src.gitReady() ? "Not a git repository" : "Reading…"));
+  const wrap = (rows) => card(t, "home-git", "Git", rows);
+  if (!g) return wrap([div().text_size(12).text_color(t.dim).child(src.gitReady() ? "Not a git repository" : "Reading…")]);
   const row = (key, a, b) => h_flex().id(key).gap(8).text_size(12.5).child(div().flex_none().text_color(t.dim).child(a)).child(div().flex_1().min_w(0).text_right().truncate().child(b));
   const edits = g.staged + g.changed;
   const changes = [edits ? `${edits} changed` : "", g.untracked ? `${g.untracked} untracked` : "", g.conflicts ? `${g.conflicts} conflicts` : ""].filter(Boolean).join(" · ") || "clean";
-  c.child(h_flex().gap(8).items_center().text_size(12.5)
+  const rows = [h_flex().gap(8).items_center().text_size(12.5)
       .child(icon(g.worktree ? "branch" : "git-branch", 12).text_color(t.dim))
       .child(div().flex_1().min_w(0).truncate().child(g.branch ?? "detached"))
       .when(g.ahead > 0, (el) => el.child(div().text_color(t.done).child(`↑${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().text_color(t.working).child(`↓${g.behind}`))))
-    .child(row("git-changes", "Changes", changes));
-  if (extra?.commit) c.child(row("git-commit", "Last commit", `${extra.commit.subject} · ${ago(extra.commit.at)}`));
+      .when(g.behind > 0, (el) => el.child(div().text_color(t.working).child(`↓${g.behind}`))),
+    row("git-changes", "Changes", changes)];
+  if (extra?.commit) rows.push(row("git-commit", "Last commit", `${extra.commit.subject} · ${ago(extra.commit.at)}`));
   if (extra?.pr) {
     const pr = extra.pr;
     const checks = pr.checks ? ` · checks ${pr.checks}` : "";
-    c.child(h_flex().id("git-pr").gap(8).text_size(12.5).cursor_pointer()
+    rows.push(h_flex().id("git-pr").gap(8).text_size(12.5).cursor_pointer()
       .on_click(() => exec("open", [pr.url]).catch(() => null))
       .child(div().flex_none().text_color(t.dim).child("Pull request"))
       .child(div().flex_1().min_w(0).text_right().truncate().text_color(pr.checks === "failing" ? t.blocked : t.accent)
         .hover((st) => st.text_color(t.foreground)).child(`#${pr.number} ${pr.state === "OPEN" ? "" : pr.state.toLowerCase() + " "}${checks}`.replace(/\s+·/, " ·"))));
   }
-  return c;
+  return wrap(rows);
 }
 
 // Each agent's card, and what they all used together.
@@ -311,12 +328,14 @@ function agentsSection(t, s, view) {
     return acc;
   }, { input: 0, output: 0, cost: 0, unpriced: false });
   const totals = sum.input ? `${sum.cost > 0 ? `≈ ${dollars(sum.cost)}${sum.unpriced ? "+" : ""} · ` : ""}${tokens(sum.input)} in · ${tokens(sum.output) || "0"} out` : "";
-  const section = v_flex().gap(14)
+  const look = lcars();
+  const title = `Agents · ${list.length}`;
+  const section = v_flex().gap(look ? 10 : 14)
     .child(h_flex().gap(8).items_center()
-      .child(div().flex_1().child(label(t, `Agents · ${list.length}`)))
+      .child(div().flex_1().child(look ? caps(title, 18).text_color(t.accent) : label(t, title)))
       .when(Boolean(totals), (el) => el.child(div().text_size(12).text_color(t.dim).tooltip("Cost at API list prices: what these tokens would cost on the API, not what a plan charges").child(totals))));
   if (!list.length) {
-    return section.child(card(t, "no-agents").child(div().text_size(12.5).text_color(t.dim).child("No agents in this space. Press A to start one.")));
+    return section.child(card(t, "no-agents", null, [div().text_size(12.5).text_color(t.dim).child("No agents in this space. Press A to start one.")]));
   }
   return section.children(rows.map((r) => agentCard(t, s, r, view)));
 }
@@ -337,14 +356,15 @@ function agentCard(t, s, r, view) {
   const u = r.use;
   const ctxText = r.context ? `${tokens(r.context)}${r.window ? ` / ${tokens(r.window)}` : ""}` : "–";
   const cost = !u ? "" : u.cost !== null ? `≈ ${dollars(u.cost)}` : u.partial ? `≈ ${dollars(u.partial)}+` : "";
-  return v_flex().id(`agent-${a.address}`).p(16).gap(14).rounded(10).border_1().border_color(t.border).bg(t.surface)
-    .cursor_pointer().hover((st) => st.border_color(t.input)).on_click(() => open())
-    .child(h_flex().gap(10).items_center()
+  const look = lcars();
+  const chip = div().px(8).py(1).rounded(10).border_1().border_color(color).text_size(11).text_color(color).child(WORDS[a.status] ?? "Idle");
+  const rows = [
+    h_flex().gap(10).items_center()
       .child(programIcon(t, a.program))
       .child(div().flex_1().min_w(0).truncate().text_size(15).font_medium().child(title))
       .child(div().text_size(12).text_color(t.dim).truncate().child(what))
-      .child(div().px(8).py(1).rounded(10).border_1().border_color(color).text_size(11).text_color(color).child(WORDS[a.status] ?? "Idle")))
-    .child(h_flex().gap(12).items_end()
+      .child(look ? h_flex().gap(5).items_center().child(mark(t, WORDS[a.status] ? a.status : "idle", `home-${a.address}`)).child(chip) : chip),
+    h_flex().gap(12).items_end()
       .child(v_flex().w(200).flex_none().mr(12).gap(6)
         .child(h_flex().text_size(11).child(div().flex_1().text_color(t.dim).child("Context")).child(div().child(ctxText)))
         .child(bar(t, r.context && r.window ? (100 * r.context) / r.window : 0)))
@@ -352,13 +372,19 @@ function agentCard(t, s, r, view) {
       .child(stat(`out-${a.address}`, u ? tokens(u.output) || "0" : "", "tokens out"))
       .child(stat(`hit-${a.address}`, u && u.input ? percent((100 * u.read) / u.input) : "", "cache hits", "Share of input read from the prompt cache"))
       .when(isPi(a), (el) => el.child(stat(`speed-${a.address}`, r.speed ? `${r.speed.toFixed(r.speed < 10 ? 1 : 0)}/s` : "", "last reply", "Output tokens a second in the last reply")))
-      .child(stat(`cost-${a.address}`, cost, isCodex(a) ? "no price" : isPi(a) ? "cost" : "at API price", isPi(a) ? "What the provider charged" : "What these tokens would cost on the API, at list prices")))
-    .when(r.tasks?.length > 0, (el) => el.child(steps(t, view, a.address, r.tasks)))
-    .when(w?.subagents?.length > 0, (el) => el.child(subagents(t, a.address, w.subagents, r.subUse ?? {})))
-    .child(h_flex().gap(12).pt(10).border_t_1().border_color(t.border).text_size(12)
+      .child(stat(`cost-${a.address}`, cost, isCodex(a) ? "no price" : isPi(a) ? "cost" : "at API price", isPi(a) ? "What the provider charged" : "What these tokens would cost on the API, at list prices")),
+    r.tasks?.length > 0 && steps(t, view, a.address, r.tasks),
+    w?.subagents?.length > 0 && subagents(t, a.address, w.subagents, r.subUse ?? {}),
+    h_flex().gap(12).pt(10).border_t_1().border_color(t.border).text_size(12)
       .child(div().flex_1().min_w(0).truncate().text_color(a.status === "blocked" ? t.foreground : t.muted).child(doing || WORDS[a.status] || ""))
       .when(Boolean(extras), (el) => el.child(div().flex_none().text_color(t.dim).child(extras)))
-      .child(div().flex_none().text_color(t.dim).child(`tab ${a.tab_index}`)));
+      .child(div().flex_none().text_color(t.dim).child(`tab ${a.tab_index}`)),
+  ].filter(Boolean);
+  const id = `agent-${a.address}`;
+  if (look) return spineCard(t, { id, color, rows }).cursor_pointer().on_click(() => open());
+  return v_flex().id(id).p(16).gap(14).rounded(10).border_1().border_color(t.border).bg(t.surface)
+    .cursor_pointer().hover((st) => st.border_color(t.input)).on_click(() => open())
+    .children(rows);
 }
 
 // The agent's task list (TaskCreate), folded to one line on a click.
@@ -374,7 +400,7 @@ function steps(t, view, key, tasks) {
     .on_mouse_down("left", stop)
     .on_click((_e, cx) => { cx.stop_propagation(); view.stepsOpen.set(key, !open); cx.notify(); })
     .child(icon(open ? "chevron-down" : "chevron-right", 11).text_color(t.dim))
-    .child(div().flex_none().text_color(t.dim).child("Steps"))
+    .child(lcars() ? caps("Steps", 14).flex_none() : div().flex_none().text_color(t.dim).child("Steps"))
     .child(div().flex_none().child(`${done} of ${tasks.length} done`))
     .child(progress)
     .when(!open && Boolean(current), (el) => el.child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(current.subject)));
@@ -405,13 +431,13 @@ function subagents(t, key, list, used) {
   };
   return v_flex().gap(6).pt(10).border_t_1().border_color(t.border)
     .child(h_flex().gap(8).items_center().text_size(12)
-      .child(div().flex_none().text_color(t.dim).child("Sub-agents"))
+      .child(lcars() ? caps("Sub-agents", 14).flex_none() : div().flex_none().text_color(t.dim).child("Sub-agents"))
       .child(div().flex_none().child(`${list.length} running`)))
     .children(list.map(row));
 }
 
 function closedCard(t, s, profile, act) {
-  return card(t, "home-closed", "Recently closed").children(src.closed(s.id).map((e) =>
+  return card(t, "home-closed", "Recently closed", src.closed(s.id).map((e) =>
     h_flex().id(`home-resume-${e.session}`).h(28).px(6).gap(8).items_center().rounded(7)
       .cursor_pointer().hover((st) => st.bg(t.hover))
       .on_click(act(() => { forgetClosed(s.id, e.session); newTab(s, resumeArgv(profile, e)); }))

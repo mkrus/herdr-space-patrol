@@ -44,7 +44,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - **Unfold button**, a 28px row at the sidebar's bottom: `»`, centered, only while the left sidebar is a rail.
   `»` is 13px text in `dim`, and `foreground` on hover, as in Herdr's `agents` mod.
   On a rail, `»` is the last row, since the profile bar does not show.
-  The rest of the sidebar stays as it is, with the list, and there is no narrow view.
+  The rest of the sidebar stays as it is, with the list.
+  The standard look has no narrow view.
 - **Profile bar**, 40px, only while the left sidebar is not a rail:
   a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
@@ -63,6 +64,76 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The rows are grouped by editor, with a 1px `border` line between groups, none before the first or after the last.
   With one worktree there are no lines, and the menu has one row per editor as above.
   The popup is 300px wide and the dialog 320px.
+- **LCARS look**: a second look, inspired by the computer screens of Star Trek, in `space-patrol-lcars` and its copies.
+  - It has one fixed LCARS palette on black, the same in light and dark mode, for panels and terminals.
+    Every color is a `theme()` name that the layout sets, so the mod holds no color of its own.
+    Text on an `accent` fill, a card color or an arm color is always `accent_foreground`, with a picked theme too.
+    This replaces the white or near-black rule of "Frame header".
+  - Labels are in Antonio, in capitals.
+    These are section headers, dialog titles and section labels, and the right sidebar's tabs.
+    So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command.
+    So are the profile names in the profile column.
+    Space, tab, pane and other profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font.
+  - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look.
+    So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
+  - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
+    An elbow's outer corner is square, so the window's own rounding clips it.
+  - Herdr's own parts keep their shapes and take the LCARS colors.
+    These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
+  - A space card keeps a frame's rows; only its shapes, colors and type differ.
+    Its shapes and colors replace those in "Frame" and "Frame header".
+    - An open card is an elbow in the card's color: its header, a spine down the left and a short foot.
+      The foot is 6px high and stops 40px short of the right edge.
+      The right side has no frame, and the rows are on `background`.
+      A folded card is one filled pill in that color.
+    - The active card is `accent`.
+      An inactive card is `ansi4`, `ansi5`, `ansi6` or `ansi11`.
+      The sum of its space id's character codes, modulo 4, picks one in that order.
+      So a sort, a drag, a fold or a rename does not change it, and two neighbors can match.
+    - The open active card's spine is 10px wide, and other spines are 5px.
+    - The active card has a detached end cap on its header, 12px wide, folded or open.
+    - The selected tab row is `selected`, with bold text.
+    - A row under the pointer is `hover`.
+    - An empty space's buttons are rounded, with a `border` outline.
+    - A folded card's status mark sits on a `background` disc.
+  - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks".
+    The other marks keep their shapes, in `working`, `done` and `idle`.
+  - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
+  - The drop line between cards is `foreground`, in place of the accent line of "Drag".
+    The drop line in the right sidebar's tab strip stays `accent`.
+  - In every dialog, a chosen chip is filled `accent` and has a check mark.
+    This replaces the picked chip style of "New space dialog" and Space settings.
+  - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar".
+    It has one block for each profile, with its name and counts and no icon, and a ⋯ button.
+    - The active profile's block is `background` with `accent` text.
+      The others are `ansi4`.
+      Every block has the column's width, 72px.
+    - A 20px `accent` block sits above them, so the top elbow runs on into the column.
+    - The ⋯ button is the `ansi9` block at the column's foot.
+    - With more profiles than fit, the column scrolls, and ⋯ stays visible.
+    - A long profile name truncates, with the full name in its tooltip.
+      Names do not give way to "only their icon and counts".
+    - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
+    - With the left sidebar hidden, the column stays.
+    - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
+  - On a rail, the card differs further.
+    - A tab row shows its status mark after the tab number, and a pane row after its tree line.
+    - A header shows no pinned mark.
+    - A folded card with a status mark shows no globe.
+    - An empty space's two buttons are stacked.
+  - An open tab or button is filled `accent`, and a closed one is outlined.
+    This holds for the top tabs, the Files and Changes buttons and the right sidebar's tabs.
+    It replaces the underline of "Right sidebar tabs".
+    - A closed top tab has a `dim` outline.
+      Closed buttons and right sidebar tabs have an `ansi5` outline.
+    - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab.
+  - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
+  - An agent card on the home tab has a spine in its status color.
+    The home tab's other cards use `ansi5` shapes.
+  - On a home tab's agent card, a status mark sits beside the status chip, before it.
+  - The home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
+  - It shows no stardate, no slab numbers, no logos and no official artwork.
+  - A blocked agent gets no alert or behavior beyond what the standard look has.
 
 ## How it behaves
 
@@ -305,6 +376,28 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
+  - "Look" is the first item in the Settings dialog, with two choices: "Standard" and "LCARS".
+    It shows the look of the shown layout, so a layout switch made in Herdr changes it.
+    A change of "Look" in the dialog closes it.
+  - "LCARS" switches to the layout `space-patrol-lcars`.
+    While a copy of it shows, "LCARS" does nothing.
+    With no such layout file, "LCARS" is disabled, with the hint "Run install.sh".
+  - "Standard" goes back to the last layout without the LCARS look that Space Patrol saw.
+    This counts switches made in Herdr too.
+    With no such layout, or when it is gone, it switches to `space-patrol`, else `main`.
+    Space Patrol keeps that layout across a restart and a mod reload.
+  - A change of "Look" copies the right sidebar's panels into the layout that it switches to.
+    Their order and the shown one come too, and that layout's own panels go.
+    Nothing is copied out of the LCARS look until "Look" has once copied panels into it.
+    When the layout that it leaves has only Herdr's Files and Changes, or fewer, a fuller sidebar stays as it is.
+    A layout switch made in Herdr moves no panels.
+  - "Defaults" does not change the look.
+    While the LCARS look shows, it keeps the "Active space color" too.
+  - "Active space color" is hidden while the LCARS look shows.
+  - A theme that the person picks in Herdr overrides the LCARS colors.
+- **Profiles in demo mode**: a click in the profile bar, ⋯ included, does nothing.
+  A click in the LCARS profile column, ⋯ included, does nothing.
+  A swipe, the profile keys and the "Switch to profile" commands do nothing too.
 - **Unfold button**: a click on `»` gives the left sidebar the width from the last button fold, else 268px.
   A drag of the sidebar's edge to a rail saves no width.
   The saved width is one for all layouts.
@@ -327,6 +420,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The two panel switches stay usable while the column is hidden.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
+  In the LCARS look, those icon pills are narrower then, and the shown tab cuts its title off, with the title as a tooltip.
+  So every tab stays in view while the other tabs have icons and the column is wide enough.
   A mod the built-in icon table lacks can name its icon with `"icon"` in its own `mod.json`,
   a single-color SVG path relative to its folder.
   The built-in table comes first.
@@ -368,10 +463,31 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Spaces passed during a switch don't count as visits; closed spaces are skipped.
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
+- **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
+  - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
+  - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks".
+  - A click selects a tab, a double-click renames it, and a drag moves it.
+  - The active tab has a close button.
+  - A right-click on a tab opens Herdr's tab menu.
+  - A + button opens Herdr's new menu.
+  - The wheel or a swipe switches tabs, and the active tab scrolls into view.
+  - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
+    Each space keeps its own choice of open panel, as with Herdr's tab bar.
+    This choice is apart from the one in Herdr's tab bar, so each look has its own.
+  - Minimize, maximize and close window buttons show when `window().buttons` is set.
+  - The window drags by the bar, and no tab or button sits under the macOS window buttons.
+    This holds with the left sidebar hidden too.
+- **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
+  This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips.
+  The keyboard outline, the drop lines and the tab strip's keyboard frame still show.
+- **LCARS demo mode**: demo mode shows its made-up data in the LCARS look.
+  This holds for the sidebar, the profile column, the home tab and the top tab bar.
+  The column shows the demo profiles, and the top bar demo tabs.
+  There, the tabs with their close button and menu, the + button, the wheel and a swipe act on no real space or tab.
 
 ## Built from
 
-- One block in the layout: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
+- For the standard look, one block in a layout is enough: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
 - The official layout ships in this repository as `layouts/space-patrol.json`.
   It has the root `title` "Space Patrol", no `preview` and no `cloned_from`.
   It uses only Space Patrol and Herdr's own mods.
@@ -409,7 +525,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `README.md` says that the layout was made with Herdr 0.1.21.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
-  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`.
+  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `part`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
 - The `editorMenu` role, with `props: { editorMenu: { space, pane, cwd } }`.
@@ -550,14 +666,76 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Codex: the newest `token_count` record with `rate_limits` in `~/.codex/sessions`,
     and for each Codex agent, the newest session file started in its folder.
     A window whose reset time has passed shows 0%.
+- `look.js`: whether the shown layout has the LCARS marker, and each card's color.
+  Its `openOwn` opens Space Patrol's menus and dialogs,
+  in LCARS with `frame: "none"` and 24px more height for a popup.
+  It keeps the layout that "Standard" goes back to, in `shared("space-patrol.layout").standard`.
+  The sidebar and home ticks record the shown layout once it has had the standard look for 2 seconds,
+  since `shared("layout")` changes after `layout()` does.
+  A click on "LCARS" records it at once.
+- Panels in step: `chooseLook` puts the left layout's panels in `shared("space-patrol.layout").carry`.
+  The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
+  `mirrored`, in the same store, says that the LCARS look has had a copy.
+- `lcars.js`: the shapes and type of the LCARS look.
+- `frame.js`: the `part` role, which draws the LCARS arms and profile column.
+- `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
+  It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
+- `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
+- `ui.js`: the status marks, program icons and tab names that both looks draw.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
-  `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
+  `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `tab.move`, `tab.prev`, `tab.next`, `pane.focus`, `pane.go`, `terminal.peek`.
   `layout.resize {id: "sidebar", px}` for `»`.
+  `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
-- Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
+- Art: `mods/workspace-chrome/*.svg`, `mods/pane/split-right.svg` and `frame/welcome/herdr.png` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
+- The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
+  - Its root `title` is "Space Patrol LCARS".
+  - Its `theme` is one name, `space-patrol-lcars`, not a light and dark pair.
+  - Its root is a `column`: a `top` block, a row, then a `bottom` block.
+    The root has `titlebar: "none"`.
+    The row holds a `column` block, the sidebar, the work area and `sidebar-right`.
+  - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop.
+    `top` is 22px high, `bottom` is 18px high, and `column` is 72px wide.
+  - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
+  - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
+  - `sidebar-right` is 334px wide, as in the official layout.
+  - `traffic_lights` is `[14, 6]`, so the macOS window buttons sit on the top elbow.
+  - The `brand` block is Space Patrol too, with the `part` prop `brand`, in place of Herdr's `workspace-chrome` mod.
+    It has the same logo, title, search button and sidebar button, with no room left for the window buttons.
+    On a rail it shows the sidebar button, on macOS too.
+  - The brand row and the top tab bar drag the window, as in the official layout.
+    The `top` and `bottom` arms do not.
+  - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
+  - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look.
+  - It uses only Space Patrol and Herdr's own mods, with none of anybody's personal panels.
+  - Its left sidebar has the id `sidebar`, and its right column the id `sidebar-right`.
+  - Its right column ships Herdr's `changes` and `files`, as in the official layout.
+  - The theme file `themes/space-patrol-lcars.json` holds the LCARS palette, for panels and terminals.
+    The layout sets no `colors`.
+    The palette is:
+    - `background`, `canvas`, `chrome`, `surface` `#000000`; `popover` `#121017`; `raised` `#1d1a26`.
+    - `hover` `#262133`; `selected` `#2e2842`; `selection` `#4a3208`.
+    - `foreground` `#f3e8da`; `muted` `#cfc4ba`; `dim` `#a89fb8`; `border` `#6a6385`; `input` `#8c85a3`.
+    - `accent`, `solid` `#ff9c00`; `accent_foreground`, `solid_foreground` `#1a1405`.
+    - `working` `#ffcc66`; `blocked` `#ff6a55`; `done` `#99ccff`; `idle` `#a89fb8`; `unknown` `#6a6385`.
+    - `ansi0` to `ansi7`: `#2b2b36 #ff6a55 #99dd88 #ffcc66 #9999ff #cc99cc #99ccff #e8dccf`.
+    - `ansi8` to `ansi15`: `#8a849c #ff9977 #bbeeaa #ffcc99 #8fa6c4 #ddbbdd #bbddff #ffffff`.
+    - `cursor` `#f3e8da`.
+  - All the drawing code of the look is in `mods/space-patrol`.
+  - A prop on a Space Patrol block in the layout file marks the LCARS look.
+    Every view of the mod takes the look from that marker in the shown layout, not from the layout's name.
+    So a copy under another name draws the look too.
+- Antonio ships in `mods/space-patrol/fonts/`, with its license, the SIL Open Font License.
+  `THIRD-PARTY-NOTICES` names it.
+- `install.sh` copies `space-patrol-lcars.json` only when the person has no layout of that name, and prints what it did.
+  So a person's own panels in that file stay.
+  It copies the theme file `themes/space-patrol-lcars.json` the same way.
+- `README.md` describes the LCARS look and "Look".
+  It says that the look is fan-made, not affiliated with Star Trek's owners.
+  It says that a theme picked in Herdr overrides the LCARS colors.
 
 ## Watch out
 
@@ -577,8 +755,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
 - The auto sort assumes one sidebar copy.
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
-- A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar waits.
+- A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
+- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm, the profile column or the brand row.
+  Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
+- In gpui, a number for `line_height` is a multiple of the text size, not pixels.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
@@ -594,6 +775,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A copy made while an empty right sidebar shows has no saved memory either, so it hides that column.
 - Space Patrol does not see a show and then a hide between two of its ticks.
   It can still count that column as hidden by itself.
+- A layout's `colors` apply in both light and dark mode.
+- A theme that the person picks does not override a layout's `colors`.
+  So the LCARS palette is a theme file, and the LCARS layout sets no `colors`.
+- A popup's content is not clipped to rounded corners.
+- A check of a changed font proves nothing in an app that already loaded it: restart the app first.
+- A layout's `ui_font` changes all text of all mods, names and paths too.
+- `panels.js` keeps its right sidebar memory per layout name, so two layouts never share it.
+- Herdr's `tabs` mod keeps each space's open panel in its own `localStorage`, not in shared state.
+- A popup keeps the size it opened with.
+  So the LCARS frame ends with its content, and the rest of the popup is clear.
 
 ## Done when
 
@@ -695,3 +886,57 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A drag back to 160px or wider shows the bar, with names or icons as fits that width.
 - In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar.
 - In a narrow left sidebar, no icon or button of a space's frame draws over the frame's border.
+- "LCARS" under "Look" shows `space-patrol-lcars`, and "Standard" then shows the layout from before, also a person's own with Space Patrol.
+- After a switch in Herdr from a person's own layout with Space Patrol to `space-patrol-lcars`, "Standard" shows that layout.
+- After a restart with the LCARS look shown, "Standard" shows the layout from before.
+- With the layout from before removed, "Standard" shows `space-patrol`, and `main` when that is gone too.
+- With no `space-patrol-lcars` layout, "LCARS" is disabled and reads "Run install.sh".
+- A copy of `space-patrol-lcars` under another name shows the look in every view, and "Look" reads "LCARS".
+- Herdr's Settings list the layout as "Space Patrol LCARS".
+- After `layout.switch` in Herdr, "Look" shows the look of the shown layout.
+- "Defaults" with the LCARS look on leaves the look on, and the standard look keeps its "Active space color".
+- In the LCARS look, demo mode shows demo tabs, and a click, the + button or the wheel on them changes no real tab.
+- With the LCARS look on, the Settings dialog has no "Active space color".
+- With the LCARS look on, light and dark mode give the same colors, in panels and terminals.
+- In the LCARS look, section headers and buttons are in Antonio capitals, and a space named `web-app` reads `web-app`.
+- In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar.
+- In the LCARS top bar, a double-click renames a tab, a drag moves it, and the close button closes the active tab.
+- In the LCARS top bar, a right-click on a tab opens Herdr's tab menu, and + opens its new menu.
+- With more tabs than fit, the wheel or a swipe switches tabs, and the active tab stays in view.
+- A tab with a zoomed pane reads "Z" after its name.
+- With `window().buttons` set, the top bar's minimize, maximize and close window buttons work.
+- On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
+- A drag on an empty part of the top bar moves the window.
+- With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
+- In the LCARS look, Herdr's pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
+- With the LCARS look on, a theme picked in Herdr changes its colors.
+- With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
+- In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
+- A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow.
+- In the LCARS look, a blocked mark is a `blocked` tile with a dark "!".
+- In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
+- In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile.
+- In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings.
+- In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.
+- In demo mode, in both looks, a swipe, `ctrl-alt-1` and "Switch to profile 1" do nothing.
+- In the LCARS look, the drop line between cards is `foreground`, and the right tab strip's is `accent`.
+- In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs.
+- In the LCARS look, a swipe over the profile column switches profiles.
+- In the LCARS look on a rail, an empty space's two buttons are stacked.
+- In the LCARS look, a drag on the top or bottom arm does not move the window.
+- In the LCARS look, a rail shows the list and `»`, and the profile column shows plain color blocks.
+- In the LCARS look on a rail, each tab and pane row's status mark is visible, and no header shows a pin.
+- In the LCARS look on a rail, a folded card of a remote space with a status mark shows the mark and no globe.
+- With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons.
+- With more profiles than the column holds, the column scrolls and ⋯ stays visible.
+- An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
+- The active card is `accent` and has a detached end cap, folded or open, and its open spine is wider than the others'.
+- A drag or an auto sort of an inactive space leaves its card's color as it was.
+- In the LCARS look, the open tab is filled and closed tabs are outlined, in both tab strips.
+- `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
+- "LCARS" under "Look" does nothing on a copy of the LCARS layout.
+- With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
+- A change of "Look" in the Settings dialog closes it.
+- In the LCARS look, a tan block fills the right tab strip after the last tab.
+- In the LCARS look, a home tab's agent card shows a status mark before its status chip.
+- In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.

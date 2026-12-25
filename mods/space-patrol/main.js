@@ -14,17 +14,23 @@
 //   settings      the settings dialog
 //   tabs          the right sidebar's tab strip (a stack's header)
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
+//   part          the LCARS window frame: top, column or bottom (frame.js), and its top bar, tabs (bar.js)
 
-import { View, div, svg, image } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
+import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
-import { AgentWork, activityText, tokens, LIVE } from "./agents.js";
+import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
 import { initHome, homeView } from "./home.js";
+import { initPart, partView } from "./frame.js";
+import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
+import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, KEPT, standardLayout, noteStandard } from "./look.js";
+import { label as caps, cardHead, cardBody, disc, shell } from "./lcars.js";
+import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
 import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, remoteFolder, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
 import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf, worktreeChoices, editorGroups } from "./editors.js";
@@ -40,7 +46,6 @@ const groupOf = (status) => GROUPS[status] ?? 3;
 // A machine whose layout Herdr has read; null, this computer, always counts.
 const machineReady = (name) => name === null || machines().some((m) => m.name === name && m.layout === "ready");
 
-const CHROME = "mods/workspace-chrome/";
 // The active space's header and frame: one color in light and dark themes alike
 // (burnt yellow unless the settings say otherwise), with dark or white text,
 // whichever reads better on it.
@@ -52,7 +57,6 @@ function inkOn(hex) {
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const highlight = () => (HEX.test(prefs().highlight) ? prefs().highlight : PREFS_DEFAULT.highlight);
 const SWATCHES = ["#d4a017", "#e07b39", "#d9534f", "#d6589b", "#8e6bd8", "#4a7fd6", "#1f9e9e", "#4a9e52"];
-const icon = (name, size = 12) => svg(`${CHROME}${name}.svg`).size(size).flex_none();
 const ICONS = ["💼", "🏠", "🧪", "🛠", "📚", "🎮", "⭐", "🌐", "🚀", "🎨"];
 // "<1m", "4m", "2h", "3d".
 function ago(at) {
@@ -62,35 +66,9 @@ function ago(at) {
 
 // Background shells listed under an agent; the rest fold into one line.
 const SHELLS_SHOWN = 2;
-const WORDS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
-
-// "#rrggbb" darkened to `f` of its brightness; anything else as it is.
-function shade(hex, f) {
-  const m = /^#([0-9a-f]{6})/i.exec(hex ?? "");
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  return "#" + [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * f).toString(16).padStart(2, "0")).join("");
-}
-
 // "Working for 3m", "Done 3m ago": an agent's status with how long it has held it.
 function statusTip(status, since) {
   return status === "done" ? `${WORDS.done} ${ago(since)} ago` : `${WORDS[status]} for ${ago(since)}`;
-}
-
-// Status as a shape, never only a color.
-function mark(t, status, key) {
-  const box = h_flex().id(`mark-${key}`).w(14).flex_none().items_center().justify_center();
-  if (status === "working") return box.tooltip(WORDS.working).child(icon("spinner", 12).text_color(t.working).spin(900));
-  if (status === "blocked") return box.tooltip(WORDS.blocked).child(div().size(14).rounded(4).bg(shade(t.blocked, 0.72))
-    .text_size(10).font_bold().text_color("#ffffff").flex().items_center().justify_center().child("!"));
-  if (status === "done") return box.tooltip(WORDS.done).child(icon("check", 12).text_color(t.done));
-  if (status === "idle") return box.tooltip(WORDS.idle).child(div().size(7).rounded(4).border(1.5).border_color(t.idle ?? t.dim));
-  return box;
-}
-
-function programIcon(t, p, size = 14) {
-  if (!p?.icon) return icon("terminal", size).text_color(t.muted);
-  return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.foreground) : image(p.icon).w(size).h(size).flex_none();
 }
 
 // What a pane shows: its given name, an agent's title, or the program and what it set.
@@ -102,31 +80,25 @@ function paneLabel(p, own = null) {
   return p.title && p.title !== prog ? `${prog} · ${p.title}` : prog || p.title || "terminal";
 }
 
-// A tab's name as Herdr's tab bar shows it (from the shipped tabs mod): a name
-// the person gave, else its lead pane's live agent title, else its program.
-const clean = (text) => (text ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
-const leadPane = (mine) => mine.find((p) => p.program?.agent) ?? mine[0];
-function tabLabel(tab, lead, own = null) {
-  const prog = lead?.program?.name;
-  const base = tab.named ? tab.name : prog ?? "Terminal";
-  if (!lead?.program?.agent) return base;
-  if (own && (tab.name === prog || !tab.named)) return own;
-  const live = clean(lead.title);
-  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
-  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
-  return (tab.name === prog || !tab.named) && telling ? live : base;
-}
-
+// The parts of the menus and dialogs, in both looks.
 function button(t, id, label, primary, action) {
-  return h_flex().id(id).h(30).px(12).flex_none().items_center().rounded(8).border_1()
-    .border_color(primary ? t.solid : t.input).bg(primary ? t.solid : t.raised)
-    .text_color(primary ? t.solid_foreground : t.foreground).text_size(12.5).font_medium()
-    .cursor_pointer().hover((s) => s.opacity(0.88)).on_click(action).child(label);
+  const el = h_flex().id(id).h(30).flex_none().items_center().border_1().cursor_pointer().hover((s) => s.opacity(0.88)).on_click(action);
+  if (lcars()) return el.px(18).rounded(15).border_color(primary ? t.accent : t.input)
+    .when(primary, (el) => el.bg(t.accent))
+    .text_color(primary ? t.accent_foreground : t.foreground).child(caps(label, 15));
+  return el.px(12).rounded(8).border_color(primary ? t.solid : t.input).bg(primary ? t.solid : t.raised)
+    .text_color(primary ? t.solid_foreground : t.foreground).text_size(12.5).font_medium().child(label);
 }
 
-function field(t, label, input, { hint = null, extra = null } = {}) {
+// A section label; `named` when the text is a name, which keeps its case.
+function fieldLabel(t, text, named = false) {
+  if (lcars() && !named) return caps(text, 14).text_color(t.muted);
+  return div().text_size(12).font_medium().text_color(t.muted).child(text);
+}
+
+function field(t, label, input, { hint = null, extra = null, named = false } = {}) {
   return v_flex().gap(6)
-    .child(div().text_size(12).font_medium().text_color(t.muted).child(label))
+    .child(fieldLabel(t, label, named))
     .child(h_flex().gap(8)
       .child(div().flex_1().min_w(0).h(34).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
         .child(Input.new(input).w_full().text_size(13).text_color(t.foreground)))
@@ -134,29 +106,63 @@ function field(t, label, input, { hint = null, extra = null } = {}) {
     .when(Boolean(hint), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(hint)));
 }
 
-function popupItem(t, overlay, key, label, action, { right = null, danger = false, outlined = false } = {}) {
-  return h_flex().id(key).h(28).px(10).gap(8).items_center().rounded(6).cursor_pointer()
+// A choice in a dialog. LCARS fills the chosen one and checks it.
+function choiceChip(t, id, on, enabled = true) {
+  const look = lcars();
+  const el = h_flex().id(id).h(26).gap(5).items_center();
+  if (look) el.px(11).rounded(13).bg(on ? t.accent : t.raised).text_color(on ? t.accent_foreground : t.foreground);
+  else el.px(8).rounded(6).border_1().border_color(on ? t.foreground : t.border);
+  if (on) {
+    if (look) el.font_bold().child(icon("check", 11).text_color(t.accent_foreground));
+    else el.bg(t.selected).font_semibold();
+  }
+  if (enabled) {
+    el.cursor_pointer();
+    if (!look || !on) el.hover((st) => st.bg(t.hover));
+  }
+  return el;
+}
+
+// `named`: the label holds a name or a command, which keeps its case in LCARS.
+function popupItem(t, overlay, key, label, action, { right = null, danger = false, outlined = false, named = false } = {}) {
+  const look = lcars();
+  return h_flex().id(key).h(28).px(10).gap(8).items_center().rounded(look ? 14 : 6).cursor_pointer()
+    .when(look, (el) => el.flex_none())
     .text_color(danger ? t.blocked : t.foreground).hover((s) => s.bg(t.hover))
     .when(outlined, (el) => el.border_1().border_color(t.foreground))
     .on_click(() => { closeOverlay(overlay); action(); })
-    .child(div().flex_1().min_w(0).truncate().child(label))
+    .child(div().flex_1().min_w(0).truncate().child(look && !named ? caps(label, 15) : label))
     .when(Boolean(right), (el) => el.child(right));
 }
-const separator = (t) => div().h(1).mx(6).my(4).bg(t.border);
-const section = (t, text) => div().px(10).pt(6).pb(3).text_size(11).text_color(t.dim).child(text);
+const separator = (t) => (lcars() ? div().h(3).flex_none().mx(6).my(4).rounded(2).bg(t.ansi5) : div().h(1).mx(6).my(4).bg(t.border));
+const rule = (t) => div().h(1).flex_none().bg(lcars() ? t.ansi5 : t.border);
+const section = (t, text) => div().px(10).pt(6).pb(3).text_size(11).text_color(t.dim)
+  .when(lcars(), (el) => el.flex_none()).child(lcars() ? caps(text, 13) : text);
 
-// Selects the first space of the profile in `recent` (space ids, the last visited first), else its first space.
-function switchProfile(id, recent = []) {
-  const d = { ...data(), active: id };
-  save({ active: id });
-  const sp = spaces();
-  const front = sp.find((s) => s.active);
-  if (front && profileOf(front.id, d) === id) return;
-  const mine = sp.filter((s) => profileOf(s.id, d) === id);
-  const last = recent.find((x) => mine.some((s) => s.id === x));
-  const target = last ?? mine[0]?.id;
-  if (target) run("space.select", { id: target });
+// The content of a menu or dialog. In LCARS, `framed` puts the elbow around it.
+function content(t, id, dialog = false) {
+  const el = v_flex().id(id);
+  if (lcars()) {
+    el.min_h(0).overflow_y_scroll().bg(t.popover).rounded_l(14).text_color(t.foreground);
+    return dialog ? el.pl(18).pr(20).py(16).gap(13) : el.pl(4).pr(6).py(6).gap(1).text_size(12.5);
+  }
+  if (dialog) return el.w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground);
+  return el.size_full().p(5).gap(1).bg(t.popover).text_size(12.5);
 }
+
+// `title` is for the LCARS frame's top bar; the standard look draws its own heading.
+// A popup is as tall as it was opened, so its frame sits at the top and ends with its content.
+function framed(t, body, { title = null, dialog = false } = {}) {
+  if (!lcars()) return body;
+  const frame = shell(t, body, title);
+  return dialog ? frame : v_flex().size_full().child(frame);
+}
+// What a menu or dialog shows once its space or profile is gone.
+function gone(t, text, dialog = false) {
+  if (!lcars()) return v_flex().p(dialog ? 20 : 10).bg(t.popover).child(text);
+  return framed(t, content(t, "gone", dialog).child(text), { dialog });
+}
+const heading = (text) => div().text_size(15).font_semibold().child(text);
 
 // Focuses the agent that most recently began to wait for input, other than the focused one.
 function toWaiting() {
@@ -173,24 +179,21 @@ function moveProfile(id, by) {
   save({ profiles });
 }
 
-const openSettings = () => openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { settings: true } });
-const openSpaceSettings = (id) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { spaceSettings: id } });
+const openSettings = () => openOwn({ mod: MOD, kind: "dialog", width: 460, props: { settings: true } });
+const openSpaceSettings = (id) => openOwn({ mod: MOD, kind: "dialog", width: 480, props: { spaceSettings: id } });
 
 // `kind`: "popup" at the pointer, or a centered "dialog". `cwd` serves only when `pane` is null.
 // Tall enough for the header and every editor it may list; a longer list scrolls.
 function openEditorOverlay(kind, space, pane, cwd = null) {
   const rows = BUILTINS.length + customEditors(prefs().editors).length;
   const size = kind === "popup" ? { width: 300, height: Math.min(40 + 29 * rows, 420) } : { width: 320 };
-  openOverlay({ mod: MOD, kind, ...size, props: { editorMenu: { space, pane, cwd } } });
+  openOwn({ mod: MOD, kind, ...size, props: { editorMenu: { space, pane, cwd } } });
 }
 
 function selectTab(space, tab) {
   if (!space.active) run("space.select", { id: space.id });
   run("tab.select", { id: tab.id });
 }
-
-// The sidebar's rail goes by its width: a drag of its edge narrows it too.
-const onRail = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
 
 function unfoldSidebar() {
   setShared("sidebar.collapsed", false);
@@ -201,6 +204,7 @@ export default class SpacesPlus extends View {
   init(_props, cx) {
     const p = props() ?? {};
     this.overlay = p.overlay;
+    if (p.part) return initPart(this, p.part, cx);
     if (p.home) return this.initHome(p, cx);
     if (p.menu) { this.role = "menu"; this.target = p.menu; return; }
     if (p.add) return this.initAdd(p, cx);
@@ -235,7 +239,6 @@ export default class SpacesPlus extends View {
     this.back = null; // where Esc returns: { pane, terminal } from focused()
     this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
     this.pruned = 0;
-    this.recent = []; // space ids, the last visited first
     this.switching = null; // while alt is held: { list, at, stay, last }
     this.pressed = null; // a space whose header is held down (a drag)
     this.over = null;
@@ -243,8 +246,8 @@ export default class SpacesPlus extends View {
     // Where the sidebar reads what it draws: Herdr and the mod's readings, or the demo's.
     this.live = { spaces, panes, terminals, agents, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a),
       title: (a) => { const id = this.agents.get(a)?.id; return id ? USAGE.claude.of(id)?.title ?? null : null; } };
-    this.demo = null;
-    this.src = this.live;
+    this.demo = LIVE.demo;
+    this.src = this.demo ?? this.live;
     if (checking()) return;
     cx.spawn(async (cx) => { await migrate(); cx.notify(); });
     cx.timer.every(400, (cx) => this.tick(cx));
@@ -265,7 +268,7 @@ export default class SpacesPlus extends View {
         else if (c === "openInEditor") this.editorForFocused();
         else if (/^profile[1-9]$/.test(c)) this.toProfile(Number(c.slice(7)));
         else if (c === "waiting") toWaiting();
-        else if (c === "demo") LIVE.demo = this.demo = this.demo ? null : demoSource();
+        else if (c === "demo") { LIVE.demo = this.demo = this.demo ? null : demoSource(); tellDemoChanged(); }
         cx.notify();
       }
     });
@@ -404,13 +407,13 @@ export default class SpacesPlus extends View {
   // The profile at `n` (from 1) in the selector.
   toProfile(n) {
     const p = data().profiles[n - 1];
-    if (p) switchProfile(p.id, this.recent);
+    if (p && !this.demo) switchProfile(p.id, RECENT.ids);
   }
 
   // Spaces visited, the last first. Spaces passed while alt is held don't count.
   visit(id) {
     if (!id || this.switching) return;
-    this.recent = [id, ...this.recent.filter((x) => x !== id)].slice(0, HISTORY_MAX);
+    RECENT.ids = [id, ...RECENT.ids.filter((x) => x !== id)].slice(0, HISTORY_MAX);
   }
 
   // alt-tab: a step `by` down (1) or up (-1) the recent spaces, as an app switcher.
@@ -420,7 +423,7 @@ export default class SpacesPlus extends View {
     let w = this.switching;
     if (!w) {
       const sp = herdrSpaces(), ids = new Set(sp.map((s) => s.id)), front = sp.find((s) => s.active)?.id;
-      const list = [front, ...this.recent.filter((x) => x !== front)].filter((x) => x && ids.has(x));
+      const list = [front, ...RECENT.ids.filter((x) => x !== front)].filter((x) => x && ids.has(x));
       if (list.length < 2) return;
       w = this.switching = { list, at: 0, stay: this.handle.is_focused() };
       this.takeFocus();
@@ -553,6 +556,7 @@ export default class SpacesPlus extends View {
     if (w && Date.now() - w.last > SWITCH_MS) { this.endSwitch(true); cx.notify(); }
     this.handleRequest(cx);
     syncLayout(this, prefs());
+    noteStandard(this);
     // In case the sidebar's size changes before layout() has the new width.
     if (onRail() !== this.rail) cx.notify();
     this.recordFolders(cx);
@@ -615,7 +619,7 @@ export default class SpacesPlus extends View {
   }
 
   openNewSpace() {
-    openOverlay({ mod: MOD, kind: "dialog", width: 460, props: { newSpace: true } });
+    openOwn({ mod: MOD, kind: "dialog", width: 460, props: { newSpace: true } });
   }
 
   // A folded space opens when it gets a new tab, from any source.
@@ -632,25 +636,6 @@ export default class SpacesPlus extends View {
     const next = { ...folded };
     for (const id of open) delete next[id];
     save({ folded: next });
-  }
-
-  // A two-finger horizontal swipe: one profile per gesture, fingers right for the previous one.
-  // It returns to the space last visited in that profile.
-  // After a switch, the rest of the gesture and its momentum do nothing.
-  swipe(e) {
-    const now = Date.now();
-    const w = this.swiping;
-    if (!w || e.touch_phase === "started" || now - w.at > 300) this.swiping = { x: 0, done: false, at: now };
-    const s = this.swiping;
-    s.at = now;
-    if (s.done || Math.abs(e.delta.x) <= Math.abs(e.delta.y)) return;
-    s.x += e.delta.x;
-    if (Math.abs(s.x) < 80) return;
-    s.done = true;
-    const d = data();
-    const i = d.profiles.findIndex((p) => p.id === activeProfile(d).id);
-    const next = d.profiles[i + (s.x > 0 ? -1 : 1)];
-    if (i >= 0 && next) switchProfile(next.id, this.recent);
   }
 
   toggleFold(id) {
@@ -767,33 +752,41 @@ export default class SpacesPlus extends View {
     const folded = Boolean(d.folded[s.id]);
     const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
     // Text on the header block: the ink for the active space's color, the theme's elsewhere.
-    const active = highlight();
-    const ink = s.active ? inkOn(active) : { fg: t.foreground, dim: t.dim, hover: t.hover };
+    // In the LCARS look, the header and frame take the card's color, with one ink on all of them.
+    const look = this.look, tight = look && this.rail;
+    const color = look ? cardColor(t, s) : highlight();
+    const ink = look ? { fg: t.accent_foreground, dim: t.accent_foreground, hover: `${t.accent_foreground}2e` }
+      : s.active ? inkOn(color) : { fg: t.foreground, dim: t.dim, hover: t.hover };
     const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
       .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
       .on_click((_e, cx) => { cx.stop_propagation(); action(); })
       .child(child);
-    const row = h_flex().h(30).px(6).gap(6).items_center()
-      .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+    const status = folded && s.status && s.status !== "idle" ? mark(t, s.status, `fold-${s.id}`) : null;
+    const name = div().flex_1().min_w(0).truncate().text_color(ink.fg).child(s.name);
+    // A folded card on a rail drops its padding, and with a status mark its globe, so the mark fits.
+    const row = h_flex().h(30).px(tight && folded ? 0 : 6).gap(tight && folded ? 0 : 6).items_center()
+      .child(div().id(`fold-${s.id}`).size(look ? 20 : 18).flex_none().flex().items_center().justify_center().rounded(4)
         .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg))
         .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
         .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
-      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(ink.fg).child(s.name))
-      .when(Boolean(s.machine), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
-      .when(Boolean(home) && !folded, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
-      .when(folded && s.status && s.status !== "idle", (el) => el.child(mark(t, s.status, `fold-${s.id}`)))
+      .child(look ? name.font_bold().text_size(13.5) : name.font_medium())
+      .when(Boolean(s.machine) && !(tight && status), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
+      .when(Boolean(home) && !folded && !tight, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
+      .when(Boolean(status), (el) => el.child(look ? disc(t, status) : status))
       .when(!folded, (el) => el.child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12))))
       .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
     const g = s.machine ? null : this.src.git(s.folder);
     const path = folded ? null : g ? this.gitLine(t, s, g, ink)
       : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
     // The header row and its git or folder line, on one background.
-    // Flush with the frame: rounded only on top, inside the frame's border (folded: nothing is below).
     const locked = prefs().autoSort && this.demo;
-    const header = v_flex().id(`head-${s.id}`).overflow_hidden().rounded_t(8).when(folded, (el) => el.rounded_b(8)).cursor_pointer()
-      .bg(s.active ? active : t.selected)
+    const outlined = this.cursorOn(`s:${s.id}`);
+    // The standard header is flush with the frame: rounded only on top, inside its border (folded: nothing is below).
+    const header = (look ? cardHead(t, { id: s.id, color, folded, active: s.active, outlined, rows: [row, path] }) : v_flex().id(`head-${s.id}`).overflow_hidden().rounded_t(8).when(folded, (el) => el.rounded_b(8))
+      .bg(s.active ? color : t.selected)
       .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
-      .when(this.cursorOn(`s:${s.id}`), (el) => el.border_1().border_color(t.foreground))
+      .when(outlined, (el) => el.border_1().border_color(t.foreground)))
+      .cursor_pointer()
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => this.openMenu(s.id))
       .on_mouse_down("left", () => { if (!locked) { this.pressed = s.id; this.over = s.id; } })
@@ -805,22 +798,23 @@ export default class SpacesPlus extends View {
         this.pressed = null; this.over = null;
         if (!locked && from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
         cx.notify();
-      })
-      .child(row)
-      .when(Boolean(path), (el) => el.child(path));
+      });
+    if (!look) header.child(row).when(Boolean(path), (el) => el.child(path));
     this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
     // Dragged over: a line where it would land, above when it moves up.
     const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
     const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
     // The header and the body clip, not the frame: the drop line is drawn outside it.
-    return v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8).rounded(9)
-      .border_1().border_color(s.active ? active : t.border).bg(t.surface)
+    const box = v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8)
+      .when(!look, (el) => el.rounded(9).border_1().border_color(s.active ? color : t.border).bg(t.surface))
       .when(!locked && this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
-      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent)
+      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(look ? t.foreground : t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
-      .child(header)
-      .when(body.length > 0, (el) => el.child(v_flex().p(3).overflow_hidden().rounded_b(8).children(body)));
+      .child(header);
+    if (!body.length) return box;
+    return box.child(look ? cardBody(t, { color, active: s.active, rows: body })
+      : v_flex().p(3).overflow_hidden().rounded_b(8).children(body));
   }
 
   // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
@@ -915,47 +909,58 @@ export default class SpacesPlus extends View {
     const lead = leadPane(mine);
     const label = tab.named ? tab.name : !single ? tabLabel(tab, lead, lead?.terminal ? this.src.title(lead.terminal) : null) : first ? this.label(first) : tab.name;
     const on = s.active && tab.active;
+    // On an LCARS rail the right end is cut, so a row's mark comes first.
+    const look = this.look, tight = look && this.rail;
     this.nav.push({ key: `t:${tab.id}`, space: s, tab, pane: single ? first : null, target: single ? first : lead });
-    const row = h_flex().id(`tab-${tab.id}`).h(26).pl(10).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
+    const state = mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`);
+    const row = h_flex().id(`tab-${tab.id}`).h(26).pl(tight ? 4 : 10).pr(6).gap(tight ? 3 : 7).items_center().rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
+      .when(on && look, (el) => el.font_semibold())
       .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
       .when(this.cursorOn(`t:${tab.id}`), (el) => el.border_1().border_color(t.foreground))
       .when(single && Boolean(first?.terminal), (el) => el.tooltip(this.agentTip(first, this.src.work(first.terminal))))
       .on_click(() => selectTab(s, tab))
       .on_mouse_down("right", () => this.openEditorMenu(s, single ? first : lead))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
+      .when(tight, (el) => el.child(state))
       .child(single ? programIcon(t, first?.program) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
-      .child(mark(t, single ? first?.status ?? tab.status : tab.status, `tab-${tab.id}`));
+      .when(!tight, (el) => el.child(state));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
-    return [row, ...mine.flatMap((p, i) => [(this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p, target: p }), h_flex()).id(`pane-${p.pane}`).h(24).pl(29).pr(6).gap(7).items_center().rounded(6).cursor_pointer()
-      .hover((st) => st.bg(t.hover))
-      .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
-      .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
-      .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
-      .on_mouse_down("right", () => this.openEditorMenu(s, p))
-      .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
-      .child(programIcon(t, p.program, 13))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
-      .child(mark(t, p.status, `pane-${p.pane}`)),
-      ...this.details(t, s, tab, p, 46)])];
+    return [row, ...mine.flatMap((p, i) => {
+      this.nav.push({ key: `p:${p.pane}`, space: s, tab, pane: p, target: p });
+      const state = mark(t, p.status, `pane-${p.pane}`);
+      const pane = h_flex().id(`pane-${p.pane}`).h(24).pl(tight ? 4 : 29).pr(6).gap(tight ? 3 : 7).items_center().rounded(6).cursor_pointer()
+        .hover((st) => st.bg(t.hover))
+        .when(this.cursorOn(`p:${p.pane}`), (el) => el.border_1().border_color(t.foreground))
+        .when(Boolean(p.terminal), (el) => el.tooltip(this.agentTip(p, this.src.work(p.terminal))))
+        .on_click(() => { selectTab(s, tab); run("pane.focus", { pane: p.pane }); })
+        .on_mouse_down("right", () => this.openEditorMenu(s, p))
+        .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
+        .when(tight, (el) => el.child(state))
+        .child(programIcon(t, p.program, 13))
+        .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
+        .when(!tight, (el) => el.child(state));
+      return [pane, ...this.details(t, s, tab, p, 46)];
+    })];
   }
 
   emptyRow(t, s) {
-    const d = this.src.data();
-    const chip = (key, label, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(6).border_1().border_color(t.border)
+    const d = this.src.data(), look = this.look;
+    const chip = (key, text, action) => h_flex().id(key).h(24).px(8).gap(5).items_center().rounded(look ? 12 : 6).border_1().border_color(t.border)
       .text_size(12).text_color(t.muted).cursor_pointer().hover((st) => st.bg(t.hover).text_color(t.foreground))
-      .on_click(action).child(icon("plus", 10)).child(label);
-    return h_flex().px(10).py(4).gap(6)
-      .child(chip(`empty-term-${s.id}`, "Terminal", () => newTab(s)))
+      .on_click(action).child(icon("plus", 10)).child(text);
+    const stacked = look && this.rail;
+    return (stacked ? v_flex().px(2).py(4).gap(4) : h_flex().px(look ? 8 : 10).py(4).gap(6))
+      .child(chip(`empty-term-${s.id}`, look ? caps("Terminal", 13) : "Terminal", () => newTab(s)))
       .child(chip(`empty-agent-${s.id}`, this.runIn(s, d)[0], () => newTab(s, this.argvIn(s, d))));
   }
 
   openMenu(id) {
-    openOverlay({ mod: MOD, kind: "popup", width: 230, height: 360, props: { menu: id } });
+    openOwn({ mod: MOD, kind: "popup", width: 230, height: 360, props: { menu: id } });
   }
   openAdd(id) {
-    openOverlay({ mod: MOD, kind: "popup", width: 240, height: 320, props: { add: id } });
+    openOwn({ mod: MOD, kind: "popup", width: 240, height: 320, props: { add: id } });
   }
   // From a row: `p` is the pane whose folder it opens, or null. Not for another machine's panes,
   // nor the demo's made-up folders, nor a pane with no folder to fall back on.
@@ -987,32 +992,34 @@ export default class SpacesPlus extends View {
     const active = activeProfile(d);
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
+    const look = this.look = lcars();
+    this.rail = onRail();
+    const tight = look && this.rail;
     const otherHead = h_flex().id("other-head").h(26).px(8).mt(4).gap(6).items_center().rounded(6).cursor_pointer()
-      .text_size(11.5).text_color(t.dim).hover((st) => st.bg(t.hover))
+      .text_size(look ? 12 : 11.5).text_color(t.dim).hover((st) => st.bg(t.hover))
       .on_click((_e, cx) => {
         this.otherFolded = !this.otherFolded;
         try { localStorage.setItem("other.folded", this.otherFolded ? "1" : "0"); } catch {}
         cx.notify();
       })
       .child(icon(this.otherFolded ? "chevron-right" : "chevron-down", 11))
-      .child(div().flex_1().child("Other spaces"))
+      .child(look ? caps("Other spaces", 13).flex_1() : div().flex_1().child("Other spaces"))
       .child(div().child(String(other.length)));
     const list = [
       ...mine.map((s) => this.frame(t, s, ps, d)),
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
-    this.rail = onRail();
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
-      .on_scroll_wheel((e) => this.swipe(e))
+      .on_scroll_wheel((e) => swipe(e))
       .on_size_change((_size, cx) => cx.notify())
       .size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().h(31).pl(16).pr(10).gap(8).flex_none().items_center().text_size(11.5).text_color(t.dim)
-        .child("Spaces")
+      .child(h_flex().h(31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
+        .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
         .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
         .child(div().flex_1())
-        .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6)
+        .child(div().id("space-new").size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
           .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("New space")
           .on_click(() => this.openNewSpace()).child(icon("plus", 14))))
       .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()
@@ -1022,7 +1029,7 @@ export default class SpacesPlus extends View {
       .when(this.rail, (el) => el.child(h_flex().h(28).flex_none().items_center().justify_center()
         .child(div().id("unfold").text_size(13).text_color(t.dim).hover((st) => st.text_color(t.foreground))
           .on_click(unfoldSidebar).child("»"))))
-      .when(!this.rail, (el) => el.child(this.profileBar(t, d, sp)));
+      .when(!this.rail && !look, (el) => el.child(this.profileBar(t, d, sp)));
   }
 
   // Next to "Spaces" while the pointer pauses the auto sort: a clock, brighter when spaces wait to move.
@@ -1039,10 +1046,7 @@ export default class SpacesPlus extends View {
   // A segment says when a space in it needs you ("!2") or finished ("✓1").
   // When a name would not fit in an equal share, only the active segment shows its name.
   profileBar(t, d, sp) {
-    const counts = (p) => {
-      const mine = sp.filter((s) => profileOf(s.id, d) === p.id);
-      return { blocked: mine.filter((s) => s.status === "blocked").length, finished: mine.filter((s) => s.status === "done").length };
-    };
+    const counts = (p) => profileCounts(p, sp, d);
     const badges = ({ blocked, finished }) => (blocked ? 5 + 7 * (String(blocked).length + 1) : 0) + (finished ? 5 + 7 * (String(finished).length + 1) : 0);
     const need = (p) => 16 + 15 + 5 + p.name.length * 7 + badges(counts(p));
     const share = this.barWidth / Math.max(1, d.profiles.length);
@@ -1057,7 +1061,7 @@ export default class SpacesPlus extends View {
         .when(on, (el) => el.bg(t.selected).text_color(t.foreground).font_semibold())
         .when(!on, (el) => el.text_color(t.muted).hover((st) => st.bg(t.hover)))
         .tooltip(on ? p.name : `Switch to ${p.name}`)
-        .on_click(() => switchProfile(p.id))
+        .on_click(() => { if (!this.demo) switchProfile(p.id); })
         .child(div().flex_none().text_size(13).child(p.icon || "◆"))
         .when(named, (el) => el.child(div().min_w(0).truncate().text_size(12).child(p.name)))
         .when(blocked > 0, (el) => el.child(div().flex_none().text_size(11).font_bold().text_color(t.blocked).child(`!${blocked}`)))
@@ -1069,7 +1073,7 @@ export default class SpacesPlus extends View {
         .children(d.profiles.map(segment)))
       .child(div().id("profile-more").size(24).flex_none().flex().items_center().justify_center().rounded(6)
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Profile menu")
-        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } }))
+        .on_click(() => { if (!this.demo) openProfileMenu(); })
         .child("⋯"));
   }
 
@@ -1078,7 +1082,7 @@ export default class SpacesPlus extends View {
   menuView(t) {
     const s = spaces().find((x) => x.id === this.target);
     const o = this.overlay;
-    if (!s) return v_flex().p(10).bg(t.popover).child("Space closed");
+    if (!s) return gone(t, "Space closed");
     const d = data(), home = homeTab(s);
     const mine = profileOf(s.id, d);
     const close = () => openOverlay({ mod: "confirm", kind: "dialog", width: 400,
@@ -1088,9 +1092,9 @@ export default class SpacesPlus extends View {
       else openOverlay({ mod: "confirm", kind: "dialog", width: 400,
         props: { title: `Unpin ${s.name}?`, detail: "It has no other tab, so the space closes.", command: { name: "space.close", args: { id: s.id, confirmed: true } } } });
     };
-    return v_flex().id("menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+    return framed(t, content(t, "menu")
       .child(popupItem(t, o, "m-term", "New terminal", () => ask("newTab", { space: s.id })))
-      .child(popupItem(t, o, "m-agent", `New ${this.runIn(s, d)[0]}`, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d) })))
+      .child(popupItem(t, o, "m-agent", `New ${this.runIn(s, d)[0]}`, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d) }), { named: true }))
       .child(separator(t))
       .child(home ? popupItem(t, o, "m-unpin", "Unpin", unpin) : popupItem(t, o, "m-pin", "Pin (keep when empty)", () => addHome(s.id)))
       .child(popupItem(t, o, "m-settings", "Space settings…", () => openSpaceSettings(s.id)))
@@ -1098,12 +1102,12 @@ export default class SpacesPlus extends View {
       .child(separator(t))
       .child(section(t, "Profile"))
       .children(d.profiles.map((p) => popupItem(t, o, `m-prof-${p.id}`, `${p.icon || "◆"}  ${p.name}`,
-        () => save({ of: { ...data().of, [s.id]: p.id } }), { right: p.id === mine ? icon("check", 12) : null })))
+        () => save({ of: { ...data().of, [s.id]: p.id } }), { right: p.id === mine ? icon("check", 12) : null, named: true })))
       .child(popupItem(t, o, "m-prof-none", "None (Other)", () => {
         const of = { ...data().of }; of[s.id] = ""; save({ of });
       }, { right: !mine ? icon("check", 12) : null }))
       .child(separator(t))
-      .child(popupItem(t, o, "m-delete", "Delete space…", close, { danger: true }));
+      .child(popupItem(t, o, "m-delete", "Delete space…", close, { danger: true })));
   }
 
   // ---- "+" menu ----
@@ -1132,24 +1136,24 @@ export default class SpacesPlus extends View {
   addView(t) {
     const s = spaces().find((x) => x.id === this.target);
     const o = this.overlay;
-    if (!s) return v_flex().p(10).bg(t.popover).child("Space closed");
+    if (!s) return gone(t, "Space closed");
     const d = data(), profile = this.profileFor(s, d);
     const def = this.runIn(s, d);
     const others = (this.agents ?? []).filter((a) => a.run[0] !== def[0]);
-    return v_flex().id("add").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
+    return framed(t, content(t, "add")
       .child(popupItem(t, o, "a-term", "Terminal", () => ask("newTab", { space: s.id }), { right: div().text_size(11).text_color(t.dim).child("⌘T") }))
       .when(this.repo, (el) => el.child(popupItem(t, o, "a-loom", "git loom", () => ask("programTab", { space: s.id, argv: ["git-loom", "tui"], name: "git loom" }),
-        { right: icon("git-branch", 12).text_color(t.dim) })))
+        { right: icon("git-branch", 12).text_color(t.dim), named: true })))
       .child(popupItem(t, o, "a-default", `${joinArgs(def)}`, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d) }),
-        { right: div().text_size(11).text_color(t.dim).child(d.spaceAgents?.[s.id]?.main || d.spaceAgents?.[s.id]?.run?.[def[0]] ? "Space" : profile.name) }))
+        { right: div().text_size(11).text_color(t.dim).child(d.spaceAgents?.[s.id]?.main || d.spaceAgents?.[s.id]?.run?.[def[0]] ? "Space" : profile.name), named: true }))
       .when(others.length > 0, (el) => el.child(separator(t)).child(section(t, "Other agents"))
-        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d, a.run[0], a.run) })))))
+        .children(others.map((a) => popupItem(t, o, `a-${a.key}`, a.name, () => ask("newTab", { space: s.id, argv: this.argvIn(s, d, a.run[0], a.run) }), { named: true }))))
       .when(closedIn(s.id).length > 0, (el) => el.child(separator(t)).child(section(t, "Resume"))
         .children(closedIn(s.id).map((e) => popupItem(t, o, `a-resume-${e.session}`, e.title, () => {
           forgetClosed(s.id, e.session);
           ask("newTab", { space: s.id, argv: resumeArgv(profile, e) });
-        }, { right: div().text_size(11).text_color(t.dim).child(ago(e.at)) }))))
-      .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…")));
+        }, { right: div().text_size(11).text_color(t.dim).child(ago(e.at)), named: true }))))
+      .when(this.agents === null, (el) => el.child(section(t, "Looking for agents…"))));
   }
 
   // ---- editor menu ----
@@ -1232,20 +1236,21 @@ export default class SpacesPlus extends View {
     const item = (r) => {
       const i = rows.indexOf(r);
       return this.multi
-        ? popupItem(t, o, `e-${r.id}-${i}`, `${r.name} · ${baseName(r.tree.path)}`, () => this.openRow(r), { right: dimRight(r.tree.branch), outlined: i === this.sel })
-        : popupItem(t, o, `e-${r.id}`, r.name, () => this.openRow(r), { right: r.file ? dimRight(r.file) : null, outlined: i === this.sel });
+        ? popupItem(t, o, `e-${r.id}-${i}`, `${r.name} · ${baseName(r.tree.path)}`, () => this.openRow(r), { right: dimRight(r.tree.branch), outlined: i === this.sel, named: true })
+        : popupItem(t, o, `e-${r.id}`, r.name, () => this.openRow(r), { right: r.file ? dimRight(r.file) : null, outlined: i === this.sel, named: true });
     };
     // Several worktrees: a line between editors.
     const items = (this.groups ?? []).flatMap((g, gi) => [
-      ...(this.multi && gi > 0 ? [div().h(1).mx(6).my(2).bg(t.border)] : []),
+      ...(this.multi && gi > 0 ? [div().h(1).mx(6).my(2).bg(lcars() ? t.ansi5 : t.border)] : []),
       ...g.map(item),
     ]);
-    return v_flex().id("editor-menu").track_focus(this.handle).on_key_down((e, cx) => this.editorMenuKey(e, cx))
-      .size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
-      .when(Boolean(this.folder), (el) => el.child(section(t, `Open ${baseName(this.folder)} in`)))
+    const title = this.folder ? ["Open", { name: baseName(this.folder) }, "in"] : ["Open in"];
+    const body = content(t, "editor-menu").track_focus(this.handle).on_key_down((e, cx) => this.editorMenuKey(e, cx))
+      .when(Boolean(this.folder) && !lcars(), (el) => el.child(section(t, `Open ${baseName(this.folder)} in`)))
       .when(this.rows === null, (el) => el.child(note("e-looking", "Looking…")))
       .when(this.rows?.length === 0, (el) => el.child(note("e-none", "No editor found")))
       .child(v_flex().id("editor-rows").max_h(tall).gap(1).overflow_y_scrollbar().track_scroll(this.scroll).children(items));
+    return framed(t, body, { title });
   }
 
   // ---- profile menu (the "⋯" beside the selector) ----
@@ -1253,19 +1258,19 @@ export default class SpacesPlus extends View {
   profileMenuView(t) {
     const d = data(), o = this.overlay, p = activeProfile(d);
     const i = d.profiles.findIndex((x) => x.id === p.id);
-    const edit = (id, fresh = false) => openOverlay({ mod: MOD, kind: "dialog", width: 480, props: { profileEdit: id, fresh } });
-    const disabled = (key, label) => h_flex().id(key).h(28).px(10).items_center().text_color(t.border).child(label);
-    return v_flex().id("profile-menu").size_full().p(5).gap(1).bg(t.popover).text_size(12.5)
-      .child(popupItem(t, o, "pm-edit", `Edit “${p.name}”…`, () => edit(p.id)))
+    const edit = (id, fresh = false) => openOwn({ mod: MOD, kind: "dialog", width: 480, props: { profileEdit: id, fresh } });
+    const off = (key, label) => h_flex().id(key).h(28).flex_none().px(10).items_center().text_color(t.border).child(lcars() ? caps(label, 15) : label);
+    return framed(t, content(t, "profile-menu")
+      .child(popupItem(t, o, "pm-edit", `Edit “${p.name}”…`, () => edit(p.id), { named: true }))
       .child(popupItem(t, o, "pm-new", "New profile…", () => edit(newId("p"), true)))
-      .child(i > 0 ? popupItem(t, o, "pm-left", "Move left", () => moveProfile(p.id, -1)) : disabled("pm-left", "Move left"))
-      .child(i < d.profiles.length - 1 ? popupItem(t, o, "pm-right", "Move right", () => moveProfile(p.id, 1)) : disabled("pm-right", "Move right"))
+      .child(i > 0 ? popupItem(t, o, "pm-left", "Move left", () => moveProfile(p.id, -1)) : off("pm-left", "Move left"))
+      .child(i < d.profiles.length - 1 ? popupItem(t, o, "pm-right", "Move right", () => moveProfile(p.id, 1)) : off("pm-right", "Move right"))
       .child(separator(t))
       .child(d.profiles.length > 1
-        ? popupItem(t, o, "pm-delete", `Delete “${p.name}”…`, () => openOverlay({ mod: MOD, kind: "dialog", width: 440, props: { profileDelete: p.id } }), { danger: true })
-        : disabled("pm-delete", "Delete (the last profile stays)"))
+        ? popupItem(t, o, "pm-delete", `Delete “${p.name}”…`, () => openOwn({ mod: MOD, kind: "dialog", width: 440, props: { profileDelete: p.id } }), { danger: true, named: true })
+        : off("pm-delete", "Delete (the last profile stays)"))
       .child(separator(t))
-      .child(popupItem(t, o, "pm-settings", "Settings…", openSettings));
+      .child(popupItem(t, o, "pm-settings", "Settings…", openSettings)));
   }
 
   // ---- delete profile dialog ----
@@ -1297,7 +1302,7 @@ export default class SpacesPlus extends View {
   profileDeleteView(t) {
     const d = data(), o = this.overlay;
     const p = d.profiles.find((x) => x.id === this.deleteId);
-    if (!p) return v_flex().p(20).bg(t.popover).child("Profile deleted");
+    if (!p) return gone(t, "Profile deleted", true);
     const mine = herdrSpaces().filter((s) => profileOf(s.id, d) === p.id);
     const radio = (key, label, extra = null) => v_flex().gap(6)
       .child(h_flex().id(`pd-${key}`).gap(8).items_center().cursor_pointer()
@@ -1308,14 +1313,12 @@ export default class SpacesPlus extends View {
         .child(div().text_size(12.5).child(label)))
       .when(Boolean(extra) && this.choice === key, (el) => el.child(extra));
     const targets = h_flex().pl(22).gap(6).flex_wrap().children(d.profiles.filter((x) => x.id !== p.id).map((x) =>
-      h_flex().id(`pd-to-${x.id}`).h(26).px(8).gap(5).items_center().rounded(6).cursor_pointer().border_1()
-        .border_color(x.id === this.target ? t.foreground : t.border).when(x.id === this.target, (el) => el.bg(t.selected).font_semibold())
-        .hover((st) => st.bg(t.hover))
+      choiceChip(t, `pd-to-${x.id}`, x.id === this.target)
         .on_click((_e, cx) => { this.target = x.id; cx.notify(); })
         .child(div().child(x.icon || "◆")).child(div().text_size(12).child(x.name))));
-    return v_flex().id("profile-delete").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+    const body = content(t, "profile-delete", true)
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
-      .child(div().text_size(15).font_semibold().child(`Delete profile “${p.name}”?`))
+      .when(!lcars(), (el) => el.child(heading(`Delete profile “${p.name}”?`)))
       .when(!mine.length, (el) => el.child(div().text_size(12.5).text_color(t.muted).child("It has no spaces.")))
       .when(mine.length > 0, (el) => el
         .child(div().text_size(12.5).text_color(t.muted).child(`It has ${mine.length} space${mine.length > 1 ? "s" : ""}: ${mine.map((s) => s.name).join(", ")}.`))
@@ -1326,6 +1329,7 @@ export default class SpacesPlus extends View {
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "pd-cancel", "Cancel", false, () => closeOverlay(o)))
         .child(button(t, "pd-delete", "Delete profile", true, () => this.confirmDelete())));
+    return framed(t, body, { title: ["Delete profile", { name: `${p.name}?` }], dialog: true });
   }
 
   // ---- profile dialog ----
@@ -1365,14 +1369,20 @@ export default class SpacesPlus extends View {
 
   profileEditView(t) {
     const o = this.overlay;
-    const pick = h_flex().gap(4).flex_wrap().children(ICONS.map((e) => div().id(`icon-${e}`).size(28).flex().items_center().justify_center()
-      .rounded(6).text_size(15).cursor_pointer().border_1().border_color(e === this.icon ? t.foreground : t.border)
-      .hover((st) => st.bg(t.hover))
-      .on_click((_e, cx) => { this.icon = e; this.iconInput.set_value(e); cx.notify(); })
-      .child(e)));
-    return v_flex().id("profile-edit").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+    const look = lcars();
+    const tile = (e) => {
+      const el = div().id(`icon-${e}`).size(28).flex().items_center().justify_center().text_size(15).cursor_pointer()
+        .on_click((_e, cx) => { this.icon = e; this.iconInput.set_value(e); cx.notify(); })
+        .child(e);
+      if (look) return el.rounded(14).bg(e === this.icon ? t.accent : t.raised)
+        .when(e !== this.icon, (el) => el.hover((st) => st.bg(t.hover)));
+      return el.rounded(6).border_1().border_color(e === this.icon ? t.foreground : t.border).hover((st) => st.bg(t.hover));
+    };
+    const pick = h_flex().gap(4).flex_wrap().children(ICONS.map(tile));
+    const title = this.fresh ? "New profile" : "Edit profile";
+    const body = content(t, "profile-edit", true)
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
-      .child(div().text_size(15).font_semibold().child(this.fresh ? "New profile" : "Edit profile"))
+      .when(!look, (el) => el.child(heading(title)))
       .child(field(t, "Name", this.name))
       .child(v_flex().gap(6).child(field(t, "Icon", this.iconInput)).child(pick))
       .child(field(t, "Default agent", this.agentCmd, { hint: "The command for new agent tabs, with its arguments. Empty: claude." }))
@@ -1381,6 +1391,7 @@ export default class SpacesPlus extends View {
         .child(div().flex_1())
         .child(button(t, "pe-cancel", "Cancel", false, () => closeOverlay(o)))
         .child(button(t, "pe-save", "Save", true, () => this.saveProfile())));
+    return framed(t, body, { title: [title], dialog: true });
   }
 
   // ---- space settings dialog ----
@@ -1458,37 +1469,36 @@ export default class SpacesPlus extends View {
   spaceSettingsView(t) {
     const o = this.overlay;
     const s = spaces().find((x) => x.id === this.target);
-    if (!s) return v_flex().p(20).bg(t.popover).child("Space closed");
+    if (!s) return gone(t, "Space closed", true);
     const hint = (text) => div().text_size(11.5).text_color(t.dim).child(text);
     const choice = (program, label) => {
       const on = program === this.main;
-      return h_flex().id(`ss-main-${program ?? "profile"}`).h(26).px(8).items_center().rounded(6).cursor_pointer().border_1()
-        .border_color(on ? t.foreground : t.border).when(on, (el) => el.bg(t.selected).font_semibold())
-        .hover((st) => st.bg(t.hover))
+      return choiceChip(t, `ss-main-${program ?? "profile"}`, on)
         .on_click((_e, cx) => { this.main = program; cx.notify(); })
         .child(div().text_size(12).child(label));
     };
-    return v_flex().id("space-settings").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+    const body = content(t, "space-settings", true)
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
-      .child(div().text_size(15).font_semibold().child(`Space settings: ${s.name}`))
+      .when(!lcars(), (el) => el.child(heading(`Space settings: ${s.name}`)))
       .child(field(t, "Name", this.name))
       .when(!s.machine, (el) => el.child(v_flex().gap(6)
         .child(field(t, "Folder", this.folder, { extra: button(t, "ss-choose", "Choose…", false, (_e, cx) => this.choose(cx)),
           hint: "Where its new terminals and agents start." }))
         .when(Boolean(this.folderError), (col) => col.child(div().text_size(11.5).text_color(t.blocked).child(this.folderError)))))
       .child(v_flex().gap(6)
-        .child(div().text_size(12).font_medium().text_color(t.muted).child("Default agent"))
+        .child(fieldLabel(t, "Default agent"))
         .child(h_flex().gap(6).flex_wrap()
           .child(choice(null, `Profile's (${this.base[0]})`))
           .children(this.rows.map((r) => choice(r.program, r.name))))
         .child(hint("What A, the home tab's button and New <agent> start in this space.")))
-      .children(this.rows.map((r) => field(t, r.name, r.input)))
+      .children(this.rows.map((r) => field(t, r.name, r.input, { named: true })))
       .child(hint("Each agent's command and arguments in this space, such as claude --model sonnet. Empty: as the profile starts it."))
       .when(!this.loaded, (el) => el.child(hint("Looking for agents…")))
       .child(h_flex().pt(4).gap(8)
         .child(div().flex_1())
         .child(button(t, "ss-cancel", "Cancel", false, () => closeOverlay(o)))
         .child(button(t, "ss-save", "Save", true, (_e, cx) => this.saveSpaceSettings(cx))));
+    return framed(t, body, { title: ["Space settings:", { name: s.name }], dialog: true });
   }
 
   // ---- new space dialog ----
@@ -1548,19 +1558,18 @@ export default class SpacesPlus extends View {
     const others = machines().filter((m) => m.name !== null);
     const chip = (name, state) => {
       const picked = name === on, ok = name === null || state === "ready";
-      return h_flex().id(`ns-machine-${name ?? "local"}`).h(26).px(8).gap(5).items_center().rounded(6).border_1()
-        .border_color(picked ? t.foreground : t.border).when(picked, (el) => el.bg(t.selected).font_semibold())
-        .when(ok, (el) => el.cursor_pointer().hover((st) => st.bg(t.hover))
-          .on_click((_e, cx) => { this.machine = name; this.folderError = null; cx.notify(); }))
+      return choiceChip(t, `ns-machine-${name ?? "local"}`, picked, ok)
+        .when(ok, (el) => el.on_click((_e, cx) => { this.machine = name; this.folderError = null; cx.notify(); }))
         .when(!ok, (el) => el.opacity(0.5).tooltip(state === "loading" ? "Connecting…" : "Not reachable"))
         .when(name !== null, (el) => el.child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none()))
         .child(div().text_size(12).child(name ?? "This computer"));
     };
-    return v_flex().id("new-space").w_full().p(20).gap(14).bg(t.popover).text_color(t.foreground)
+    const where = `${profile.icon || ""} ${profile.name}`;
+    const body = content(t, "new-space", true)
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
-      .child(div().text_size(15).font_semibold().child(`New space in ${profile.icon || ""} ${profile.name}`))
+      .when(!lcars(), (el) => el.child(heading(`New space in ${where}`)))
       .when(others.length > 0, (el) => el.child(v_flex().gap(6)
-        .child(div().text_size(12).font_medium().text_color(t.muted).child("Machine"))
+        .child(fieldLabel(t, "Machine"))
         .child(h_flex().gap(6).flex_wrap()
           .child(chip(null, "ready"))
           .children(others.map((m) => chip(m.name, m.layout))))))
@@ -1579,6 +1588,7 @@ export default class SpacesPlus extends View {
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "ns-cancel", "Cancel", false, () => closeOverlay(o)))
         .child(button(t, "ns-make", this.busy ? "Checking…" : "Create", true, (_e, cx) => this.makeSpace(cx))));
+    return framed(t, body, { title: ["New space in", { name: where.trim() }], dialog: true });
   }
 
   // ---- right sidebar tab strip ----
@@ -1594,7 +1604,8 @@ export default class SpacesPlus extends View {
     // A tab added later gets its mod's icon too.
     cx.spawn(async (cx) => {
       for (;;) {
-        if (await readIcons(this.stack)) cx.notify();
+        const icons = await readIcons(this.stack);
+        if (icons !== this.icons) { this.icons = icons; cx.notify(); }
         await cx.sleep(2000);
       }
     });
@@ -1627,6 +1638,36 @@ export default class SpacesPlus extends View {
     });
     this.color.on("submit", () => closeOverlay(this.overlay));
     this.editorRows = (prefs().editors ?? []).map((e) => this.editorRow(e));
+    if (checking()) return;
+    // Herdr can switch the layout while the dialog is open.
+    cx.timer.every(400, (cx) => { if (lcars() !== this.look) cx.notify(); });
+  }
+
+  // "Look": switches the layout, and closes the dialog, since its frame is the old look's.
+  chooseLook(toLcars) {
+    if (toLcars === lcars()) return;
+    if (toLcars) {
+      if (!layouts().includes(LCARS_LAYOUT)) return;
+      keepStandard(shared("layout"));
+    }
+    const name = toLcars ? LCARS_LAYOUT : standardLayout();
+    // The sidebar puts these panels into that layout once it shows.
+    const panels = panelsOf(layout());
+    if (panels) setShared(KEPT, { ...shared(KEPT), carry: { ...panels, to: name, lcars: toLcars, at: Date.now() } });
+    run("layout.switch", { name });
+    closeOverlay(this.overlay);
+  }
+
+  lookSection(t) {
+    const look = lcars(), installed = layouts().includes(LCARS_LAYOUT);
+    const chip = (toLcars, text, enabled = true) => choiceChip(t, `set-look-${text.toLowerCase()}`, toLcars === look, enabled)
+      .when(enabled, (el) => el.on_click(() => this.chooseLook(toLcars)))
+      .when(!enabled, (el) => el.opacity(0.5))
+      .child(div().text_size(12).child(text));
+    return v_flex().gap(8)
+      .child(fieldLabel(t, "Look"))
+      .child(h_flex().gap(6).child(chip(false, "Standard")).child(chip(true, "LCARS", installed)))
+      .when(!installed, (el) => el.child(div().text_size(11.5).text_color(t.dim).child("Run install.sh")));
   }
 
   // A custom editor's fields, saved as typed on each change.
@@ -1648,9 +1689,7 @@ export default class SpacesPlus extends View {
   editorSection(t, p) {
     const custom = customEditors(p.editors);
     const chosen = editorOf(p.editor, custom).id;
-    const chip = (e) => h_flex().id(`set-ed-${e.id}`).h(26).px(8).items_center().rounded(6).cursor_pointer().border_1()
-      .border_color(e.id === chosen ? t.foreground : t.border).when(e.id === chosen, (el) => el.bg(t.selected).font_semibold())
-      .hover((st) => st.bg(t.hover))
+    const chip = (e) => choiceChip(t, `set-ed-${e.id}`, e.id === chosen)
       .on_click((_e, cx) => { savePrefs({ editor: e.id }); cx.notify(); })
       .child(div().text_size(12).child(e.name));
     const box = (input) => div().flex_1().min_w(0).h(30).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
@@ -1663,14 +1702,14 @@ export default class SpacesPlus extends View {
         .on_click((_e, cx) => { this.editorRows = this.editorRows.filter((x) => x !== r); this.saveEditors(); cx.notify(); })
         .child(icon("x", 12)));
     return v_flex().gap(8)
-      .child(div().text_size(12).font_medium().text_color(t.muted).child("Default editor"))
+      .child(fieldLabel(t, "Default editor"))
       .child(h_flex().gap(6).flex_wrap().children([...BUILTINS, ...custom].map(chip)))
       .child(div().text_size(11.5).text_color(t.dim).child("First in the editor menu after the project's own editors."))
       .children(this.editorRows.map(row))
       .child(h_flex().child(h_flex().id("set-ed-add").h(26).px(8).gap(5).items_center().rounded(6).cursor_pointer()
         .text_size(12).text_color(t.muted).hover((st) => st.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => { this.editorRows = [...this.editorRows, this.editorRow({ id: newId("e"), name: "", command: "" })]; this.saveEditors(); cx.notify(); })
-        .child(icon("plus", 10)).child("Add editor")))
+        .child(icon("plus", 10)).child(lcars() ? caps("Add editor", 13) : "Add editor")))
       .when(this.editorRows.length > 0, (el) => el.child(div().text_size(11.5).text_color(t.dim)
         .child("{path} becomes the folder. Without it, the folder comes last. The command must return once the editor opens, like code or open -a.")));
   }
@@ -1690,26 +1729,36 @@ export default class SpacesPlus extends View {
       .child(icon("chevron-down", 11).text_color(ink.dim))
       .child(div().flex_1().font_medium().text_color(ink.fg).child("Active space"))
       .child(div().text_color(ink.dim).child("⋯"));
+    // The LCARS switch outlines its off state.
+    const look = this.look = lcars();
+    const track = (on) => {
+      const el = div().w(32).h(18).flex_none().rounded(9).flex().items_center();
+      if (on) return el.p(2).bg(look ? t.accent : t.solid).justify_end();
+      return look ? el.p(1).bg(t.selected).border_1().border_color(t.input) : el.p(2).bg(t.input);
+    };
+    const knob = (on) => (on ? (look ? t.accent_foreground : t.solid_foreground) : look ? t.foreground : t.background);
     const toggle = (key, label, hint, on, enabled, action) => h_flex().id(key).gap(12).items_center()
       .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => { action(); cx.notify(); }))
       .when(!enabled, (el) => el.opacity(0.45))
       .child(v_flex().flex_1().min_w(0).gap(2)
         .child(div().text_size(12.5).child(label))
         .child(div().text_size(11.5).text_color(t.dim).child(hint)))
-      .child(div().w(32).h(18).flex_none().rounded(9).p(2).flex().items_center()
-        .bg(on ? t.solid : t.input).when(on, (el) => el.justify_end())
-        .child(div().size(14).rounded(7).bg(on ? t.solid_foreground : t.background)));
-    return v_flex().id("settings").w_full().p(20).gap(16).bg(t.popover).text_color(t.foreground)
+      .child(track(on).child(div().size(14).rounded(7).bg(knob(on))));
+    const body = content(t, "settings", true)
+      .when(!look, (el) => el.gap(16))
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
-      .child(div().text_size(15).font_semibold().child("Space Patrol settings"))
-      .child(v_flex().gap(8)
-        .child(div().text_size(12).font_medium().text_color(t.muted).child("Active space color"))
+      .when(!look, (el) => el.child(heading("Space Patrol settings")))
+      .child(this.lookSection(t))
+      .child(rule(t))
+      // The LCARS look takes its colors from its theme.
+      .when(!look, (el) => el.child(v_flex().gap(8)
+        .child(fieldLabel(t, "Active space color"))
         .child(h_flex().gap(6).flex_wrap().children(SWATCHES.map(swatch)))
         .child(h_flex().gap(8).items_center()
           .child(div().w(110).h(30).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
             .child(Input.new(this.color).w_full().text_size(12.5).text_color(t.foreground)))
           .child(div().flex_1().min_w(0).child(sample))))
-      .child(div().h(1).bg(t.border))
+        .child(rule(t)))
       .child(toggle("set-tabs", "Right sidebar panels in tabs", "Off: the panels are stacked, one above the other.",
         p.rightTabs, right, () => savePrefs({ rightTabs: !p.rightTabs })))
       .child(toggle("set-official", "Files and Changes in the tabs",
@@ -1719,13 +1768,15 @@ export default class SpacesPlus extends View {
         .child("This layout has no right sidebar: a column with the id “sidebar-right”.")))
       .child(toggle("set-sort", "Sort spaces automatically", "Sorts each profile's spaces by agent status.",
         p.autoSort, true, () => savePrefs({ autoSort: !p.autoSort })))
-      .child(div().h(1).bg(t.border))
+      .child(rule(t))
       .child(this.editorSection(t, p))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
-          savePrefs(PREFS_DEFAULT); this.color.set_value(PREFS_DEFAULT.highlight); cx.notify();
+          savePrefs(look ? { ...PREFS_DEFAULT, highlight: p.highlight } : PREFS_DEFAULT);
+          this.color.set_value(highlight()); cx.notify();
         }))
         .child(button(t, "set-done", "Done", true, () => closeOverlay(o))));
+    return framed(t, body, { title: ["Space Patrol settings"], dialog: true });
   }
 
   // ---- home tab (home.js) ----
@@ -1752,6 +1803,7 @@ export default class SpacesPlus extends View {
       case "spaceSettings": return this.spaceSettingsView(t);
       case "settings": return this.settingsView(t);
       case "tabs": return tabStrip(t, this);
+      case "part": return partView(this, t);
       case "editorMenu": return this.editorMenuView(t);
       default: return this.sidebar(t);
     }

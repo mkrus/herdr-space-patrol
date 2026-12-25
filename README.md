@@ -26,7 +26,8 @@ A pinned space stays when its last terminal closes.
 - **Profiles.**
   A segmented selector at the bottom switches between profiles, each with a name and an icon.
   When the names do not all fit, only the active profile shows its name.
-  A two-finger horizontal swipe over the sidebar goes to the next or previous profile.
+  In the LCARS layout, a column left of the sidebar takes the selector's place.
+  A two-finger horizontal swipe over the sidebar, or over that column, goes to the next or previous profile.
   It returns to the space you last used in that profile.
   A profile has its own default agent and environment,
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
@@ -35,6 +36,7 @@ A pinned space stays when its last terminal closes.
   Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
 - **Unfold button.**
   While the left sidebar is a rail, a `»` shows at the bottom, in place of the profile selector and its menu.
+  The LCARS column then shows plain color blocks.
   Click it to unfold the sidebar.
 - **Remote spaces.**
   When Herdr knows another machine, the new space dialog (`cmd-n`) has a machine picker.
@@ -86,10 +88,29 @@ A pinned space stays when its last terminal closes.
   Drag a tab to change the order.
   A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
+  This applies to the LCARS top bar too.
   The column hides when its last panel goes, and shows again when a panel comes back.
   A column that you hid stays hidden.
+- **LCARS look.**
+  A second look, inspired by the computer screens of Star Trek.
+  It has its own colors on black, the same in light and dark mode, for panels and terminals.
+  Arms frame the window, spaces show as colored cards, and the profiles are blocks in a left column.
+  The mod draws its own top tab bar there.
+  With "Files and Changes in the tabs" off, that bar has their buttons.
+  The sidebar, the home tab, the menus and the dialogs take the look too.
+  **Look** in Settings switches between "Standard" and "LCARS".
+  "Standard" goes back to the last layout without the LCARS look that the mod saw.
+  A theme that you pick in Herdr overrides the LCARS colors.
+  The LCARS layout ships with Herdr's Files and Changes panels only.
+  A change of **Look** replaces the other layout's right sidebar panels with yours.
+  A sidebar with only Files and Changes never replaces a fuller one.
+  Panels come out of the LCARS look only after **Look** has once copied yours into it.
+  A layout switch made in Herdr does not.
+  The look is fan-made.
+  It is not affiliated with or endorsed by the owners of Star Trek.
 - **Settings.**
-  The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
+  The profile menu's **Settings…** picks the look, the active space's color and how the right sidebar shows.
+  The LCARS look has no choice of active space color.
   Its "Sort spaces automatically" switch is off by default.
   While it is on, a local space drags only inside its status group.
   It also picks the default editor and keeps your custom editor commands.
@@ -109,14 +130,17 @@ A pinned space stays when its last terminal closes.
 
 1. Clone this repo and run `./install.sh`.
    It copies `mods/space-patrol` into `~/.config/herdr-app/mods/`.
-   It also adds the `space-patrol` layout to `~/.config/herdr-app/layouts/`.
-   It never replaces a `space-patrol` layout that is already there.
+   It also adds the `space-patrol` and `space-patrol-lcars` layouts to `~/.config/herdr-app/layouts/`,
+   and the theme `space-patrol-lcars.json` to `~/.config/herdr-app/themes/`.
+   It keeps a layout or theme of those names that is already there.
    Run it again to update the mod.
 2. Switch to the layout:
 
    ```sh
    herdr-app do layout.switch '{"name":"space-patrol"}'
    ```
+
+   For the LCARS look, use the name `space-patrol-lcars`.
 
    The layout was made with Herdr 0.1.21.
    To use the mod in a layout of your own instead, clone one first
@@ -158,6 +182,9 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
 The agent probe in `mods/space-patrol/probe.js` comes from Jeff Arese's
 [herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar), under the MIT License.
 See `THIRD-PARTY-NOTICES`.
+
+The LCARS look uses the [Antonio](https://github.com/googlefonts/antonioFont) font,
+under the SIL Open Font License.
 
 ## License
 
