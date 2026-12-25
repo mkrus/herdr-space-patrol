@@ -893,6 +893,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a drag on the top or bottom arm does not move the window.
 - In the LCARS look, a rail shows the list and `»`, and the profile column shows plain color blocks.
 - In the LCARS look on a rail, each tab and pane row's status mark is visible, and no header shows a pin.
+- In the LCARS look on a rail, a folded card of a remote space with a status mark shows the mark and no globe.
 - With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons. **Not built**
 - With more profiles than the column holds, the column scrolls and ⋯ stays visible.
 - An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
