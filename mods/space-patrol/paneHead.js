@@ -10,7 +10,7 @@ import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
 import { shortPath } from "./launch.js";
 import { returnFocus } from "./frame.js";
-import { paneTitle, headCuts } from "./title.js";
+import { paneTitle, headCuts, HEAD } from "./title.js";
 
 export function initPaneHead(view, cx) {
   view.role = "paneHead";
@@ -25,11 +25,11 @@ export function initPaneHead(view, cx) {
 // All in the ink, so an SVG icon is tinted also where Herdr draws it in its own colors.
 function programArt(t, pane) {
   const art = paneProgram(pane), ink = t.accent_foreground;
-  return programIcon({ ...t, foreground: ink, muted: ink }, art && { ...art, tint: art.icon?.endsWith(".svg") });
+  return programIcon({ ...t, foreground: ink, muted: ink }, art && { ...art, tint: art.icon?.endsWith(".svg") }, HEAD.icon);
 }
 
 function button(t, pane, art, tip, command, args = {}) {
-  return h_flex().id(`ph-${art}-${pane}`).size(24).flex_none().items_center().justify_center().rounded(5)
+  return h_flex().id(`ph-${art}-${pane}`).size(HEAD.button).flex_none().items_center().justify_center().rounded(5)
     .role("button").accessibility_label(tip).tooltip(tip)
     .hover((s) => s.bg(t.accent_foreground + "2e"))
     .on_click((_e, cx) => { cx.stop_propagation(); run(command, { ...args, pane }); })
@@ -62,14 +62,14 @@ export function paneHeadView(view, t) {
   const icon = div().id(`ph-icon-${pane}`).flex_none().child(programArt(t, p));
   if (folder) icon.tooltip(folder);
   // Top radius 6: the border paints over the header, and 8 or 10 leaves a dark arc there.
-  return h_flex().id(`pane-head-${pane}`).size_full().px(10).gap(8).items_center().overflow_hidden()
+  return h_flex().id(`pane-head-${pane}`).size_full().px(HEAD.padding).gap(HEAD.gap).items_center().overflow_hidden()
     .bg(p.focused ? t.accent : t.ansi5).text_color(t.accent_foreground).rounded_tl(6).rounded_tr(6)
     .on_hover((hovered, cx) => { view.hovered = hovered; cx.notify(); })
     .on_click(() => run("pane.focus", { pane }))
     .on_size_change(view.keepWidth(view.widths, "head", "width"))
     .when(cuts.icon, (el) => el.child(icon))
-    .when(cuts.mark, (el) => el.child(h_flex().w(20).flex_none().justify_center().children(status ? [status] : [])))
-    .when(view.hovered, (el) => el.child(h_flex().flex_none().gap(2)
+    .when(cuts.mark, (el) => el.child(h_flex().w(HEAD.mark).flex_none().justify_center().children(status ? [status] : [])))
+    .when(view.hovered, (el) => el.child(h_flex().flex_none().gap(HEAD.buttonGap)
       .child(button(t, pane, "split-right", "Split right", "pane.split", { direction: "right" }))
       .child(button(t, pane, "split-down", "Split down", "pane.split", { direction: "down" }))
       .child(button(t, pane, p.zoomed ? "unzoom" : "zoom", p.zoomed ? "Unzoom" : "Zoom", "pane.zoom"))

@@ -19,16 +19,21 @@ export function paneTitle(pane, mod) {
   return terminalTitle(pane) || pane.program?.name || "SHELL";
 }
 
+// The header's sizes at zoom 1, which paneHead.js draws with.
+export const HEAD = { padding: 10, icon: 14, mark: 20, button: 24, buttonGap: 2, gap: 8 };
+
 // Which parts show, by the header's width and the folder box's width, both at zoom 1.
 // A width not measured yet cuts nothing.
 export function headCuts(width = Infinity, folderBox = Infinity, hovered = false) {
-  // `end` is the right edge of the buttons, after the padding, the icon and the mark.
-  // Each part has an 8px gap after it.
-  // Icon 14 + 8 = 22, mark 20 + 8 = 28, buttons 4×24 + 3×2 + 8 = 110, as paneHead.js draws them.
-  const buttons = hovered ? 110 : 0, end = 10 + 22 + 28 + buttons - 8;
+  const { padding, gap } = HEAD;
+  // Each part with the gap after it. The header has four buttons.
+  const iconPart = HEAD.icon + gap, markPart = HEAD.mark + gap;
+  const buttons = hovered ? 4 * HEAD.button + 3 * HEAD.buttonGap + gap : 0;
+  // `end` is the right edge of the buttons, with the icon and the mark before them.
+  const end = padding + iconPart + markPart + buttons - gap;
   const icon = !hovered || width >= end;
-  const mark = !hovered || width >= end - 22;
-  const left = 10 + (icon ? 22 : 0) + (mark ? 28 : 0) + buttons;
-  // The title's room leaves out the gap before it and the 10px after it.
-  return { icon, mark, folder: folderBox >= 56, title: width - left - 18 >= 40 };
+  const mark = !hovered || width >= end - iconPart;
+  const left = padding + (icon ? iconPart : 0) + (mark ? markPart : 0) + buttons;
+  // The title's room leaves out the gap before it and the padding after it.
+  return { icon, mark, folder: folderBox >= 56, title: width - left - gap - padding >= 40 };
 }
