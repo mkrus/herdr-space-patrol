@@ -404,7 +404,7 @@ export default class SpacesPlus extends View {
   // The profile at `n` (from 1) in the selector.
   toProfile(n) {
     const p = data().profiles[n - 1];
-    if (p) switchProfile(p.id, this.recent);
+    if (p && !this.demo) switchProfile(p.id, this.recent);
   }
 
   // Spaces visited, the last first. Spaces passed while alt is held don't count.
@@ -638,6 +638,7 @@ export default class SpacesPlus extends View {
   // It returns to the space last visited in that profile.
   // After a switch, the rest of the gesture and its momentum do nothing.
   swipe(e) {
+    if (this.demo) return;
     const now = Date.now();
     const w = this.swiping;
     if (!w || e.touch_phase === "started" || now - w.at > 300) this.swiping = { x: 0, done: false, at: now };
@@ -1057,7 +1058,7 @@ export default class SpacesPlus extends View {
         .when(on, (el) => el.bg(t.selected).text_color(t.foreground).font_semibold())
         .when(!on, (el) => el.text_color(t.muted).hover((st) => st.bg(t.hover)))
         .tooltip(on ? p.name : `Switch to ${p.name}`)
-        .on_click(() => switchProfile(p.id))
+        .on_click(() => { if (!this.demo) switchProfile(p.id); })
         .child(div().flex_none().text_size(13).child(p.icon || "◆"))
         .when(named, (el) => el.child(div().min_w(0).truncate().text_size(12).child(p.name)))
         .when(blocked > 0, (el) => el.child(div().flex_none().text_size(11).font_bold().text_color(t.blocked).child(`!${blocked}`)))
@@ -1069,7 +1070,7 @@ export default class SpacesPlus extends View {
         .children(d.profiles.map(segment)))
       .child(div().id("profile-more").size(24).flex_none().flex().items_center().justify_center().rounded(6)
         .text_color(t.dim).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Profile menu")
-        .on_click(() => openOverlay({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } }))
+        .on_click(() => { if (!this.demo) openOverlay({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } }); })
         .child("⋯"));
   }
 

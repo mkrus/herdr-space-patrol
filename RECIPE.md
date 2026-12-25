@@ -387,8 +387,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     While the LCARS look shows, it keeps the "Active space color" too. **Not built**
   - "Active space color" is hidden while the LCARS look shows. **Not built**
   - A theme that the person picks in Herdr overrides the LCARS colors. **Not built**
-- **Profiles in demo mode**: in both looks, a click in the profile bar or column, ⋯ included, does nothing. **Not built**
-  A swipe, the profile keys and the "Switch to profile" commands do nothing too. **Not built**
+- **Profiles in demo mode**: a click in the profile bar, ⋯ included, does nothing.
+  A click in the LCARS profile column, ⋯ included, does nothing. **Not built**
+  A swipe, the profile keys and the "Switch to profile" commands do nothing too.
 - **Unfold button**: a click on `»` gives the left sidebar the width from the last button fold, else 268px.
   A drag of the sidebar's edge to a rail saves no width.
   The saved width is one for all layouts.
@@ -872,8 +873,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame. **Not built**
 - In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile. **Not built**
 - In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings. **Not built**
-- In demo mode, in the standard look, a click on a profile or on ⋯ does nothing. **Not built**
-- In demo mode, in both looks, a swipe, `ctrl-alt-1` and "Switch to profile 1" do nothing. **Not built**
+- In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.
+- In demo mode, in both looks, a swipe, `ctrl-alt-1` and "Switch to profile 1" do nothing.
 - In the LCARS look, the drop line between cards is `foreground`, and the right tab strip's is `accent`. **Not built**
 - In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs. **Not built**
 - In the LCARS look, a swipe over the profile column switches profiles. **Not built**
