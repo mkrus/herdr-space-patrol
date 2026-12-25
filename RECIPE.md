@@ -74,7 +74,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command. **Not built**
     Space, tab, pane and profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font. **Not built**
   - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look. **Not built**
-    So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column. **Not built**
+    So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are the brand row, pane header, status bar, Changes, Files, menus and confirm dialogs.
@@ -117,12 +117,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A header shows no pinned mark.
     - A folded card with a status mark shows no globe.
     - An empty space's two buttons are stacked.
-  - An open tab or button is filled `accent`, and a closed one is outlined. **Not built**
-    This holds for the top tabs, the Files and Changes buttons and the right sidebar's tabs. **Not built**
-    It replaces the underline of "Right sidebar tabs". **Not built**
-    - A closed top tab has a `dim` outline. **Not built**
-      Closed buttons and right sidebar tabs have an `ansi5` outline. **Not built**
-    - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab. **Not built**
+  - An open tab or button is filled `accent`, and a closed one is outlined.
+    This holds for the top tabs, the Files and Changes buttons and the right sidebar's tabs.
+    It replaces the underline of "Right sidebar tabs".
+    - A closed top tab has a `dim` outline.
+      Closed buttons and right sidebar tabs have an `ansi5` outline.
+    - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers. **Not built**
   - An agent card on the home tab has a spine in its status color. **Not built**
     The home tab's other cards use `ansi5` shapes. **Not built**
@@ -452,27 +452,27 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Spaces passed during a switch don't count as visits; closed spaces are skipped.
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
-- **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod. **Not built**
-  - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed. **Not built**
-  - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks". **Not built**
-  - A click selects a tab, a double-click renames it, and a drag moves it. **Not built**
-  - The active tab has a close button. **Not built**
-  - A right-click on a tab opens Herdr's tab menu. **Not built**
-  - A + button opens Herdr's new menu. **Not built**
-  - The wheel or a swipe switches tabs, and the active tab scrolls into view. **Not built**
-  - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out. **Not built**
-    Each space keeps its own choice of open panel, as with Herdr's tab bar. **Not built**
-    This choice is apart from the one in Herdr's tab bar, so each look has its own. **Not built**
-  - Minimize, maximize and close window buttons show when `window().buttons` is set. **Not built**
-  - The window drags by the bar, and no tab or button sits under the macOS window buttons. **Not built**
-    This holds with the left sidebar hidden too. **Not built**
+- **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
+  - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
+  - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks".
+  - A click selects a tab, a double-click renames it, and a drag moves it.
+  - The active tab has a close button.
+  - A right-click on a tab opens Herdr's tab menu.
+  - A + button opens Herdr's new menu.
+  - The wheel or a swipe switches tabs, and the active tab scrolls into view.
+  - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
+    Each space keeps its own choice of open panel, as with Herdr's tab bar.
+    This choice is apart from the one in Herdr's tab bar, so each look has its own.
+  - Minimize, maximize and close window buttons show when `window().buttons` is set.
+  - The window drags by the bar, and no tab or button sits under the macOS window buttons.
+    This holds with the left sidebar hidden too.
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look. **Not built**
   This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips. **Not built**
   The keyboard outline, the drop lines and the tab strip's keyboard frame still show. **Not built**
 - **LCARS demo mode**: demo mode shows its made-up data in the LCARS look. **Not built**
   This holds for the sidebar, the profile column, the home tab and the top tab bar. **Not built**
-  The column shows the demo profiles, and the top bar demo tabs. **Not built**
-  There, the tabs with their close button and menu, the + button, the wheel and a swipe act on no real space or tab. **Not built**
+  The column shows the demo profiles, and the top bar demo tabs.
+  There, the tabs with their close button and menu, the + button, the wheel and a swipe act on no real space or tab.
 
 ## Built from
 
@@ -658,13 +658,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `look.js`: whether the shown layout has the LCARS marker, and each card's color.
 - `lcars.js`: the shapes and type of the LCARS look.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
+- `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
+  It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
 - `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
 - `ui.js`: the status marks, program icons and tab names that both looks draw.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
-  `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `pane.focus`, `pane.go`, `terminal.peek`.
+  `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `tab.move`, `tab.prev`, `tab.next`, `pane.focus`, `pane.go`, `terminal.peek`.
   `layout.resize {id: "sidebar", px}` for `»`.
+  `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
 - Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
@@ -677,6 +680,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop.
     `top` is 34px high, `bottom` is 26px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
+  - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
   - `sidebar-right` is 290px wide.
   - `traffic_lights` is `[84, 51]`.
   - The brand row and the top tab bar drag the window, as in the official layout.
@@ -729,10 +733,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - The auto sort assumes one sidebar copy.
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
+  The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
-  The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
@@ -862,19 +866,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Herdr's Settings list the layout as "Space Patrol LCARS".
 - After `layout.switch` in Herdr, "Look" shows the look of the shown layout. **Not built**
 - "Defaults" with the LCARS look on leaves the look on, and the standard look keeps its "Active space color". **Not built**
-- In the LCARS look, demo mode shows demo tabs, and a click, the + button or the wheel on them changes no real tab. **Not built**
+- In the LCARS look, demo mode shows demo tabs, and a click, the + button or the wheel on them changes no real tab.
 - With the LCARS look on, the Settings dialog has no "Active space color". **Not built**
 - With the LCARS look on, light and dark mode give the same colors, in panels and terminals.
 - In the LCARS look, section headers and buttons are in Antonio capitals, and a space named `web-app` reads `web-app`. **Not built**
-- In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar. **Not built**
-- In the LCARS top bar, a double-click renames a tab, a drag moves it, and the close button closes the active tab. **Not built**
-- In the LCARS top bar, a right-click on a tab opens Herdr's tab menu, and + opens its new menu. **Not built**
-- With more tabs than fit, the wheel or a swipe switches tabs, and the active tab stays in view. **Not built**
-- A tab with a zoomed pane reads "Z" after its name. **Not built**
-- With `window().buttons` set, the top bar's minimize, maximize and close window buttons work. **Not built**
-- On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons. **Not built**
-- A drag on an empty part of the top bar moves the window. **Not built**
-- With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice. **Not built**
+- In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar.
+- In the LCARS top bar, a double-click renames a tab, a drag moves it, and the close button closes the active tab.
+- In the LCARS top bar, a right-click on a tab opens Herdr's tab menu, and + opens its new menu.
+- With more tabs than fit, the wheel or a swipe switches tabs, and the active tab stays in view.
+- A tab with a zoomed pane reads "Z" after its name.
+- With `window().buttons` set, the top bar's minimize, maximize and close window buttons work.
+- On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
+- A drag on an empty part of the top bar moves the window.
+- With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
 - In the LCARS look, Herdr's brand row, pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
@@ -894,16 +898,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a rail shows the list and `»`, and the profile column shows plain color blocks.
 - In the LCARS look on a rail, each tab and pane row's status mark is visible, and no header shows a pin.
 - In the LCARS look on a rail, a folded card of a remote space with a status mark shows the mark and no globe.
-- With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons. **Not built**
+- With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons.
 - With more profiles than the column holds, the column scrolls and ⋯ stays visible.
 - An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
 - The active card is `accent` and has a detached end cap, folded or open, and its open spine is wider than the others'.
 - A drag or an auto sort of an inactive space leaves its card's color as it was.
-- In the LCARS look, the open tab is filled and closed tabs are outlined, in both tab strips. **Not built**
+- In the LCARS look, the open tab is filled and closed tabs are outlined, in both tab strips.
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout. **Not built**
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
 - A change of "Look" in the Settings dialog closes it. **Not built**
-- In the LCARS look, a tan block fills the right tab strip after the last tab. **Not built**
+- In the LCARS look, a tan block fills the right tab strip after the last tab.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip. **Not built**
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`. **Not built**

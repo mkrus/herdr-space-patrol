@@ -7,6 +7,8 @@ import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
+import { lcars } from "./look.js";
+import { label as caps } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
@@ -218,6 +220,7 @@ function moveTab(stackId, from, to) {
 }
 
 // The stack's header: each panel's icon and title.
+// In the LCARS look, the tabs are pills, and a filler block takes the rest of the strip.
 // When the titles don't fit, the tabs not shown keep only their icon.
 // A tab dragged onto another takes its place.
 // With the keyboard (cmd-shift-e from the sidebar), cmd-shift-left/right or the arrows
@@ -228,6 +231,7 @@ export function tabStrip(t, view) {
   const children = (stack?.children ?? []).filter((c) => !c.hidden);
   const active = stack?.active ?? children[0]?.id;
   const keyed = view.handle.is_focused();
+  const look = lcars();
   const step = (by) => {
     const i = children.findIndex((c) => c.id === active);
     const next = children[(i + by + children.length) % children.length];
@@ -235,7 +239,8 @@ export function tabStrip(t, view) {
   };
   const title = (c) => c.title ?? TITLES[c.content?.mod] ?? TITLES[c.id] ?? c.content?.mod ?? c.id;
   const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modIcons.get(c.content?.mod);
-  const need = children.reduce((sum, c) => sum + 22 + (icon(c) ? 20 : 0) + title(c).length * 7.2, 8);
+  // An LCARS pill has a wider padding, a border and a wider gap.
+  const need = children.reduce((sum, c) => sum + (look ? 38 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 12 : 8);
   const compact = view.width > 0 && need > view.width;
   const at = (id) => children.findIndex((c) => c.id === id);
   const tab = (c) => {
@@ -244,15 +249,23 @@ export function tabStrip(t, view) {
     // Dragged over: a line where it would land, on the left when it moves left.
     const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
     const left = aimed && at(view.pressed) > at(c.id);
-    return h_flex().id(`tab-${c.id}`).relative().h_full().px(10).gap(6).items_center().flex_none().text_size(12.5)
+    const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
+    if (look) el.h(26).px(12).rounded(13).border_2().border_color(on ? t.accent : t.ansi5)
+      .text_color(on ? t.accent_foreground : t.foreground)
+      .when(on, (el) => el.bg(t.accent))
+      .when(!on, (el) => el.hover((s) => s.bg(t.hover)));
+    else el.h_full().px(10).text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
       .when(on && keyed, (el) => el.bg(t.selected))
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
-      .hover((s) => s.text_color(t.foreground))
+      .hover((s) => s.text_color(t.foreground));
+    // The drop line sits in the gap beside the tab.
+    const [inset, side] = look ? [2, -6] : [6, -2];
+    return el
       .when(short, (el) => el.tooltip(title(c)))
       .when(view.pressed === c.id && view.over && view.over !== c.id, (el) => el.opacity(0.5))
-      .when(Boolean(aimed), (el) => el.child(div().absolute().top(6).bottom(6).w(2).bg(t.accent)
-        .when(left, (line) => line.left(-2)).when(!left, (line) => line.right(-2))))
+      .when(Boolean(aimed), (el) => el.child(div().absolute().top(inset).bottom(inset).w(2).bg(t.accent)
+        .when(left, (line) => line.left(side)).when(!left, (line) => line.right(side))))
       .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); view.pressed = c.id; view.over = c.id; })
       .on_mouse_move((e, cx) => {
         if (!view.pressed) return;
@@ -268,10 +281,14 @@ export function tabStrip(t, view) {
       })
       .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })
       .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
-      .when(!short, (el) => el.child(div().truncate().child(title(c))));
+      .when(!short, (el) => el.child(look ? div().truncate().child(caps(title(c), 16)) : div().truncate().child(title(c))));
   };
-  return h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).px(4).gap(2).items_end().overflow_hidden()
-    .when(!keyed, (el) => el.bg(t.chrome).border_b(1).border_color(t.border))
+  const strip = h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).overflow_hidden();
+  // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
+  if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).gap(6).items_center();
+  else strip.px(4).gap(2).items_end();
+  return strip
+    .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))
     // With the keyboard: framed and tinted in the accent color.
     .when(keyed, (el) => el.bg(`${t.accent}26`).border_2().border_color(t.accent))
     .on_key_down((e, cx) => {
@@ -284,5 +301,6 @@ export function tabStrip(t, view) {
     })
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
     .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
-    .children(children.map(tab));
+    .children(children.map(tab))
+    .when(look, (el) => el.child(div().flex_1().min_w(0).h(26).rounded_r(13).bg(t.ansi11)));
 }

@@ -1,5 +1,5 @@
 // The LCARS window frame: the arms across the top and bottom, and the profile
-// column. Each is a block of the layout, with `props.part`.
+// column. Each is a block of the layout, with `props.part`, as is the top bar (bar.js).
 
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -8,6 +8,7 @@ import { data } from "./store.js";
 import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
 import { switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
+import { initBar, barView } from "./bar.js";
 
 // The column's blocks are plain while the shown sidebar is a rail.
 const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
@@ -25,17 +26,19 @@ export function initPart(view, part, cx) {
       else if (f?.terminal) run("pane.focus", { terminal: f.terminal });
     }
   });
-  if (part !== "column") return;
+  if (part !== "column" && part !== "tabs") return;
   cx.spawn(async (cx) => {
     for (;;) {
       await demoChanged();
       cx.notify();
     }
   });
+  if (part === "tabs") return initBar(view, cx);
   cx.timer.every(400, (cx) => { if (plain() !== view.plain) cx.notify(); });
 }
 
-export const partView = (view, t) => (view.part === "top" ? top(t) : view.part === "bottom" ? bottom(t) : column(view, t));
+const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, tabs: barView };
+export const partView = (view, t) => PARTS[view.part](view, t);
 
 // GPUI limits a corner radius to half the shorter side, so each elbow is cut from taller shapes.
 const elbow = (h) => div().absolute().left(0).w(150).h(h).overflow_hidden();

@@ -97,7 +97,11 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "tabs"
+                "mod": "space-patrol",
+                "props": {
+                  "part": "tabs",
+                  "look": "lcars"
+                }
               },
               "size": {
                 "px": 42
