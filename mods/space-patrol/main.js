@@ -875,7 +875,7 @@ export default class SpacesPlus extends View {
       ? div().id(`machine-${s.id}`).flex_none().when(rail, (el) => el.mr(3)).text_color(t.foreground).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(12).flex_none())
       : null;
     const cap = folded && !rail ? div().w(30).h(24).flex_none().bg(color).rounded_r(12).child(more(`more-${s.id}`, 15).rounded_r(12)) : null;
-    const outline = this.cursorOn(`s:${s.id}`) ? rings(t, folded) : [];
+    const outline = this.cursorOn(`s:${s.id}`) ? rings(t, folded, rail) : [];
     const header = this.spaceTarget(cardHead(t, { id: s.id, color, folded, active: s.active, fold, cap,
       title: [status, globe, thin ? null : this.cardName(t, s)], narrow: rail ? (thin ? 20 : 24) : null }), s);
     if (folded) return [header, null, outline];

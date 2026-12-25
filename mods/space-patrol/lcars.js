@@ -8,10 +8,13 @@ export const label = (text, size) =>
 
 // The keyboard outline on a title bar: two rings with no id, so the pointer goes through.
 // An open bar's ring reaches 4px below it, so the card adds the rings after its body.
-export function rings(t, folded) {
+// A rail's bar ends square, so their right corners are square there too.
+export function rings(t, folded, rail) {
   return [[0, t.foreground], [2, t.background]].map(([inset, color]) => {
     const ring = div().absolute().left(inset).right(inset).top(inset).h((folded ? 24 : 28) - 2 * inset).border_2().border_color(color);
-    return folded ? ring.rounded(12 - inset) : ring.rounded_tl(14 - inset).rounded_tr(14 - inset);
+    const round = (folded ? 12 : 14) - inset, end = rail ? 0 : round;
+    ring.rounded_tl(round).rounded_tr(end);
+    return folded ? ring.rounded_bl(round).rounded_br(end) : ring;
   });
 }
 
