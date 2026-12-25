@@ -382,6 +382,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     This counts switches made in Herdr too.
     With no such layout, or when it is gone, it switches to `space-patrol`, else `main`.
     Space Patrol keeps that layout across a restart and a mod reload.
+  - A change of "Look" copies the right sidebar's panels into the layout that it switches to.
+    Their order and the shown one come too, and that layout's own panels go.
+    Nothing is copied out of the LCARS look until "Look" has once copied panels into it.
+    When the layout that it leaves has only Herdr's Files and Changes, or fewer, a fuller sidebar stays as it is.
+    A layout switch made in Herdr moves no panels.
   - "Defaults" does not change the look.
     While the LCARS look shows, it keeps the "Active space color" too.
   - "Active space color" is hidden while the LCARS look shows.
@@ -662,6 +667,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar and home ticks record the shown layout once it has had the standard look for 2 seconds,
   since `shared("layout")` changes after `layout()` does.
   A click on "LCARS" records it at once.
+- Panels in step: `chooseLook` puts the left layout's panels in `shared("space-patrol.layout").carry`.
+  The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
+  `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.

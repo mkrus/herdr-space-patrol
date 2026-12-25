@@ -101,7 +101,11 @@ A pinned space stays when its last terminal closes.
   **Look** in Settings switches between "Standard" and "LCARS".
   "Standard" goes back to the last layout without the LCARS look that the mod saw.
   A theme that you pick in Herdr overrides the LCARS colors.
-  The LCARS layout has Herdr's Files and Changes panels in its right sidebar, and no other panels.
+  The LCARS layout ships with Herdr's Files and Changes panels only.
+  A change of **Look** replaces the other layout's right sidebar panels with yours.
+  A sidebar with only Files and Changes never replaces a fuller one.
+  Panels come out of the LCARS look only after **Look** has once copied yours into it.
+  A layout switch made in Herdr does not.
   The look is fan-made.
   It is not affiliated with or endorsed by the owners of Star Trek.
 - **Settings.**

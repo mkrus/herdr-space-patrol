@@ -21,14 +21,14 @@ import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
+import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { initPart, partView } from "./frame.js";
 import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
-import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, standardLayout, noteStandard } from "./look.js";
+import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, KEPT, standardLayout, noteStandard } from "./look.js";
 import { label as caps, cardHead, cardBody, disc, shell } from "./lcars.js";
 import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
 import { USAGE } from "./usage.js";
@@ -1649,7 +1649,11 @@ export default class SpacesPlus extends View {
       if (!layouts().includes(LCARS_LAYOUT)) return;
       keepStandard(shared("layout"));
     }
-    run("layout.switch", { name: toLcars ? LCARS_LAYOUT : standardLayout() });
+    const name = toLcars ? LCARS_LAYOUT : standardLayout();
+    // The sidebar puts these panels into that layout once it shows.
+    const panels = panelsOf(layout());
+    if (panels) setShared(KEPT, { ...shared(KEPT), carry: { ...panels, to: name, lcars: toLcars, at: Date.now() } });
+    run("layout.switch", { name });
     closeOverlay(this.overlay);
   }
 

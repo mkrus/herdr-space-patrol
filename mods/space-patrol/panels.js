@@ -70,6 +70,48 @@ const SLOTS = ["files", "changes"];
 const official = (n) => n?.type === "block" && (SLOTS.includes(n.content?.mod) || SLOTS.includes(n.id));
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
+// A column left with an empty stack goes; returns it, to put back.
+function dropPanel(root) {
+  const panel = find(root, PANEL), body = find(root, BODY);
+  if (!panel || !body || body.children.length || panel.children?.length !== 1 || panel.children[0] !== body) return null;
+  const parent = parentOf(root, (c) => c === panel);
+  parent.children = parent.children.filter((c) => c !== panel);
+  return panel;
+}
+
+// A layout's right sidebar panels, Herdr's Files and Changes column included, and the shown one.
+export function panelsOf(root) {
+  const right = find(root, RIGHT);
+  if (!right) return null;
+  const isStack = (c) => c.id === STACK && c.type === "stack";
+  const blocks = (right.children ?? []).flatMap((c) => (isStack(c) ? c.children ?? [] : [c]));
+  return {
+    blocks: [...blocks, ...(find(root, BODY)?.children ?? []).filter(official)],
+    active: right.children?.find(isStack)?.active,
+  };
+}
+
+// Only Herdr's own Files and Changes, or fewer: what a shipped layout has.
+const shippedOnly = (blocks) => blocks.every((c) => (c.id === "files" || c.id === "changes") && c.content?.mod === c.id);
+
+// The layout with the panels of the one just left (`from`), or null without a right sidebar.
+// A shipped set never replaces a fuller one, so a new layout file can't wipe the person's panels.
+export function carryPanels(current, from) {
+  const root = copy(current);
+  const right = find(root, RIGHT), own = panelsOf(root);
+  if (!own || (shippedOnly(from.blocks) && !shippedOnly(own.blocks))) return null;
+  const body = find(root, BODY);
+  if (body) body.children = (body.children ?? []).filter((c) => !official(c));
+  const removed = body ? dropPanel(root) : null;
+  const stack = (right.children ?? []).find((c) => c.id === STACK && c.type === "stack");
+  const blocks = copy(from.blocks);
+  const active = blocks.some((c) => c.id === from.active) ? from.active : blocks[0]?.id;
+  right.children = blocks.length
+    ? [{ ...(stack ?? {}), id: STACK, type: "stack", active, size: stack?.size ?? { weight: 1 }, children: blocks }]
+    : [];
+  return { root, removed };
+}
+
 // The layout as the settings want it, or null when it is so already (or has no right sidebar).
 // `kept` is the Files and Changes column taken out before, to put back.
 export function arrange(current, prefs, kept) {
@@ -97,13 +139,7 @@ export function arrange(current, prefs, kept) {
 
   if (inTabs && body) {
     body.children = body.children.filter((c) => !official(c));
-    const panel = find(root, PANEL);
-    // A column left with an empty stack goes, kept to put back.
-    if (!body.children.length && panel && panel.children?.length === 1 && panel.children[0] === body) {
-      const parent = parentOf(root, (c) => c === panel);
-      parent.children = parent.children.filter((c) => c !== panel);
-      removed = panel;
-    }
+    removed = dropPanel(root);
   } else if (!inTabs && panels.length) {
     let home = find(root, BODY);
     if (!home) {
@@ -152,12 +188,41 @@ function syncRight(self, current, name) {
   run(`layout.${act}`, { id: RIGHT });
 }
 
+// How long a "Look" change waits for its layout to show.
+const CARRY_MS = 10000;
+
+// Puts the panels of the layout that "Look" left into the one it shows. True when it sent the layout.
+function syncCarry(current, prefs, name) {
+  const kept = shared(KEPT) ?? {};
+  const carry = kept.carry;
+  if (!carry) return false;
+  const late = Date.now() - carry.at > CARRY_MS;
+  if (!late && lcars() !== carry.lcars) return false;
+  // Until LCARS has had a copy, its panels aren't the person's: none come out of it.
+  const next = late || (!carry.lcars && !kept.mirrored) ? null : carryPanels(current, carry);
+  if (!next) {
+    setShared(KEPT, { ...kept, carry: null });
+    return false;
+  }
+  const column = next.removed ?? kept.panels?.[name];
+  const arranged = arrange(next.root, prefs, column);
+  const root = arranged?.root ?? next.root;
+  const gone = arranged?.removed ?? next.removed;
+  setShared(KEPT, { ...kept, carry: null, mirrored: kept.mirrored || carry.lcars,
+    ...(gone ? { panels: { ...kept.panels, [name]: gone } } : {}) });
+  if (JSON.stringify(root) === JSON.stringify(current)) return false;
+  run("layout.set", { layout: root });
+  return true;
+}
+
 // Run by the sidebar copy on its tick. The same change isn't sent twice,
 // so a layout that refuses it (a shipped one) isn't asked again and again.
 export function syncLayout(self, prefs) {
   const current = layout();
   if (!current) return;
   const name = shared("layout") ?? "";
+  // shared("layout") can lag, so a "Look" change names the layout itself.
+  if (syncCarry(current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
   const key = next && JSON.stringify([current, next.root]);
