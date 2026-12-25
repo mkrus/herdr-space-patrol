@@ -10,7 +10,7 @@ import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
 import { shortPath } from "./launch.js";
 import { returnFocus } from "./frame.js";
-import { paneTitle, headCuts, HEAD } from "./title.js";
+import { paneTitle, headCuts, HEAD, BUTTONS } from "./title.js";
 
 export function initPaneHead(view, cx) {
   view.role = "paneHead";
@@ -70,10 +70,10 @@ export function paneHeadView(view, t) {
     .when(cuts.icon, (el) => el.child(icon))
     .when(cuts.mark, (el) => el.child(h_flex().w(HEAD.mark).flex_none().justify_center().children(status ? [status] : [])))
     .when(view.hovered, (el) => el.child(h_flex().flex_none().gap(HEAD.buttonGap)
-      .child(button(t, pane, "split-right", "Split right", "pane.split", { direction: "right" }))
-      .child(button(t, pane, "split-down", "Split down", "pane.split", { direction: "down" }))
-      .child(button(t, pane, p.zoomed ? "unzoom" : "zoom", p.zoomed ? "Unzoom" : "Zoom", "pane.zoom"))
-      .child(button(t, pane, "close", "Close", "pane.close"))))
+      .children(BUTTONS.map((b) => {
+        const { art, tip } = (p.zoomed && b.zoomed) || b;
+        return button(t, pane, art, tip, b.command, b.args);
+      }))))
     // A box with no text still takes the free width, which keeps the title at the right.
     .child(div().id("ph-folder").flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_ellipsis_start().text_size(12.5)
       .on_size_change(view.keepWidth(view.widths, "folder", "width"))

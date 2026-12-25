@@ -103,6 +103,7 @@ A pinned space stays when its last terminal closes.
   Each pane has a 2px frame, orange while it has the focus, with a thick title bar as its top.
   The bar shows the program's icon, the agent's status, the folder, and the pane's title in capitals.
   Buttons to split, zoom and close the pane show while the pointer is on the bar.
+  A narrow pane shows fewer of these parts.
   With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
   `./install.sh` keeps an LCARS layout that you have, so that layout keeps its old pane frame.
   Each card has a title bar, and an open one has a footer bar too.

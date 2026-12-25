@@ -846,7 +846,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `on_size_change` gives the widths of the header and the folder box, which it divides by the zoom.
   `headCuts` in `title.js` then says which parts show.
   A hidden full-width copy of the title says when the title is cut, and only then it has a tooltip.
-- `title.js`: a pane header's title text, sizes and narrow cuts, with no Herdr or gpui imports.
+- `title.js`: a pane header's title text, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
