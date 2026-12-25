@@ -840,7 +840,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `lcarsCard` in `main.js` fills them and adds the handlers.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
-  It does not wait on `nextCommand()`.
+  It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
 - `title.js`: the plain text rules for tab names and pane titles, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
@@ -936,6 +936,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
+  A pane header copy does the same, for its own pane.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.

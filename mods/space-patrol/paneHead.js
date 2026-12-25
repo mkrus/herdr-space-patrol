@@ -8,12 +8,14 @@ import { mark, programIcon } from "./ui.js";
 import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
 import { shortPath } from "./launch.js";
+import { returnFocus } from "./frame.js";
 import { paneTitle } from "./title.js";
 
 export function initPaneHead(view, cx) {
   view.role = "paneHead";
   view.hovered = false;
   readPaneIcons(cx);
+  returnFocus(cx, () => ({ pane: props().pane }));
 }
 
 // All in the ink, so an SVG icon is tinted also where Herdr draws it in its own colors.
@@ -23,7 +25,7 @@ function programArt(t, pane) {
 }
 
 function button(t, pane, art, tip, command, args = {}) {
-  return h_flex().id(`ph-${art}-${pane}`).size(24).flex_none().items_center().justify_center().rounded(6)
+  return h_flex().id(`ph-${art}-${pane}`).size(24).flex_none().items_center().justify_center().rounded(5)
     .role("button").accessibility_label(tip).tooltip(tip)
     .hover((s) => s.bg(t.accent_foreground + "2e"))
     .on_click((_e, cx) => { cx.stop_propagation(); run(command, { ...args, pane }); })
@@ -35,7 +37,9 @@ export function paneHeadView(view, t) {
   if (!p) return div();
   const pane = p.pane;
   const folder = shortPath(p.cwd);
-  const status = ["working", "blocked", "done"].includes(p.status) ? disc(t, mark(t, p.status, `head-${pane}`)).h(20).rounded(10) : null;
+  const status = ["working", "blocked", "done"].includes(p.status)
+    ? disc(t, mark(t, p.status, `head-${pane}`)).id(`ph-status-${pane}`).role("image").accessibility_label(p.status).h(20).rounded(10)
+    : null;
   const icon = div().id(`ph-icon-${pane}`).flex_none().child(programArt(t, p));
   if (folder) icon.tooltip(folder);
   return h_flex().id(`pane-head-${pane}`).size_full().px(10).gap(8).items_center().overflow_hidden()
