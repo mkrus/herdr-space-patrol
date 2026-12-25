@@ -42,7 +42,4 @@ export const openOwn = (spec) => openOverlay(lcars()
   ? { ...spec, frame: "none", ...(spec.height ? { height: spec.height + 24 } : {}) }
   : spec);
 
-// An inactive card's color comes from its space's id, so a sort does not change it.
-const CARD_COLORS = ["ansi4", "ansi5", "ansi6", "ansi11"];
-export const cardColor = (t, s) =>
-  (s.active ? t.accent : t[CARD_COLORS[[...s.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % CARD_COLORS.length]]);
+export const cardColor = (t, s) => (s.active ? t.accent : t.ansi5);

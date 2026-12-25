@@ -6,40 +6,44 @@ import { v_flex, h_flex } from "gpui-base";
 export const label = (text, size) =>
   div().font_family("Antonio").font_bold().text_size(size).child(String(text).toUpperCase());
 
-// The keyboard outline on a header: two rings with no id, so the pointer goes through.
-function rings(t, round) {
-  return [[0, t.foreground], [2, t.background]].map(([inset, color]) =>
-    round(div().absolute().top(inset).left(inset).right(inset).bottom(inset).border_2().border_color(color), inset));
+// The keyboard outline on a title bar: two rings with no id, so the pointer goes through.
+// An open bar's ring reaches 4px below it, so the card adds the rings after its body.
+export function rings(t, folded) {
+  return [[0, t.foreground], [2, t.background]].map(([inset, color]) => {
+    const ring = div().absolute().left(inset).right(inset).top(inset).h((folded ? 24 : 28) - 2 * inset).border_2().border_color(color);
+    return folded ? ring.rounded(12 - inset) : ring.rounded_tl(14 - inset).rounded_tr(14 - inset);
+  });
 }
 
 // GPUI limits a corner radius to half the shorter side, so a thin part is cut from a bigger shape.
 export const cutFrom = (box, shape) => box.relative().overflow_hidden().child(shape.absolute().right(0).bottom(0));
 
-// A card's header: the top of an elbow, or a pill when folded.
-// The active card has a detached end cap.
-// `rows` are passed in, since an element takes no more children once it has a parent.
-export function cardHead(t, { id, color, folded, active, outlined, rows }) {
-  const round = (el, inset = 0) => {
-    if (folded) return active ? el.rounded_l(15 - inset).rounded_r(Math.max(0, 4 - inset)) : el.rounded(15 - inset);
-    return el.rounded_tl(18 - inset).rounded_tr(Math.max(0, (active ? 4 : 13) - inset));
-  };
-  // The ring goes on last, over the rows.
-  const content = round(v_flex().relative().flex_1().min_w(0).overflow_hidden().bg(color).pl(4))
-    .children([...rows.filter(Boolean), ...(outlined ? rings(t, round) : [])]);
-  return h_flex().id(`head-${id}`).items_stretch().gap(4)
-    .child(content)
-    .when(active, (el) => el.child(cutFrom(div().w(12).flex_none(), div().top(0).w(24).bg(color)
-      .when(folded, (cap) => cap.rounded_r(12)).when(!folded, (cap) => cap.rounded_tr(12)))));
+// A card's title bar: `fold` in its left part, `title` in the gap, then `cap` or a rounded end.
+// An open card's left part starts the elbow.
+export function cardHead(t, { id, color, folded, active, fold, title, cap }) {
+  const part = () => div().flex_1().min_w(28).h(24);
+  const left = folded ? part().bg(color).rounded_l(12)
+    : cutFrom(part(), div().top(0).left(0).h(28).bg(color).rounded_tl(14));
+  return h_flex().id(`head-${id}`).relative().h(24)
+    .child(left.child(div().absolute().top(0).left(active && !folded ? 4 : 2).child(fold)))
+    .child(h_flex().min_w(0).h(24).px(4).gap(5).bg(t.background).children(title.filter(Boolean)))
+    .child(cap ?? cutFrom(div().w(14).h(24).flex_none(), div().top(0).w(28).bg(color).rounded_r(12)));
 }
 
-// An open card's rows on the background, inside the elbow's spine and short foot.
-export function cardBody(t, { color, active, rows }) {
+// An open card's rows on the background, inside the elbow's spine, then its footer bar.
+// The rows' bottom padding is the clear strip above the bar.
+export function cardBody(t, { color, active, rows, bar }) {
   return v_flex()
     .child(h_flex().items_stretch().bg(color)
       .child(div().w(active ? 10 : 5).flex_none())
-      .child(v_flex().flex_1().min_w(0).pl(3).py(3).rounded_l(12).overflow_hidden().bg(t.background).children(rows)))
-    .child(cutFrom(div().h(6).mr(40), div().left(0).h(12).bg(color).rounded_bl(6).rounded_br(1)));
+      .child(v_flex().flex_1().min_w(0).pl(3).pt(7).pb(3).rounded_l(8).overflow_hidden().bg(t.background).children(rows)))
+    .child(bar);
 }
+
+// The footer bar: a left segment with `pin` takes the free width, then the `keys`.
+export const footBar = (color, { id, pin, keys }) => h_flex().id(`bar-${id}`).h(18).gap(3)
+  .child(h_flex().flex_1().min_w(10).h(18).pl(7).bg(color).rounded_bl(9).children(pin ? [pin] : []))
+  .children(keys);
 
 // A menu's or dialog's frame: an elbow around `body`.
 // `title` fills the top bar: strings are labels, a `{ name }` keeps its case.
@@ -72,5 +76,5 @@ export function spineCard(t, { id, color, rows }) {
       .children(rows));
 }
 
-// The black disc under a folded card's status mark.
+// A black disc under a status mark on a colored fill.
 export const disc = (t, mark) => h_flex().w(20).h(18).flex_none().items_center().justify_center().rounded(9).bg(t.background).child(mark);
