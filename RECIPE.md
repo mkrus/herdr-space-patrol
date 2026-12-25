@@ -167,6 +167,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The footer line and the footer bar take a click, right-click or drag as the title bar does.
       In the bar, this holds for the left segment, the pin mark and the gaps between buttons.
       A header dropped there counts as dropped on that card. **Not built**
+    - A right-click on a footer button, or on a folded card's ⋯, opens the space menu, as today. **Not built**
     - A 3px strip of clear space above the footer bar takes no click. **Not built**
     - The fold triangle, the ⋯ on a folded card, and the footer bar's icons and pin are `#000000` or `#ffffff`.
       The choice uses the luminance threshold of `inkOn` in `main.js`, with no dim variant.
@@ -182,6 +183,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       `»` widens the sidebar to reach them. **Not built**
     - From 68px of rail width, the footer line shows the last `/` part of the branch, or the folder's own name.
       It ends in an ellipsis, keeps the "⚠" merge mark and has no counts. **Not built**
+    - On a rail, the footer line keeps its tooltip.
+      A git line shows the git tooltip, and a folder line shows the full path. **Not built**
     - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯. **Not built**
     - From 44 to 67px, the title bar shows only the fold triangle and the status mark, with no name or globe.
       The colored part at the left is 20px wide, and the triangle's 24px area reaches into the gap. **Not built**
@@ -1086,3 +1089,5 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - A long folder path is cut before its last part, and its tooltip shows the full path. **Not built**
   - An open card of a working `web-app` space shows the status mark.
     It reads "WEB-APP" at the right of its title bar. **Not built**
+- In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu. **Not built**
+- In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip. **Not built**
