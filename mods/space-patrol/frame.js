@@ -84,17 +84,17 @@ function column(view, t) {
   const profile = (p) => {
     const on = p.id === d.active;
     const { blocked, finished } = profileCounts(p, sp, d);
-    return v_flex().id(`profile-${p.id}`).h(66).w(on ? 72 : 62).flex_none().items_center().justify_center().gap(2)
+    return v_flex().id(`profile-${p.id}`).h(40).w_full().flex_none().items_center().justify_center().gap(2)
       .bg(on ? t.background : t.ansi4).text_color(on ? t.accent : t.accent_foreground).cursor_pointer().hover((s) => s.opacity(0.88))
       .tooltip(on ? p.name : `Switch to ${p.name}`)
       .on_click(() => { if (!LIVE.demo) switchProfile(p.id); })
-      .child(label(p.name, 17).max_w(62).truncate())
+      .child(label(p.name, 17).line_height(1.2).max_w(66).truncate())
       .child(h_flex().gap(3)
         .when(blocked > 0, (el) => el.child(count(`!${blocked}`, t.blocked)))
         .when(finished > 0, (el) => el.child(count(`✓${finished}`, t.done))));
   };
   // The profiles scroll when they don't fit.
-  const profiles = view.plain ? [block(t.accent, 66), block(t.ansi4, 66)] : [
+  const profiles = view.plain ? [block(t.accent, 40), block(t.ansi4, 40)] : [
     v_flex().id("profiles").min_h(0).gap(4).overflow_y_scroll().children(d.profiles.map(profile)),
   ];
   const more = view.plain ? block(t.ansi9, 60) : h_flex().id("column-more").h(60).flex_none().items_center().justify_center()
@@ -104,6 +104,8 @@ function column(view, t) {
     .child("⋯");
   return v_flex().id("column").size_full().gap(4).bg(t.background)
     .on_scroll_wheel((e) => swipe(e))
+    // The top elbow runs on into the column.
+    .child(block(t.accent, 8))
     .children(profiles)
     .child(div().flex_1().min_h(0).bg(t.ansi5))
     .child(more)

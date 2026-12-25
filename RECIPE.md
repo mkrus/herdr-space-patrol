@@ -105,8 +105,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     This replaces the picked chip style of "New space dialog" and Space settings.
   - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar".
     It has one block for each profile, with its name and counts and no icon, and a ⋯ button.
-    - The active profile's block is `background` with `accent` text, and 72px wide, the column's width.
-      The others are `ansi4` and 62px wide.
+    - The active profile's block is `background` with `accent` text.
+      The others are `ansi4`.
+      Every block has the column's width, 72px.
+    - An 8px `accent` block sits above them, so the top elbow runs on into the column.
     - The ⋯ button is the `ansi9` block at the column's foot.
     - With more profiles than fit, the column scrolls, and ⋯ stays visible.
     - A long profile name truncates, with the full name in its tooltip.
