@@ -906,9 +906,11 @@ export default class SpacesPlus extends View {
 
   // The name in an LCARS title bar, on one line, with a tooltip when it is cut.
   // A hidden copy gives its full width.
+  // At 16.4px, Antonio's accents, cedillas and tails span the bar's 24px.
+  // The 21px line and the 3px below it put the baseline 19px down the bar.
   cardName(t, s) {
     const width = this.nameWidths.get(s.id) ?? {};
-    const name = () => caps(s.name, 16).line_height(1.125);
+    const name = () => caps(s.name, 16.4).line_height(21 / 16.4).pb(3);
     return div().id(`title-${s.id}`).relative().min_w(0).overflow_hidden()
       .when(width.full > width.shown + 0.5, (el) => el.tooltip(s.name))
       // A rail cuts the name at the card's edge, with no ellipsis.

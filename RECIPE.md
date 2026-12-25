@@ -94,7 +94,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       The one exception is the list padding on a rail, below.
     - The title bar is 24px high, in the card color.
       It has a fold triangle at its left, then a gap on `background` with the title, then a rounded end.
-      The title is in Antonio at 16px.
+      The title is in Antonio at 16.4px.
+      At that size, the accents, cedillas and tails of Antonio's letters stay inside the bar.
       The rounded end is 14px wide with a 12px radius.
       The parts of the title bar are 4px apart.
       The status mark, the globe and the name are 5px apart.
@@ -1085,5 +1086,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - A long folder path is cut before its last part, and its tooltip shows the full path.
   - An open card of a working `web-app` space shows the status mark.
     It reads "WEB-APP" at the right of its title bar.
+- In the LCARS look, the accents of "É" and "Å" and the tails of "Ç" and "Q" show whole, inside the title bar.
 - In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.
 - In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip.
