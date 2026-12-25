@@ -9,6 +9,7 @@ import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
 import { switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { initBar, barView } from "./bar.js";
+import { label } from "./lcars.js";
 
 // The column's blocks are plain while the shown sidebar is a rail.
 const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
@@ -40,7 +41,8 @@ export function initPart(view, part, cx) {
 const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, tabs: barView };
 export const partView = (view, t) => PARTS[view.part](view, t);
 
-// GPUI limits a corner radius to half the shorter side, so each elbow is cut from taller shapes.
+// The elbows' outer corners are square: the window rounds them.
+// GPUI limits a corner radius to half the shorter side, so each inner corner is cut from a taller shape.
 const elbow = (h) => div().absolute().left(0).w(150).h(h).overflow_hidden();
 const bar = (h) => h_flex().absolute().left(154).right(0).h(h).items_stretch().gap(4);
 const seg = (color) => div().flex_none().bg(color);
@@ -48,7 +50,7 @@ const seg = (color) => div().flex_none().bg(color);
 function top(t) {
   return div().relative().size_full().bg(t.background)
     .child(elbow(34).top(0)
-      .child(div().absolute().left(0).top(0).w(150).h(60).bg(t.accent).rounded_tl(30))
+      .child(div().size_full().bg(t.accent))
       .child(div().absolute().left(72).top(14).w(78).h(40).bg(t.background).rounded_tl(20)))
     .child(bar(14).top(0)
       .child(seg(t.accent).w("34%"))
@@ -60,7 +62,7 @@ function top(t) {
 function bottom(t) {
   return div().relative().size_full().bg(t.background)
     .child(elbow(26).bottom(0)
-      .child(div().absolute().left(0).bottom(0).w(150).h(48).bg(t.ansi4).rounded_bl(24))
+      .child(div().size_full().bg(t.ansi4))
       .child(div().absolute().left(72).bottom(12).w(78).h(28).bg(t.background).rounded_bl(14)))
     .child(bar(12).bottom(0)
       .child(seg(t.ansi4).w(120))
@@ -71,7 +73,7 @@ function bottom(t) {
 
 const block = (color, h) => div().h(h).flex_none().bg(color);
 
-// One block per profile, then ⋯. In demo mode they show the demo's profiles and do nothing.
+// One block per profile, and ⋯ in the colored block at the foot. In demo mode they show the demo's profiles and do nothing.
 function column(view, t) {
   view.plain = plain();
   const demo = LIVE.demo;
@@ -83,28 +85,27 @@ function column(view, t) {
     const on = p.id === d.active;
     const { blocked, finished } = profileCounts(p, sp, d);
     return v_flex().id(`profile-${p.id}`).h(66).w(on ? 72 : 62).flex_none().items_center().justify_center().gap(2)
-      .bg(on ? t.accent : t.ansi4).text_color(t.accent_foreground).cursor_pointer().hover((s) => s.opacity(0.88))
+      .bg(on ? t.background : t.ansi4).text_color(on ? t.accent : t.accent_foreground).cursor_pointer().hover((s) => s.opacity(0.88))
       .tooltip(on ? p.name : `Switch to ${p.name}`)
       .on_click(() => { if (!LIVE.demo) switchProfile(p.id); })
-      .child(div().text_size(15).child(p.icon || "◆"))
-      .child(div().max_w(62).truncate().text_size(11.5).font_semibold().child(p.name))
+      .child(label(p.name, 17).max_w(62).truncate())
       .child(h_flex().gap(3)
         .when(blocked > 0, (el) => el.child(count(`!${blocked}`, t.blocked)))
         .when(finished > 0, (el) => el.child(count(`✓${finished}`, t.done))));
   };
-  const profiles = view.plain ? [block(t.accent, 66), block(t.ansi4, 66), block(t.ansi11, 30)] : [
-    // The profiles scroll when they don't fit, and ⋯ stays in view.
+  // The profiles scroll when they don't fit.
+  const profiles = view.plain ? [block(t.accent, 66), block(t.ansi4, 66)] : [
     v_flex().id("profiles").min_h(0).gap(4).overflow_y_scroll().children(d.profiles.map(profile)),
-    h_flex().id("column-more").h(30).flex_none().items_center().justify_center().bg(t.ansi11)
-      .text_color(t.accent_foreground).text_size(13).font_bold().cursor_pointer().hover((s) => s.opacity(0.88))
-      .tooltip("Profile menu")
-      .on_click(() => { if (!LIVE.demo) openProfileMenu(); })
-      .child("⋯"),
   ];
+  const more = view.plain ? block(t.ansi9, 60) : h_flex().id("column-more").h(60).flex_none().items_center().justify_center()
+    .bg(t.ansi9).text_color(t.accent_foreground).text_size(20).font_bold().cursor_pointer().hover((s) => s.opacity(0.88))
+    .tooltip("Profile menu")
+    .on_click(() => { if (!LIVE.demo) openProfileMenu(); })
+    .child("⋯");
   return v_flex().id("column").size_full().gap(4).bg(t.background)
     .on_scroll_wheel((e) => swipe(e))
     .children(profiles)
     .child(div().flex_1().min_h(0).bg(t.ansi5))
-    .child(block(t.ansi9, 60))
+    .child(more)
     .child(block(t.ansi4, 20));
 }

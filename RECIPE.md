@@ -72,10 +72,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Labels are in Antonio, in capitals.
     These are section headers, dialog titles and section labels, and the right sidebar's tabs.
     So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command.
-    Space, tab, pane and profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font.
+    So are the profile names in the profile column.
+    Space, tab, pane and other profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font.
   - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look.
     So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
+    An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are the brand row, pane header, status bar, Changes, Files, menus and confirm dialogs.
   - A space card keeps a frame's rows; only its shapes, colors and type differ.
@@ -102,14 +104,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - In every dialog, a chosen chip is filled `accent` and has a check mark.
     This replaces the picked chip style of "New space dialog" and Space settings.
   - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar".
-    It has one block for each profile, with its icon, name and counts, and a ⋯ button.
-    - The active profile's block is `accent` and 72px wide, the column's width.
+    It has one block for each profile, with its name and counts and no icon, and a ⋯ button.
+    - The active profile's block is `background` with `accent` text, and 72px wide, the column's width.
       The others are `ansi4` and 62px wide.
-    - The ⋯ button is an `ansi11` block below them.
+    - The ⋯ button is the `ansi9` block at the column's foot.
     - With more profiles than fit, the column scrolls, and ⋯ stays visible.
     - A long profile name truncates, with the full name in its tooltip.
       Names do not give way to "only their icon and counts".
-    - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯.
+    - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
   - On a rail, the card differs further.
