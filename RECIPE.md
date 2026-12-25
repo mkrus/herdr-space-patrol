@@ -79,7 +79,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
-    These are the brand row, pane header, status bar, Changes, Files, menus and confirm dialogs.
+    These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
   - A space card keeps a frame's rows; only its shapes, colors and type differ.
     Its shapes and colors replace those in "Frame" and "Frame header".
     - An open card is an elbow in the card's color: its header, a spine down the left and a short foot.
@@ -689,7 +689,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `layout.resize {id: "sidebar", px}` for `»`.
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
-- Art: `mods/workspace-chrome/*.svg` and `mods/pane/split-right.svg` (shipped),
+- Art: `mods/workspace-chrome/*.svg`, `mods/pane/split-right.svg` and `frame/welcome/herdr.png` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
   - Its root `title` is "Space Patrol LCARS".
@@ -702,7 +702,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
   - `sidebar-right` is 334px wide, as in the official layout.
-  - `traffic_lights` is `[84, 51]`.
+  - `traffic_lights` is `[14, 10]`, so the macOS window buttons sit on the top elbow.
+  - The `brand` block is Space Patrol too, with the `part` prop `brand`, in place of Herdr's `workspace-chrome` mod.
+    It has the same logo, title, search button and sidebar button, with no room left for the window buttons.
+    On a rail it shows the sidebar button, on macOS too.
   - The brand row and the top tab bar drag the window, as in the official layout.
     The `top` and `bottom` arms do not.
   - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
@@ -754,7 +757,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
-- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
+- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm, the profile column or the brand row.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
@@ -905,7 +908,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
 - A drag on an empty part of the top bar moves the window.
 - With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
-- In the LCARS look, Herdr's brand row, pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, Herdr's pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.

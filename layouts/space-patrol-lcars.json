@@ -10,8 +10,8 @@
   ],
   "titlebar": "none",
   "traffic_lights": [
-    84,
-    51
+    14,
+    10
   ],
   "resizable": false,
   "children": [
@@ -68,7 +68,10 @@
               "id": "brand",
               "type": "block",
               "content": {
-                "mod": "workspace-chrome"
+                "mod": "space-patrol",
+                "props": {
+                  "part": "brand"
+                }
               },
               "size": {
                 "px": 46

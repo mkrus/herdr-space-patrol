@@ -1,9 +1,9 @@
-// The LCARS window frame: the arms across the top and bottom, and the profile
-// column. Each is a block of the layout, with `props.part`, as is the top bar (bar.js).
+// The LCARS window frame: the arms across the top and bottom, the profile
+// column, and the sidebar's brand row. Each is a block of the layout, with `props.part`, as is the top bar (bar.js).
 
-import { div } from "gpui-kit";
+import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, focused, run, layout, checking, nextCommand } from "herdr";
+import { spaces, focused, run, layout, checking, nextCommand, window, shared, setShared } from "herdr";
 import { data } from "./store.js";
 import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
@@ -27,6 +27,10 @@ export function initPart(view, part, cx) {
       else if (f?.terminal) run("pane.focus", { terminal: f.terminal });
     }
   });
+  if (part === "brand") {
+    cx.timer.every(400, (cx) => { if (onRail() !== view.rail) cx.notify(); });
+    return;
+  }
   if (part !== "column" && part !== "tabs") return;
   cx.spawn(async (cx) => {
     for (;;) {
@@ -38,7 +42,7 @@ export function initPart(view, part, cx) {
   cx.timer.every(400, (cx) => { if (plain() !== view.plain) cx.notify(); });
 }
 
-const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, tabs: barView };
+const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, brand, tabs: barView };
 export const partView = (view, t) => PARTS[view.part](view, t);
 
 // The elbows' outer corners are square: the window rounds them.
@@ -69,6 +73,30 @@ function bottom(t) {
       .child(div().flex_1().bg(t.ansi12))
       .child(seg(t.ansi9).w(110))
       .child(seg(t.accent).w(60).rounded_r(6)));
+}
+
+// To the rail and back, as Herdr's own brand row does it.
+function toggleSidebar() {
+  if (!onRail()) setShared("sidebar.width", find(layout(), "sidebar")?.size?.px);
+  // Mods edited before the rail went by width still read the flag.
+  setShared("sidebar.collapsed", !onRail());
+  run("layout.resize", { id: "sidebar", px: onRail() ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 76 : 44 });
+}
+
+// Herdr's brand row without its room for the macOS window buttons, which this layout has in the corner.
+function brand(view, t) {
+  view.rail = onRail();
+  const button = (id, art, tip, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6)
+    .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip(tip)
+    .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(action)
+    .child(svg(`mods/workspace-chrome/${art}.svg`).size(15));
+  return h_flex().size_full().bg(t.chrome).gap(4).items_center().text_size(13.5)
+    .when(view.rail, (el) => el.justify_center())
+    .when(!view.rail, (el) => el.pl(14).pr(10)
+      .child(h_flex().flex_1().gap(8).items_center().child(image("frame/welcome/herdr.png").size(20).rounded(5))
+        .child(div().font_semibold().text_color(t.foreground).child("Herdr")))
+      .child(button("search", "search", "Search", () => run("mod.open", { name: "picker" }))))
+    .child(button("sidebar-toggle", "sidebar", "Toggle sidebar", toggleSidebar));
 }
 
 const block = (color, h) => div().h(h).flex_none().bg(color);
