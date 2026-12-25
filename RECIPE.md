@@ -631,7 +631,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - **LCARS pane frame update**: Space Patrol gives an installed LCARS layout the pane frame of "LCARS look".
   It does so for every shown layout with the LCARS marker, copies included.
   It does so only while that layout's whole pane frame still has the old shipped values.
-  A changed pane frame stays as it is. **Not built**
+  A changed pane frame stays as it is.
 - **LCARS pane header clicks**: a click on the header focuses its pane, and its buttons act on that pane.
 - **LCARS pane headers in demo mode**: the headers show the real panes.
 - **LCARS demo mode**: demo mode shows its made-up data in the LCARS look.
@@ -774,6 +774,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It looks for new tabs every 2s.
   A missing file, bad JSON or a non-string `icon` gives no icon.
   Under `herdr-app check` it reads nothing.
+- `reframe` in `panels.js` updates an installed LCARS layout's pane frame.
+  It compares each block's `content.pane` with the old shipped frame by value, not as JSON text.
+  The sidebar tick runs it only while the LCARS marker shows.
+  Its result goes in the same `layout.set` as the right sidebar's rearrangement.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
   The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
@@ -885,7 +889,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The pane frame has Space Patrol's pane header, a 2px `ansi5` border and a 2px `accent` focus border.
   - The pane frame has radius 10 and gap 8.
   - The old shipped pane frame is Herdr's `pane` header, 30px, `top` and `always`, on `background`.
-    It has radius 10, gap 8, `lone: true`, a 1px `dim` border and a 2px `accent` focus border. **Not built**
+    It has radius 10, gap 8, `lone: true`, a 1px `dim` border and a 2px `accent` focus border.
   - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look.
   - It uses only Space Patrol and Herdr's own mods, with none of anybody's personal panels.
   - Its left sidebar has the id `sidebar`, and its right column the id `sidebar-right`.
@@ -1118,9 +1122,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a pane named `web-app` has `WEB-APP` in 20px bold Antonio near the right end of its top bar.
 - In the LCARS look, the title is on the bar's color, with no black gap and 10px of space after it.
 - In the LCARS look, each pane header is Space Patrol's.
-- With an installed LCARS layout that has the old pane frame, the new frame shows, although `./install.sh` keeps that file. **Not built**
-- An LCARS layout whose pane frame the person changed keeps that frame. **Not built**
-- A copy of the LCARS layout with the old pane frame gets the new frame when it shows. **Not built**
+- With an installed LCARS layout that has the old pane frame, the new frame shows, although `./install.sh` keeps that file.
+- An LCARS layout whose pane frame the person changed keeps that frame.
+- A copy of the LCARS layout with the old pane frame gets the new frame when it shows.
 - In the LCARS look, the bar reads icon, mark, buttons, folder and title from the left.
 - In the LCARS look, the bar's icons and text are dark.
 - In the LCARS look, a pane's working, blocked or done mark sits on a black disc in the bar.

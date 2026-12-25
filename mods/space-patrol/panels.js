@@ -207,6 +207,32 @@ function syncRight(self, current, name) {
   run(`layout.${act}`, { id: RIGHT });
 }
 
+// An installed LCARS layout keeps the pane frame it was made with, so the mod updates it.
+// The new one is the frame in layouts/space-patrol-lcars.json.
+const paneFrame = (header, border) => ({
+  header: { content: { mod: header }, height: 30, position: "top", reveal: "always" },
+  background: "background", radius: 10, gap: 8, lone: true,
+  border, focus: { width: 2, color: "accent" },
+});
+const OLD_FRAME = paneFrame("pane", { width: 1, color: "dim" });
+const NEW_FRAME = paneFrame(MOD, { width: 2, color: "ansi5" });
+
+// Equal by value: Herdr rewrites a layout file with another key order.
+const same = (a, b) => a === b || (typeof a === "object" && typeof b === "object" && Boolean(a) && Boolean(b)
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => same(a[k], b[k])));
+
+// The layout with each old shipped pane frame replaced, or null when it has none.
+export function reframe(current) {
+  const root = copy(current);
+  let changed = false;
+  const walk = (node) => {
+    if (same(node.content?.pane, OLD_FRAME)) { node.content.pane = copy(NEW_FRAME); changed = true; }
+    node.children?.forEach(walk);
+  };
+  walk(root);
+  return changed ? root : null;
+}
+
 // How long a "Look" change waits for its layout to show.
 const CARRY_MS = 10000;
 
@@ -244,11 +270,13 @@ export function syncLayout(self, prefs) {
   if (syncCarry(current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
-  const key = next && JSON.stringify([current, next.root]);
-  if (next && key !== self.layoutSent) {
+  // One layout.set for both, so that neither puts back what the other changed.
+  const sent = (lcars() && reframe(next?.root ?? current)) || next?.root;
+  const key = sent && JSON.stringify([current, sent]);
+  if (sent && key !== self.layoutSent) {
     self.layoutSent = key;
-    if (next.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
-    run("layout.set", { layout: next.root });
+    if (next?.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
+    run("layout.set", { layout: sent });
     return;
   }
   syncButtons(current);

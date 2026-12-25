@@ -105,7 +105,8 @@ A pinned space stays when its last terminal closes.
   Buttons to split, zoom and close the pane show while the pointer is on the bar.
   A narrow pane shows fewer of these parts.
   With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
-  `./install.sh` keeps an LCARS layout that you have, so that layout keeps its old pane frame.
+  `./install.sh` keeps an LCARS layout that you have.
+  The mod gives that layout the new pane frame when it shows, unless you changed the frame.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.
