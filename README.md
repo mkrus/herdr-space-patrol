@@ -88,10 +88,25 @@ A pinned space stays when its last terminal closes.
   Drag a tab to change the order.
   A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
+  This applies to the LCARS top bar too.
   The column hides when its last panel goes, and shows again when a panel comes back.
   A column that you hid stays hidden.
+- **LCARS look.**
+  A second look, inspired by the computer screens of Star Trek.
+  It has its own colors on black, the same in light and dark mode, for panels and terminals.
+  Arms frame the window, spaces show as colored cards, and the profiles are blocks in a left column.
+  The mod draws its own top tab bar there.
+  With "Files and Changes in the tabs" off, that bar has their buttons.
+  The sidebar, the home tab, the menus and the dialogs take the look too.
+  **Look** in Settings switches between "Standard" and "LCARS".
+  "Standard" goes back to the last layout without the LCARS look that the mod saw.
+  A theme that you pick in Herdr overrides the LCARS colors.
+  The LCARS layout has Herdr's Files and Changes panels in its right sidebar, and no other panels.
+  The look is fan-made.
+  It is not affiliated with or endorsed by the owners of Star Trek.
 - **Settings.**
-  The profile menu's **Settings…** picks the active space's color and how the right sidebar shows.
+  The profile menu's **Settings…** picks the look, the active space's color and how the right sidebar shows.
+  The LCARS look has no choice of active space color.
   Its "Sort spaces automatically" switch is off by default.
   While it is on, a local space drags only inside its status group.
   It also picks the default editor and keeps your custom editor commands.
@@ -163,6 +178,9 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
 The agent probe in `mods/space-patrol/probe.js` comes from Jeff Arese's
 [herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar), under the MIT License.
 See `THIRD-PARTY-NOTICES`.
+
+The LCARS look uses the [Antonio](https://github.com/googlefonts/antonioFont) font,
+under the SIL Open Font License.
 
 ## License
 

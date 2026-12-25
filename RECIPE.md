@@ -385,7 +385,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - "Defaults" does not change the look.
     While the LCARS look shows, it keeps the "Active space color" too.
   - "Active space color" is hidden while the LCARS look shows.
-  - A theme that the person picks in Herdr overrides the LCARS colors. **Not built**
+  - A theme that the person picks in Herdr overrides the LCARS colors.
 - **Profiles in demo mode**: a click in the profile bar, ⋯ included, does nothing.
   A click in the LCARS profile column, ⋯ included, does nothing.
   A swipe, the profile keys and the "Switch to profile" commands do nothing too.
@@ -476,7 +476,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 
 ## Built from
 
-- One block in the layout: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
+- For the standard look, one block in a layout is enough: `{ "id": "space-patrol", "type": "block", "content": { "mod": "space-patrol" }, "min": 90 }`.
 - The official layout ships in this repository as `layouts/space-patrol.json`.
   It has the root `title` "Space Patrol", no `preview` and no `cloned_from`.
   It uses only Space Patrol and Herdr's own mods.
@@ -716,9 +716,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `install.sh` copies `space-patrol-lcars.json` only when the person has no layout of that name, and prints what it did.
   So a person's own panels in that file stay.
   It copies the theme file `themes/space-patrol-lcars.json` the same way.
-- `README.md` describes the LCARS look and "Look". **Not built**
-  It says that the look is fan-made, not affiliated with Star Trek's owners. **Not built**
-  It says that a theme picked in Herdr overrides the LCARS colors. **Not built**
+- `README.md` describes the LCARS look and "Look".
+  It says that the look is fan-made, not affiliated with Star Trek's owners.
+  It says that a theme picked in Herdr overrides the LCARS colors.
 
 ## Watch out
 
@@ -759,6 +759,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Space Patrol does not see a show and then a hide between two of its ticks.
   It can still count that column as hidden by itself.
 - A layout's `colors` apply in both light and dark mode.
+- A theme that the person picks does not override a layout's `colors`.
+  So the LCARS palette is a theme file, and the LCARS layout sets no `colors`.
+- A popup's content is not clipped to rounded corners.
+- A check of a changed font proves nothing in an app that already loaded it: restart the app first.
 - A layout's `ui_font` changes all text of all mods, names and paths too.
 - `panels.js` keeps its right sidebar memory per layout name, so two layouts never share it.
 - Herdr's `tabs` mod keeps each space's open panel in its own `localStorage`, not in shared state.
