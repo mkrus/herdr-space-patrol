@@ -912,7 +912,7 @@ export default class SpacesPlus extends View {
     return div().id(`title-${s.id}`).relative().min_w(0).overflow_hidden()
       .when(width.full > width.shown + 0.5, (el) => el.tooltip(s.name))
       // A rail cuts the name at the card's edge, with no ellipsis.
-      .child(name().id(`name-${s.id}`).when(this.rail, (el) => el.overflow_hidden().whitespace_nowrap()).when(!this.rail, (el) => el.truncate()).text_color(t.foreground).on_size_change(this.keepWidth(this.nameWidths, s.id, "shown")))
+      .child(name().id(`name-${s.id}`).overflow_hidden().whitespace_nowrap().when(!this.rail, (el) => el.truncate()).text_color(t.foreground).on_size_change(this.keepWidth(this.nameWidths, s.id, "shown")))
       .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.nameWidths, s.id, "full")));
   }
 

@@ -143,7 +143,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - Pull requests and issues show only where the git line has these icons today, so Gerrit has one button.
       Their tooltips and actions stay the same.
     - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get an 18% tint of their ink.
-    - A pinned space has the pin mark at the left inside the footer bar, with its tooltip.
+    - A pinned space has the pin mark in the footer bar, just before the first button, with its tooltip.
       The mark is not a button, and an unpinned card's bar is plain there.
       Pin and Unpin stay in the space menu.
     - The footer line and the footer bar take a click, right-click or drag as the title bar does.
@@ -160,7 +160,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       There they take the place of the space box rules above that differ.
     - On a rail, the list has 4px side padding, in place of the 8px under "List".
     - On a rail, the title bar has no rounded end, and the gaps around the status mark are 2px.
-      Its colored part at the left is only as wide as the fold triangle's area.
+      Its colored part at the left fills the free space, and is at least as wide as the fold triangle's area.
     - On a rail, the name is cut at the card's edge with no ellipsis, and a tooltip shows it in full.
     - On a rail, a folded card has no ⋯, and no card has a pin mark, pull request or issue button.
       `»` widens the sidebar to reach them.
@@ -170,7 +170,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       A git line shows the git tooltip, and a folder line shows the full path.
     - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯.
     - From 44 to 67px, the title bar shows only the fold triangle and the status mark, with no name or globe.
-      The colored part at the left is 20px wide, and the triangle's 24px area reaches into the gap.
+      The colored part at the left is at least 20px wide.
+      At that width, the triangle's 24px area reaches into the gap.
     - From 44 to 67px, there is no footer line, and the footer bar holds its rounded left corner and ⋯ only.
       The ⋯ menu's New terminal and New <agent> stand in for +.
       The other entries of the + menu (other agents, git loom and Resume) need a wider sidebar.
