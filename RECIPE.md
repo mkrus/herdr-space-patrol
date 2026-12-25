@@ -67,7 +67,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The popup is 300px wide and the dialog 320px.
 - **LCARS look**: a second look, inspired by the computer screens of Star Trek, in `space-patrol-lcars` and its copies.
   - It has one fixed LCARS palette on black, the same in light and dark mode, for panels and terminals.
-    Every color is a `theme()` name that the layout sets, so the mod holds no color of its own.
+    Every color is a `theme()` name that the layout sets.
+    So the mod holds no color of its own, except the `#000000` or `#ffffff` ink of the space boxes.
     Text on an `accent` fill, a card color or an arm color is `accent_foreground`, with a picked theme too.
     This replaces the white or near-black rule of "Frame header".
     The space boxes are the exception, see below.

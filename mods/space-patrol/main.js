@@ -54,7 +54,8 @@ function inkOn(hex) {
   const base = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5) > 0.18 ? "#1a1405" : "#ffffff";
   return { fg: base, dim: `${base}bb`, hover: `${base}2e` };
 }
-// Black or white on an LCARS card color. Black too for a color that inkOn cannot read.
+// Black or white on an LCARS card color.
+// Black too for a color that inkOn cannot read.
 function cardInk(color) {
   const hex = color.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, "#$1$1$2$2$3$3");
   return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex) && inkOn(hex).fg === "#ffffff" ? "#ffffff" : "#000000";
@@ -71,6 +72,7 @@ function ago(at) {
 
 // Background shells listed under an agent; the rest fold into one line.
 const SHELLS_SHOWN = 2;
+const PINNED_TIP = "Pinned: stays when its terminals close";
 // "Working for 3m", "Done 3m ago": an agent's status with how long it has held it.
 function statusTip(status, since) {
   return status === "done" ? `${WORDS.done} ${ago(since)} ago` : `${WORDS[status]} for ${ago(since)}`;
@@ -824,7 +826,7 @@ export default class SpacesPlus extends View {
         .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
       .child(div().flex_1().min_w(0).truncate().text_color(ink.fg).font_medium().child(s.name))
       .when(Boolean(s.machine), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
-      .when(Boolean(home) && !folded, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
+      .when(Boolean(home) && !folded, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip(PINNED_TIP).child(icon("pin", 11))))
       .when(Boolean(status), (el) => el.child(status))
       .when(!folded, (el) => el.child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12))))
       .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
@@ -847,7 +849,8 @@ export default class SpacesPlus extends View {
     const rail = this.rail;
     const color = cardColor(t, s), ink = cardInk(color);
     const stop = (_e, cx) => cx.stop_propagation();
-    // A button on the card's color. The hover tint lies over the color below it.
+    // A button on the card's color.
+    // The hover tint lies over the color below it.
     const button = (key, tip, action, child) => div().id(key).size_full().flex().items_center().justify_center()
       .text_color(ink).hover((st) => st.bg(`${ink}2e`)).tooltip(tip).role("button").accessibility_label(tip)
       .on_mouse_down("left", stop)
@@ -880,7 +883,7 @@ export default class SpacesPlus extends View {
     ].map((k) => key(button(...k)));
     keys.push(key(more(`more-${s.id}`, 14).rounded_r(9)).rounded_r(9));
     const pin = home && !rail
-      ? div().id(`pinned-${s.id}`).flex_none().text_color(ink).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))
+      ? div().id(`pinned-${s.id}`).flex_none().text_color(ink).tooltip(PINNED_TIP).child(icon("pin", 11))
       : null;
     const foot = line ? this.spaceTarget(div().id(`foot-${s.id}`), s).child(line) : null;
     const bar = this.spaceTarget(footBar(color, { id: s.id, pin, keys }), s);
