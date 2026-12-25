@@ -115,6 +115,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - On a rail, the card differs further.
     - A tab row shows its status mark after the tab number, and a pane row after its tree line.
     - A header shows no pinned mark.
+    - A folded card with a status mark shows no globe.
     - An empty space's two buttons are stacked.
   - An open tab or button is filled `accent`, and a closed one is outlined. **Not built**
     This holds for the top tabs, the Files and Changes buttons and the right sidebar's tabs. **Not built**
