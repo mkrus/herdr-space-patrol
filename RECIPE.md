@@ -80,19 +80,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     These are the brand row, pane header, status bar, Changes, Files, menus and confirm dialogs.
   - A space card keeps a frame's rows; only its shapes, colors and type differ.
     Its shapes and colors replace those in "Frame" and "Frame header".
-    - An open card has a frame on all four sides, in the card's color, around a `selected` background. **Not built**
+    - An open card is an elbow in the card's color: its header, a spine down the left and a short foot.
+      The foot is 6px high and stops 40px short of the right edge.
+      The right side has no frame, and the rows are on `background`.
       A folded card is one filled pill in that color.
     - The active card is `accent`.
       An inactive card is `ansi4`, `ansi5`, `ansi6` or `ansi11`.
       The sum of its space id's character codes, modulo 4, picks one in that order.
       So a sort, a drag, a fold or a rename does not change it, and two neighbors can match.
-    - The open active card's frame is 9, 8 and 12px wide at the left, right and bottom. **Not built**
-      Other open cards have 4, 3 and 4px. **Not built**
-    - A folded active card has a detached end cap, 14px wide. **Not built**
-      An open active card has none. **Not built**
-    - The selected tab row and the focused pane row are `selection`, with bold text. **Not built**
-    - A row under the pointer is `raised`. **Not built**
-    - An empty space's buttons have an `input` border. **Not built**
+    - The open active card's spine is 10px wide, and other spines are 5px.
+    - The active card has a detached end cap on its header, 12px wide, folded or open.
+    - The selected tab row is `selected`, with bold text.
+    - A row under the pointer is `hover`.
+    - An empty space's buttons are rounded, with a `border` outline.
     - A folded card's status mark sits on a `background` disc.
   - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks". **Not built**
     The other marks keep their shapes, in `working`, `done` and `idle`.
@@ -112,9 +112,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯. **Not built**
     - With the left sidebar hidden, the column stays. **Not built**
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar. **Not built**
-  - On a rail, the card differs further. **Not built**
-    - The active card's frame is 6, 5 and 8px, and other frames are 3, 2 and 3px. **Not built**
-      The folded active card's end cap is 6px wide. **Not built**
+  - On a rail, the card differs further.
     - A tab row shows its status mark after the tab number, and a pane row after its tree line.
     - A header shows no pinned mark.
     - An empty space's two buttons are stacked.
@@ -891,7 +889,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look on a rail, each tab and pane row's status mark is visible, and no header shows a pin.
 - With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons. **Not built**
 - With more profiles than the column holds, the column scrolls and ⋯ stays visible. **Not built**
-- The open active card is `accent` with a thicker frame than the others; folded, it alone has an end cap. **Not built**
+- An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
+- The active card is `accent` and has a detached end cap, folded or open, and its open spine is wider than the others'.
 - A drag or an auto sort of an inactive space leaves its card's color as it was.
 - In the LCARS look, the open tab is filled and closed tabs are outlined, in both tab strips. **Not built**
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
