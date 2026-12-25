@@ -41,5 +41,16 @@ export function cardBody(t, { color, active, rows }) {
     .child(cutFrom(div().h(6).mr(40), div().left(0).h(12).bg(color).rounded_bl(6).rounded_br(1)));
 }
 
+// A menu's or dialog's frame: an elbow around `body`.
+// `title` fills the top bar: strings are labels, a `{ name }` keeps its case.
+export function shell(t, body, title = null) {
+  const part = (p) => (typeof p === "string" ? label(p, 17).flex_none() : div().min_w(0).truncate().text_size(14).font_bold().child(p.name));
+  return v_flex().w_full().max_h_full().pl(10).pb(8).bg(t.accent).rounded_tl(26).rounded_tr(8).rounded_br(8).rounded_bl(22)
+    .child(title
+      ? h_flex().h(32).flex_none().px(12).gap(5).items_baseline().pt(3).text_color(t.accent_foreground).children(title.map(part))
+      : div().h(14).flex_none())
+    .child(body);
+}
+
 // The black disc under a folded card's status mark.
 export const disc = (t, mark) => h_flex().w(20).h(18).flex_none().items_center().justify_center().rounded(9).bg(t.background).child(mark);

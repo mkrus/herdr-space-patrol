@@ -99,8 +99,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
   - The drop line between cards is `foreground`, in place of the accent line of "Drag".
     The drop line in the right sidebar's tab strip stays `accent`.
-  - In every dialog, a chosen chip is filled `accent` and has a check mark. **Not built**
-    This replaces the picked chip style of "New space dialog" and Space settings. **Not built**
+  - In every dialog, a chosen chip is filled `accent` and has a check mark.
+    This replaces the picked chip style of "New space dialog" and Space settings.
   - The profile bar is a column left of the sidebar, in place of the segmented control of "Profile bar".
     It has one block for each profile, with its icon, name and counts, and a ⋯ button.
     - The active profile's block is `accent` and 72px wide, the column's width.
@@ -123,7 +123,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A closed top tab has a `dim` outline.
       Closed buttons and right sidebar tabs have an `ansi5` outline.
     - A tan `ansi11` filler block fills the rest of the right sidebar's tab strip, after the last tab.
-  - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers. **Not built**
+  - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color. **Not built**
     The home tab's other cards use `ansi5` shapes. **Not built**
   - On a home tab's agent card, a status mark sits beside the status chip, before it. **Not built**
@@ -656,6 +656,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     and for each Codex agent, the newest session file started in its folder.
     A window whose reset time has passed shows 0%.
 - `look.js`: whether the shown layout has the LCARS marker, and each card's color.
+  Its `openOwn` opens Space Patrol's menus and dialogs,
+  in LCARS with `frame: "none"` and 24px more height for a popup.
 - `lcars.js`: the shapes and type of the LCARS look.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
@@ -686,7 +688,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The brand row and the top tab bar drag the window, as in the official layout.
     The `top` and `bottom` arms do not.
   - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
-  - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look. **Not built**
+  - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look.
   - It uses only Space Patrol and Herdr's own mods, with none of anybody's personal panels.
   - Its left sidebar has the id `sidebar`, and its right column the id `sidebar-right`.
   - Its right column ships Herdr's `changes` and `files`, as in the official layout.
@@ -756,6 +758,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - A layout's `ui_font` changes all text of all mods, names and paths too.
 - `panels.js` keeps its right sidebar memory per layout name, so two layouts never share it.
 - Herdr's `tabs` mod keeps each space's open panel in its own `localStorage`, not in shared state.
+- A popup keeps the size it opened with.
+  So the LCARS frame ends with its content, and the rest of the popup is clear.
 
 ## Done when
 
@@ -883,7 +887,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
-- A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow. **Not built**
+- A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow.
 - In the LCARS look, a blocked mark is a `blocked` tile with a dark "!". **Not built**
 - In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
 - In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile.
@@ -891,7 +895,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.
 - In demo mode, in both looks, a swipe, `ctrl-alt-1` and "Switch to profile 1" do nothing.
 - In the LCARS look, the drop line between cards is `foreground`, and the right tab strip's is `accent`.
-- In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs. **Not built**
+- In the LCARS look, the chosen chip is filled `accent` with a check mark in the Settings, new space and Space settings dialogs.
 - In the LCARS look, a swipe over the profile column switches profiles.
 - In the LCARS look on a rail, an empty space's two buttons are stacked.
 - In the LCARS look, a drag on the top or bottom arm does not move the window.

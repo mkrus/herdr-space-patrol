@@ -1,8 +1,9 @@
 // The profile selector's actions and counts, for the sidebar's bar and the LCARS column.
 
-import { spaces, run, openOverlay } from "herdr";
+import { spaces, run } from "herdr";
 import { MOD, data, save, activeProfile, profileOf } from "./store.js";
 import { LIVE } from "./agents.js";
+import { openOwn } from "./look.js";
 
 // Spaces visited, the last first. Copies share this module: the sidebar fills it.
 export const RECENT = { ids: [] };
@@ -41,7 +42,7 @@ export function swipe(e) {
   if (i >= 0 && next) switchProfile(next.id, RECENT.ids);
 }
 
-export const openProfileMenu = () => openOverlay({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } });
+export const openProfileMenu = () => openOwn({ mod: MOD, kind: "popup", width: 220, height: 250, props: { profileMenu: true } });
 
 // The profile's spaces in `sp` that need the person, and those that finished.
 export function profileCounts(p, sp, d) {
