@@ -5,7 +5,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, window, shared, layout, settings } from "herdr";
 import { LIVE } from "./agents.js";
-import { find } from "./panels.js";
+import { find, readPaneIcons, paneProgram } from "./panels.js";
 import { mark, programIcon, leadPane, tabLabel } from "./ui.js";
 import { label as caps, disc } from "./lcars.js";
 
@@ -18,7 +18,10 @@ export function initBar(view, cx) {
   view.wheel = { acc: 0, steps: 0, at: 0, last: 0 };
   try { view.choices = JSON.parse(localStorage.getItem(CHOICES) ?? "{}") ?? {}; } catch { view.choices = {}; }
   // A change of the layout or of the panel buttons redraws nothing by itself.
-  cx.timer.every(400, (cx) => { if (JSON.stringify(around()) !== view.around) cx.notify(); });
+  cx.timer.every(400, (cx) => {
+    readPaneIcons(cx);
+    if (JSON.stringify(around()) !== view.around) cx.notify();
+  });
 }
 
 // What the bar draws from the layout and the shared settings.
@@ -110,7 +113,7 @@ export function barView(view, t) {
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
     const lead = leadPane(ps.filter((p) => p.tab === tab.id));
-    const program = lead?.program;
+    const program = paneProgram(lead);
     const name = tabLabel(tab, lead);
     const on = tab.active;
     const ink = on ? t.accent_foreground : t.muted;
