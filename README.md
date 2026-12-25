@@ -108,6 +108,8 @@ A pinned space stays when its last terminal closes.
   A layout switch made in Herdr does not.
   The look is fan-made.
   It is not affiliated with or endorsed by the owners of Star Trek.
+  Another mod can tell that the look shows: a block in `layout()` has mod `space-patrol` and `props.look` `"lcars"`.
+  Space Patrol keeps that marker.
 - **Settings.**
   The profile menu's **Settings…** picks the look, the active space's color and how the right sidebar shows.
   The LCARS look has no choice of active space color.
