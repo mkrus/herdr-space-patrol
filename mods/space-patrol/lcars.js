@@ -13,7 +13,7 @@ function rings(t, round) {
 }
 
 // GPUI limits a corner radius to half the shorter side, so a thin part is cut from a bigger shape.
-const cutFrom = (box, shape) => box.relative().overflow_hidden().child(shape.absolute().right(0).bottom(0));
+export const cutFrom = (box, shape) => box.relative().overflow_hidden().child(shape.absolute().right(0).bottom(0));
 
 // A card's header: the top of an elbow, or a pill when folded.
 // The active card has a detached end cap.
