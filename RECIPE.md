@@ -84,10 +84,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     So do tab, pane and other profile names, branches, paths, commands, toggle texts and choice chips.
   - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look.
     So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
+    So does the status bar. **Not built**
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
-    These are the status bar, Changes, Files, menus and confirm dialogs.
+    These are Changes, Files, menus and confirm dialogs.
+  - A Herdr status bar that a layout keeps also takes the LCARS colors.
   - "Frame" and "Frame header" describe the standard look's card.
     A space card has its own layout, shapes, colors and type, under "Space boxes" below.
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
@@ -206,10 +208,41 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
-  - An open tab or button is filled `accent`, and a closed one is outlined.
-    This holds for the top tabs and the Files and Changes buttons.
-    - A closed top tab has a `dim` outline.
-      Closed buttons have an `ansi5` outline.
+  - The top bar's tabs are an exact copy of the right sidebar's tab strip, below, on one tan `ansi11` bar. **Not built**
+    - The bar is 26px high, with rounded ends and a tan cap before the first tab. **Not built**
+      A tab dropped on the cap moves first. **Not built**
+    - The shown tab has `ansi11` text on `background`, and no `accent` fill. **Not built**
+      The other tabs have `accent_foreground` text. **Not built**
+    - A 2px `background` line separates one tab from the next, and one also follows the last tab. **Not built**
+    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text. **Not built**
+      While a tab is dragged, no tab gets that fill. **Not built**
+    - The drop line is that of the right strip, 4px, `accent` where it touches the shown tab, else `background`. **Not built**
+    - A status mark on a tab sits on a `background` disc. **Not built**
+    - Tab names stay 12.8px.
+    - All tab names are bold, not only the shown one. **Not built**
+    - The close button and the zoom "Z" take the tab's text color.
+    - Full-color program icons, such as Claude's and Codex's, keep their own colors.
+      Tinted program icons take the tab's text color.
+    - The + button is on the same bar as the tabs, right after the last tab. **Not built**
+      It has the tabs' `accent_foreground` text and `accent` hover fill. **Not built**
+    - With few tabs, the bar fills the free width, with tan after +. **Not built**
+      A drag on the tan after + moves the window. **Not built**
+    - With more tabs than fit, the tabs scroll, and none collapses to its icon.
+      The cap, + and the bar's round end stay in place. **Not built**
+    - A dragged tab dims to 0.5 opacity while the pointer is over another tab. **Not built**
+  - The Files and Changes buttons form a second, small tan bar, apart from the tabs' bar. **Not built**
+    - Like the tabs' bar, it is 26px high. **Not built**
+    - A 13px tan cap with a round end sits at each of its ends, like the cap of the tabs' bar. **Not built**
+      So it keeps its shape when its only button is open. **Not built**
+    - A 2px `background` line separates the two buttons. **Not built**
+    - When only one button shows, the bar has one segment. **Not built**
+    - With no button to show, there is no second bar. **Not built**
+    - An open button has `ansi11` text on `background`, like the shown tab. **Not built**
+    - A closed button has `accent_foreground` text on tan, with the same hover as a tab not shown. **Not built**
+    - Each button's icon takes the button's text color.
+  - The window buttons stay outside both tan bars. **Not built**
+  - Space Patrol's status bar (see "LCARS status bar") uses the same tan segmented style. **Not built**
+    TODO (design stage): the status bar's shape and the "N need you" color.
   - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button.
     - It replaces the underline of "Right sidebar tabs".
     - The bar has rounded ends and the strip's full width, with the tabs at its left.
@@ -626,6 +659,31 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Minimize, maximize and close window buttons show when `window().buttons` is set.
   - The window drags by the bar, and no tab or button sits under the macOS window buttons.
     This holds with the left sidebar hidden too.
+- **LCARS status bar**: in an LCARS layout with Space Patrol's status block, Space Patrol draws the status bar, with the items of Herdr's `workspace-status` mod. **Not built**
+  - It shows the shown space's machine, else "This computer", with the server or monitor icon. **Not built**
+  - It shows the shown space's branch with the branch icon, only when the space has one. **Not built**
+  - It shows the count of all agents in every space, as "1 agent" or "N agents". **Not built**
+    While any agent is blocked, it adds "1 needs you" or "N need you". **Not built**
+  - It shows the palette hint: the bound palette key and "commands", or "commands" with no key. **Not built**
+    The hint reads as Herdr's `workspace-status` mod shows the same binding, such as "⇧⌘P" for the key on macOS. **Not built**
+    A click on it opens the command palette. **Not built**
+    Under the pointer, it has an `accent` fill. **Not built**
+  - In a narrow window, the branch truncates first, and then the machine. **Not built**
+    The agent count and the palette hint stay. **Not built**
+  - The standard look keeps Herdr's status bar.
+- **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
+  It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
+  - A check waits until `layout()` and `shared("layout")` have both stayed the same for 2 seconds. **Not built**
+    `shared("layout")` changes after `layout()` does, so an earlier check can take one layout for another. **Not built**
+  - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px. **Not built**
+    It changes only the block's content, and keeps every other key. **Not built**
+  - A name is done at its first check, whether or not that check replaces the block. **Not built**
+    Space Patrol marks it done in the same step that sends `layout.set`. **Not built**
+    So a `layout.set` that is lost or refused leaves Herdr's status bar. **Not built**
+  - A done name is never changed, so a Herdr status bar that the person puts back stays. **Not built**
+    A copy has its own name, so it is checked on its own. **Not built**
+  - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`. **Not built**
+    A missing `status` or name means not done. **Not built**
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
   This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips.
   The keyboard outline, the drop lines and the tab strip's keyboard frame still show.
@@ -636,9 +694,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - **LCARS pane header clicks**: a click on the header focuses its pane, and its buttons act on that pane.
 - **LCARS pane headers in demo mode**: the headers show the real panes.
 - **LCARS demo mode**: demo mode shows its made-up data in the LCARS look.
-  This holds for the sidebar, the profile column, the home tab and the top tab bar.
+  This holds for the sidebar, the profile column, the home tab, the top tab bar and the status bar. **Not built**
   The column shows the demo profiles, and the top bar demo tabs.
   There, the tabs with their close button and menu, the + button, the wheel and a swipe act on no real space or tab.
+  The status bar shows the demo's machine, branch and agents. **Not built**
+  The demo's web-app space has the branch `feature/login`, so demo mode shows it. **Not built**
 
 ## Built from
 
@@ -867,6 +927,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `layout.resize {id: "sidebar", px}` for `»`.
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
+  `app.palette` for the status bar's palette hint. **Not built**
+- The status bar writes the palette key as `formatShortcut` in Herdr's `workspace-status/main.js` does. **Not built**
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `saucer.svg` and `saucer-icon.svg`.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
@@ -879,6 +941,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     `top` is 29px high, `bottom` is 18px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
+  - The `status` block is Space Patrol too, with the `part` prop `status`, in place of Herdr's `workspace-status` mod. **Not built**
+    The status bar fits in the block's 28px. **Not built**
+  - Only the sidebar copy checks and updates the status block. **Not built**
   - `sidebar-right` is 334px wide, as in the official layout.
   - `traffic_lights` is `[14, 6]`, so the macOS window buttons sit on the top elbow.
   - The sidebar has no brand row.
@@ -985,6 +1050,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `text_right` keeps the blank away from the last "/" of a cut path, so the path's start can indent.
 - GPUI limits a corner radius to half the shorter side.
   Cut a thin part from a bigger shape, as `cutFrom` in `lcars.js` does.
+- `./install.sh` keeps an installed layout, so a change in a shipped layout does not reach it.
+- Herdr's `workspace-status` mod is not part of this repository.
+  A change that Herdr makes to its items does not reach Space Patrol's status bar. **Not built**
 
 ## Done when
 
@@ -1108,7 +1176,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
 - A drag on an empty part of the top bar moves the window.
 - With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
-- In the LCARS look, Herdr's status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, Herdr's Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, a Herdr status bar that a layout keeps has the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
@@ -1170,7 +1239,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - With more profiles than the column holds, the column scrolls and ⋯ stays visible.
 - An open LCARS card has a left spine and a footer bar, no frame on the right, and its rows on black.
 - The open active card's spine is wider than the others'.
-- In the LCARS look, the open tab is filled and closed tabs are outlined, in the top tab bar.
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout.
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
@@ -1213,3 +1281,52 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the accents of "É" and "Å" and the tails of "Ç" and "Q" show whole, inside the title bar.
 - In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.
 - In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip.
+- In the LCARS look, the top tabs sit on one `ansi11` bar with round ends, as the right tab strip does. **Not built**
+  2px `background` lines separate the tabs. **Not built**
+- In the LCARS look, the shown top tab has `ansi11` text on `background`, with no `accent` fill. **Not built**
+- In the LCARS look, a hovered top tab that is not shown has an `accent` fill, but not while a tab is dragged. **Not built**
+- In the LCARS look, a top tab dropped on the bar's round start moves first. **Not built**
+- In the LCARS look, the top bar's drop line is 4px, `accent` where it touches the shown tab, else `background`. **Not built**
+- In the LCARS look, a working, blocked or done mark on a top tab sits on a `background` disc. **Not built**
+- In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it. **Not built**
+- In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer. **Not built**
+- In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab. **Not built**
+- In the LCARS look, a drag on the `ansi11` fill after + moves the window. **Not built**
+- In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar. **Not built**
+- In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons. **Not built**
+- In the LCARS look, with only one of Files and Changes shown and its panel open, round `ansi11` caps show at both ends of the `background` button. **Not built**
+- In the LCARS look, with only one of Files and Changes shown, that bar has one segment. **Not built**
+- In the LCARS look, with Files and Changes in the tabs, the top bar has no second `ansi11` bar. **Not built**
+- In an LCARS layout with Space Patrol's status block, the status bar has `ansi11` segments. **Not built**
+- In the LCARS look, Space Patrol's status bar shows the machine, the branch, the agent count and the palette hint. **Not built**
+- In the LCARS look, with a local space shown, Space Patrol's status bar reads "This computer", with the monitor icon. **Not built**
+- In the LCARS look, with a space on another machine shown, Space Patrol's status bar shows that machine's name and the server icon. **Not built**
+- In the LCARS look, with a space that has no branch shown, Space Patrol's status bar has no branch item. **Not built**
+- In the LCARS look, with no palette key bound, the LCARS status bar's hint reads "commands". **Not built**
+- In the LCARS look, on macOS, a palette key bound as `cmd-shift-p` reads "⇧⌘P" in the status bar. **Not built**
+- In the LCARS look, the LCARS status bar's agent count covers the agents of every space, as "1 agent" or "N agents". **Not built**
+- In the LCARS look, a blocked agent adds "1 needs you" to the LCARS status bar's agent count, and two add "2 need you". **Not built**
+- In the LCARS look, a click on the LCARS status bar's palette hint opens the command palette. **Not built**
+- An installed LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar. **Not built**
+  It does so although `./install.sh` keeps that file. **Not built**
+- An LCARS layout whose status block has another mod, any props or another height keeps that block. **Not built**
+- The replaced status block keeps every key but its content. **Not built**
+- In the LCARS look, the whole of Space Patrol's status bar fits in its 28px block. **Not built**
+- After the update, a Herdr status bar that the person puts back stays, also after a restart. **Not built**
+- A layout whose status block differs at its first check keeps a Herdr status bar that is put in later. **Not built**
+- A copy of the LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar. **Not built**
+  This holds also for a copy made after a put-back. **Not built**
+- An LCARS layout with no status block stays without one. **Not built**
+- In the standard look, the status bar is Herdr's.
+- In the LCARS look, all top tab names are 12.8px and bold, not only the shown one. **Not built**
+- In the LCARS look, a top tab's close button and "Z" have the tab's text color.
+- In the LCARS look, the Claude and Codex icons on a top tab keep their own colors, and tinted icons take the text color.
+- In the LCARS look, with few tabs, + is right after the last tab, and the `ansi11` fill takes the free width. **Not built**
+- In the LCARS look, with more tabs than fit, a scroll leaves the cap, + and the bar's round end in place. **Not built**
+  No tab collapses to its icon.
+- In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`. **Not built**
+  A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer. **Not built**
+- In the LCARS look, the LCARS status bar's palette hint has an `accent` fill under the pointer. **Not built**
+- In the LCARS look, in a narrow window, Space Patrol's status bar cuts the branch before the machine, and keeps the count and hint. **Not built**
+- In demo mode, the LCARS status bar shows the demo's machine, branch and agents. **Not built**
+  With the demo's web-app space shown, the branch is `feature/login`. **Not built**
