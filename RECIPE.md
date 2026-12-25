@@ -256,7 +256,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A terminal pane with no name, terminal title or program name reads "SHELL".
     - The header does not read the title from the Claude transcript.
     - A terminal title that is only the terminal's address, with or without its machine prefix, is skipped.
-    - A cut title has a tooltip with the full title. **Not built**
+    - A cut title has a tooltip with the full title.
     - The folder is 12.5px, and is cut at its start.
     - The program icon has a tooltip with the full folder.
     - A mod pane shows the icon that its `mod.json` names, else the terminal icon.
@@ -270,11 +270,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       A hovered button has an 18% `accent_foreground` tint.
     - Each button has a tooltip and a screen reader name: "Split right", "Split down", "Zoom" or "Unzoom", and "Close".
     - In a narrow pane, the folder truncates and hides first, and then the title truncates.
-      The buttons stay. **Not built**
-    - A folder with under 56px of room does not show. **Not built**
-    - A title with under 40px of room for its letters does not show. **Not built**
-    - When the icon, mark and buttons do not fit, the icon goes first, then the mark. **Not built**
-    - Herdr's drag grip may cover a button or the status mark in a narrow split pane. **Not built**
+      The buttons stay.
+    - A folder with under 56px of room does not show.
+    - A title with under 40px of room for its letters does not show.
+    - When the icon, mark and buttons do not fit, the icon goes first, then the mark.
+    - Herdr's drag grip may cover a button or the status mark in a narrow split pane.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
     The home tab's other cards use `ansi5` shapes.
@@ -843,7 +843,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
-- `title.js`: the text rules for a pane header's title, with no Herdr or gpui imports.
+- `title.js`: a pane header's title text and narrow cuts, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
@@ -1122,14 +1122,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a change of status does not move a button or the folder.
 - In the LCARS look, the split, zoom and close buttons show only while the pointer is on the header.
 - In the LCARS look, a button shows a tooltip, and the program icon's tooltip shows the full folder.
-- In the LCARS look, a cut title shows a tooltip. **Not built**
+- In the LCARS look, a cut title shows a tooltip.
 - In the LCARS look, a mod pane's header shows the icon that its `mod.json` names, else the terminal icon.
 - In the LCARS look, the home tab's header shows a small saucer.
 - While the home tab has one pane, its LCARS top bar tab shows no icon.
   That tab never shows the saucer.
-- In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show. **Not built**
+- In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show.
 - In a tiny LCARS pane with the pointer on the header, the buttons stay.
-  When the icon, mark and buttons do not fit, the icon goes first, then the mark. **Not built**
+  When the icon, mark and buttons do not fit, the icon goes first, then the mark.
 - In the LCARS look, a mod pane with no name shows the `title` of its `mod.json` in capitals.
 - In the LCARS look, the home tab's header reads `SPACE PATROL`.
 - In the LCARS look, an unnamed mod pane with no `title` in its `mod.json` shows the mod's folder name in capitals.
