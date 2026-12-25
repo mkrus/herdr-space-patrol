@@ -5,7 +5,7 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { layout, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
+import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
 import { lcars, KEPT } from "./look.js";
 import { label as caps } from "./lcars.js";
@@ -35,6 +35,19 @@ async function readIcon(mod) {
   modIcons.set(mod, icon);
   return Boolean(icon);
 }
+
+// Reads the icons of the mods that sit in panes, and redraws when one arrives.
+export function readPaneIcons(cx) {
+  for (const { mod } of panes()) {
+    if (!mod || reads.has(mod)) continue;
+    reads.set(mod, readIcon(mod));
+    cx.spawn(async (cx) => { await reads.get(mod); cx.notify(); });
+  }
+}
+
+// What a pane's icon shows: its program, or the icon that its mod names.
+export const paneProgram = (pane) =>
+  pane?.program ?? (modIcons.get(pane?.mod) ? { icon: modIcons.get(pane.mod), tint: true } : null);
 
 // Reads the mod.json of each tab's mod that ICONS lacks, and returns their icons.
 // A view compares them with its last ones: another copy may have read them first.

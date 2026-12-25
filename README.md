@@ -87,6 +87,7 @@ A pinned space stays when its last terminal closes.
   In a layout with a `sidebar-right` column, its panels show as tabs with icons, or stacked.
   Drag a tab to change the order.
   A mod can name its tab icon with `"icon": "<file>.svg"` in its own `mod.json`.
+  The tab bar and the space list show the same icon for a mod that fills a tab.
   Herdr's Files and Changes panels can join those tabs, in place of the tab bar's buttons.
   This applies to the LCARS top bar too.
   The column hides when its last panel goes, and shows again when a panel comes back.

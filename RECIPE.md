@@ -33,6 +33,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     At its right end, a pull-request icon and an issue icon for GitHub remotes,
     or one pull-request icon for Gerrit remotes.
 - **Tab rows**, 26px: tab index, program icon, label, status mark.
+  A mod pane shows the `icon` of its `mod.json`, here and in the tab bar.
   A split tab shows a split-pane icon and the name Herdr's tab bar gives it,
   then one 24px row per pane with `├` / `└`.
 - **Agent details**, 22px rows in 11.5px text under an agent:

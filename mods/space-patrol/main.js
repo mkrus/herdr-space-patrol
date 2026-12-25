@@ -21,7 +21,7 @@ import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
+import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
@@ -565,6 +565,7 @@ export default class SpacesPlus extends View {
     this.handleRequest(cx);
     syncLayout(this, prefs());
     noteStandard(this);
+    readPaneIcons(cx);
     // In case the sidebar's size changes before layout() has the new width.
     if (onRail() !== this.rail) cx.notify();
     this.recordFolders(cx);
@@ -931,7 +932,7 @@ export default class SpacesPlus extends View {
       .on_mouse_down("right", () => this.openEditorMenu(s, single ? first : lead))
       .child(div().w(12).flex_none().text_size(11).text_color(t.dim).child(String(tab.index)))
       .when(tight, (el) => el.child(state))
-      .child(single ? programIcon(t, first?.program) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
+      .child(single ? programIcon(t, paneProgram(first)) : svg("mods/pane/split-right.svg").size(14).flex_none().text_color(t.muted))
       .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(label))
       .when(!tight, (el) => el.child(state));
     if (single) return [row, ...(first ? this.details(t, s, tab, first, 29) : [])];
@@ -946,7 +947,7 @@ export default class SpacesPlus extends View {
         .on_mouse_down("right", () => this.openEditorMenu(s, p))
         .child(div().text_color(t.dim).child(i === mine.length - 1 ? "└" : "├"))
         .when(tight, (el) => el.child(state))
-        .child(programIcon(t, p.program, 13))
+        .child(programIcon(t, paneProgram(p), 13))
         .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.focused ? t.foreground : t.muted).child(this.label(p)))
         .when(!tight, (el) => el.child(state));
       return [pane, ...this.details(t, s, tab, p, 46)];
