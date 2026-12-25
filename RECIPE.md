@@ -84,17 +84,15 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
-  - A space card has its own layout, shapes, colors and type, under "Space boxes" below.
-    "Frame" and "Frame header" describe the standard look's card.
-    - The selected tab row is `selected`, with bold text.
-    - A row under the pointer is `hover`.
-    - An empty space's buttons are rounded, with a `border` outline.
+  - "Frame" and "Frame header" describe the standard look's card.
+    A space card has its own layout, shapes, colors and type, under "Space boxes" below.
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
     - The rules here are for space cards only, "Other spaces" cards too.
       The one exception is the list padding on a rail, below.
     - The title bar is 24px high, in the card color.
       It has a fold triangle at its left, then a gap on `background` with the title, then a rounded end.
       The title is in Antonio at 16.4px.
+      The name's baseline is 19px below the top of the bar.
       At that size, the accents, cedillas and tails of Antonio's letters stay inside the bar.
       The rounded end is 14px wide with a 12px radius.
       The parts of the title bar are 4px apart.
@@ -156,6 +154,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       A `#rgb` color counts as its `#rrggbb` form.
       Any other color that `inkOn` cannot read gets black ink.
       The "!" of a blocked mark stays `accent_foreground`.
+    - The selected tab row is `selected`, with bold text.
+    - A row under the pointer is `hover`.
+    - An empty space's buttons are rounded, with a `border` outline.
     - The rules below apply on a rail, a sidebar under 160px, at every rail width unless a rule names one.
       There they take the place of the space box rules above that differ.
     - On a rail, the list has 4px side padding, in place of the 8px under "List".
