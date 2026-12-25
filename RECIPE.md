@@ -130,7 +130,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The git line's tooltip starts with the branch name or "detached", then shows what the standard git line's tooltip shows.
     - A long folder path is cut before its last part, as in "~/code/cli…/integration", with no space there.
       The last part stays whole, and ends in an ellipsis only when it alone is too long.
-      With less room left for the first part than an ellipsis needs, it does not show.
+      The first part does not show when it is cut to less than an ellipsis needs, or than its own width.
       A tooltip shows the full path.
     - The footer bar is one 18px bar in the card color, from the card's left edge to its right end.
       Its bottom left corner is rounded, and its right end is round at the top and bottom, all with a 9px radius.

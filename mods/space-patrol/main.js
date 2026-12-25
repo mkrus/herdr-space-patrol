@@ -246,7 +246,7 @@ export default class SpacesPlus extends View {
     this.barWidth = 0;
     this.nameWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's name
     this.branchWidths = new Map(); // space id -> full width of an LCARS card's branch
-    this.headWidths = new Map(); // space id -> shown width of an LCARS card's folder head
+    this.headWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's folder head
     this.known = new Set(herdrSpaces().map((s) => s.id));
     // Auto sort, in memory: entries { profile, group, fresh, wait } by space id,
     // whether the startup read happened, the last tick's switch, and whether the sort is live.
@@ -910,45 +910,52 @@ export default class SpacesPlus extends View {
       .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure("full")));
   }
 
-  // An LCARS card's git line. The branch keeps 96px, or its full width when shorter, and the counts wrap.
+  // An LCARS card's git line.
+  // The branch keeps 96px, or its full width when shorter, and the counts wrap.
   // A hidden copy gives the branch's full width.
   footGit(t, s, g) {
     const branch = g.branch ?? "detached";
     const full = this.branchWidths.get(s.id);
-    const item = () => div().h(17).flex_none();
-    const count = (text) => item().font_bold().text_color(t.foreground).child(text);
+    const count = (text) => div().h(17).flex_none().font_bold().text_color(t.foreground).child(text);
     const edits = g.staged + g.changed;
     const measure = (size, cx) => {
       const width = Math.ceil(size.width);
       if (this.branchWidths.get(s.id) !== width) { this.branchWidths.set(s.id, width); cx.notify(); }
     };
-    const name = div().relative().h(17).flex_basis(Math.min(96, full ?? 96)).flex_grow(1).min_w(0).overflow_hidden()
-      .when(Boolean(full), (el) => el.max_w(full))
+    const text = div().relative().flex_1().min_w(0).overflow_hidden()
       .child(div().truncate().child(branch))
       .child(div().id(`branch-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure).child(branch));
-    return h_flex().id(`git-${s.id}`).items_start().min_h(20).py(1.5).px(4).gap(5).text_size(11.5).line_height(1.5)
+    // The icon and its gap take 16px, so the branch's item is that much wider than its text.
+    const name = h_flex().h(17).gap(5).flex_basis(16 + Math.min(96, full ?? 96)).flex_grow(1).min_w(0)
+      .when(Boolean(full), (el) => el.max_w(16 + full))
+      .child(div().flex_none().child(icon(g.worktree ? "branch" : "git-branch", 11)))
+      .child(text);
+    return h_flex().id(`git-${s.id}`).flex_wrap().gap_x(5).min_h(20).py(1.5).px(4).text_size(11.5).line_height(1.5)
       .text_color(t.dim).tooltip(`${branch} · ${gitTip(s, g)}`)
-      .child(h_flex().h(17).flex_none().items_center().child(icon(g.worktree ? "branch" : "git-branch", 11)))
-      .child(h_flex().flex_1().min_w(0).flex_wrap().gap_x(6).child(name)
-        .when(g.conflicts > 0, (el) => el.child(count("⚠ merge")))
-        .when(edits > 0, (el) => el.child(count(`~${edits}`)))
-        .when(g.untracked > 0, (el) => el.child(count(`?${g.untracked}`)))
-        .when(g.ahead > 0, (el) => el.child(count(`↑${g.ahead}`)))
-        .when(g.behind > 0, (el) => el.child(count(`↓${g.behind}`))));
+      .child(name)
+      .when(g.conflicts > 0, (el) => el.child(count("⚠ merge")))
+      .when(edits > 0, (el) => el.child(count(`~${edits}`)))
+      .when(g.untracked > 0, (el) => el.child(count(`?${g.untracked}`)))
+      .when(g.ahead > 0, (el) => el.child(count(`↑${g.ahead}`)))
+      .when(g.behind > 0, (el) => el.child(count(`↓${g.behind}`)));
   }
 
   // An LCARS card's folder line, cut before the last part, which stays whole.
   footPath(t, s) {
     const path = shortPath(s.folder);
     const [, head, tail] = path.match(/^(.+)(\/[^/]+)$/) ?? [null, null, path];
-    // Under the width of an ellipsis, a cut head draws as a stray dot, so it hides.
-    const stray = head?.length > 1 && this.headWidths.get(s.id) < 12;
-    const measure = (size, cx) => {
-      if (this.headWidths.get(s.id) !== size.width) { this.headWidths.set(s.id, size.width); cx.notify(); }
+    // With less room than an ellipsis or its own width needs, a cut head draws as a stray dot, so it hides.
+    let width = this.headWidths.get(s.id);
+    if (!width) this.headWidths.set(s.id, width = {});
+    const measure = (key) => (size, cx) => {
+      if (width[key] !== size.width) { width[key] = size.width; cx.notify(); }
     };
+    const stray = width.shown < Math.min(12, width.full) - 0.5;
     return h_flex().id(`path-${s.id}`).min_h(20).px(4).text_size(11.5).text_color(t.dim).tooltip(path)
-      .when(Boolean(head), (el) => el.child(div().id(`head-path-${s.id}`).min_w(0).truncate().text_right()
-        .opacity(stray ? 0 : 1).on_size_change(measure).child(head)))
+      .when(Boolean(head), (el) => el.child(div().id(`head-path-${s.id}`).relative().min_w(0).overflow_hidden()
+        .opacity(stray ? 0 : 1).on_size_change(measure("shown"))
+        .child(div().truncate().text_right().child(head))
+        .child(div().id(`full-path-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(measure("full")).child(head))))
       .child(div().flex_none().max_w_full().truncate().child(tail));
   }
 
@@ -1126,7 +1133,9 @@ export default class SpacesPlus extends View {
     this.since = new Map(src.agents().map((a) => [a.address, a.since]));
     this.inPane = new Set(ps.map((p) => p.terminal).filter(Boolean));
     const active = activeProfile(d);
-    for (const id of this.nameWidths.keys()) if (!sp.some((s) => s.id === id)) this.nameWidths.delete(id);
+    for (const widths of [this.nameWidths, this.branchWidths, this.headWidths]) {
+      for (const id of widths.keys()) if (!sp.some((s) => s.id === id)) widths.delete(id);
+    }
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
     const look = this.look = lcars();
