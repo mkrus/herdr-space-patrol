@@ -24,6 +24,7 @@ export function paneTitle(pane, mod) {
 export function headCuts(width = Infinity, folderBox = Infinity, hovered = false) {
   // `end` is the right edge of the buttons, after the padding, the icon and the mark.
   // Each part has an 8px gap after it.
+  // Icon 14 + 8 = 22, mark 20 + 8 = 28, buttons 4×24 + 3×2 + 8 = 110, as paneHead.js draws them.
   const buttons = hovered ? 110 : 0, end = 10 + 22 + 28 + buttons - 8;
   const icon = !hovered || width >= end;
   const mark = !hovered || width >= end - 22;
