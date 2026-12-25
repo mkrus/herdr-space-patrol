@@ -67,39 +67,125 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The popup is 300px wide and the dialog 320px.
 - **LCARS look**: a second look, inspired by the computer screens of Star Trek, in `space-patrol-lcars` and its copies.
   - It has one fixed LCARS palette on black, the same in light and dark mode, for panels and terminals.
-    Every color is a `theme()` name that the layout sets, so the mod holds no color of its own.
-    Text on an `accent` fill, a card color or an arm color is always `accent_foreground`, with a picked theme too.
-    This replaces the white or near-black rule of "Frame header".
+    Every color is a `theme()` name that the layout sets.
+    So the mod holds no color of its own, except the `#000000` or `#ffffff` ink of the space boxes.
+    Text on an `accent` fill outside the space boxes is `accent_foreground`, with a picked theme too.
+    So is text on a home tab card's color or on an arm color.
+    The white or near-black rule of "Frame header" is for the standard look.
   - Labels are in Antonio, in capitals.
     These are section headers, dialog titles and section labels, and the right sidebar's tabs.
     So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command.
     So are the profile names in the profile column.
-    Space, tab, pane and other profile names, branches, paths, commands, toggle texts and choice chips keep their case, in the normal font.
+    Space names outside the cards keep their case, in the normal font.
+    So do tab, pane and other profile names, branches, paths, commands, toggle texts and choice chips.
   - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look.
     So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
-  - A space card keeps a frame's rows; only its shapes, colors and type differ.
-    Its shapes and colors replace those in "Frame" and "Frame header".
-    - An open card is an elbow in the card's color: its header, a spine down the left and a short foot.
-      The foot is 6px high and stops 40px short of the right edge.
-      The right side has no frame, and the rows are on `background`.
-      A folded card is one filled pill in that color.
-    - The active card is `accent`.
-      An inactive card is `ansi4`, `ansi5`, `ansi6` or `ansi11`.
-      The sum of its space id's character codes, modulo 4, picks one in that order.
-      So a sort, a drag, a fold or a rename does not change it, and two neighbors can match.
-    - The open active card's spine is 10px wide, and other spines are 5px.
-    - The active card has a detached end cap on its header, 12px wide, folded or open.
+  - "Frame" and "Frame header" describe the standard look's card.
+    A space card has its own layout, shapes, colors and type, under "Space boxes" below.
+  - Space boxes: a title bar, the rows, a footer line and a footer bar.
+    - The rules here are for space cards only, "Other spaces" cards too.
+      The one exception is the list padding on a rail, below.
+    - The title bar is 24px high, in the card color.
+      It has a fold triangle at its left, then a gap on `background` with the title, then a rounded end.
+      The title is in Antonio at 16.4px.
+      The name's baseline is 19px below the top of the bar.
+      At that size, the accents, cedillas and tails of Antonio's letters stay inside the bar.
+      The rounded end is 14px wide with a 12px radius.
+      The parts of the title bar are 4px apart.
+      The status mark, the globe and the name are 5px apart.
+      Where the spine meets the rows, the inner corners have an 8px radius.
+      The top left radius is 14px on an open card and 12px on a folded one.
+    - The fold triangle is filled, points down on an open card and right on a folded one, and has a 24 by 24px area.
+    - The fold triangle's tooltip is "Unfold" on a folded card and "Fold" on an open one.
+    - The title is at the right of the title bar, in Antonio capitals, in `foreground`.
+      Branches, paths and tab names keep their case.
+      A name with letters that Antonio lacks uses a fallback font.
+    - A long name stays on one line and ends in an ellipsis, open or folded.
+      A tooltip shows the full name of a cut name.
+      At 160px or wider, a name that fits has no tooltip.
+      The colored part at the left of the title bar keeps at least 28px.
+    - Left of the name, the title bar shows the status mark when it is working, blocked or done, on open cards too.
+      The globe of a space on another machine comes between the mark and the name.
+      Its tooltip is "On <machine>".
+    - A folded card is its title bar only, rounded at the left.
+      Its right end is a ⋯ button, 30 by 24px and round at the right, for the space menu.
+      It has no footer, + button or pin mark.
+    - An open card's spine runs from the title bar down into the footer bar.
+      The spine stays 10px wide on the active card and 5px on the others.
+      The right side has no frame, and the rows stay on `background`.
+    - The active card is `accent`, and every other card is `ansi5`.
+    - Every card's title bar ends the same way, so color alone marks a folded active card.
+    - Below the rows, a footer line on `background` shows the git line, else the folder.
+      Its text is 11.5px.
+      A space with neither has no footer line.
+    - The git line has the branch icon and branch in `dim`, then "⚠ merge", `~N`, `?N`, `↑N` and `↓N` in bold `foreground`.
+      The branch keeps at least 96px, or its full length when shorter, then ends in an ellipsis.
+      The counts wrap to more lines.
+    - The git line's tooltip starts with the branch name or "detached", then shows what the standard git line's tooltip shows.
+    - A long folder path is cut before its last part, as in "~/code/cli…/integration", with no space there.
+      The last part stays whole, and ends in an ellipsis only when it alone is too long.
+      A cut first part does not show when it has less room than an ellipsis needs.
+      A first part narrower than an ellipsis, such as "~", does not show when it is cut at all.
+      A tooltip shows the full path.
+    - The footer bar is one 18px bar in the card color, from the card's left edge to its right end.
+      Its bottom left corner is rounded, and its right end is round at the top and bottom, all with a 9px radius.
+      It has a left segment that takes the free width, then the buttons at the right, with 3px before each.
+    - The buttons are pull requests, issues, + (new tab menu) and ⋯ (space menu), in that order.
+      Each is 24 by 18px at every sidebar width, lower than the title bar by choice.
+      A rail has no pull request or issue buttons.
+    - Pull requests and issues show only where the standard git line has these icons, so Gerrit has one button.
+      Their tooltips and actions are those of the icons.
+    - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get an 18% tint of their ink.
+    - A pinned space has the pin mark in the footer bar, just before the first button.
+      Its tooltip is "Pinned: stays when its terminals close".
+      The mark is not a button, and an unpinned card's bar is plain there.
+      Pin and Unpin stay in the space menu.
+    - The footer line and the footer bar take a click, right-click or drag as the title bar does.
+      In the bar, this holds for the left segment, the pin mark and the gaps between buttons.
+      A header dropped there counts as dropped on that card.
+    - A right-click on a footer button, or on a folded card's ⋯, opens the space menu.
+    - A 3px strip of clear space above the footer bar takes no click.
+    - The fold triangle, the ⋯ on a folded card, and the footer bar's icons and pin are `#000000` or `#ffffff`.
+      The choice uses the luminance threshold of `inkOn` in `main.js`, with no dim variant.
+      A `#rgb` color counts as its `#rrggbb` form.
+      Any other color that `inkOn` cannot read gets black ink.
+      The "!" of a blocked mark stays `accent_foreground`.
     - The selected tab row is `selected`, with bold text.
     - A row under the pointer is `hover`.
     - An empty space's buttons are rounded, with a `border` outline.
-    - A folded card's status mark sits on a `background` disc.
+    - The rules below apply on a rail, a sidebar under 160px, at every rail width unless a rule names one.
+      There they take the place of the space box rules above that differ.
+    - On a rail, the list has 4px side padding, in place of the 8px under "List".
+    - On a rail, the title bar has no rounded end, and the gaps around the status mark are 2px.
+      Its colored part at the left fills the free space, and is at least as wide as the fold triangle's area.
+    - On a rail, the name is cut at the card's edge with no ellipsis, and a tooltip shows it in full.
+    - On a rail, a folded card has no ⋯, and no card has a pin mark, pull request or issue button.
+      `»` widens the sidebar to reach them.
+    - On a rail, a folded card with a status mark shows no globe.
+    - From 68px of rail width, the footer line shows the last `/` part of the branch, or the folder's own name.
+      A long one ends in an ellipsis.
+      A git line keeps the "⚠" merge mark and has no counts.
+    - On a rail, the footer line keeps its tooltip.
+      A git line shows the git tooltip, and a folder line shows the full path.
+    - From 68px of rail width, the footer bar holds its rounded left corner, + and ⋯.
+    - From 44 to 67px, the title bar shows only the fold triangle and the status mark, with no name or globe.
+      The colored part at the left is at least 20px wide.
+      When that part is narrower than 24px, the triangle's 24px area reaches over the gap and the edge of the status mark.
+    - From 44 to 67px, there is no footer line, and the footer bar holds its rounded left corner and ⋯ only.
+      The ⋯ menu's New terminal and New <agent> stand in for +.
+      The other entries of the + menu (other agents, git loom and Resume) need a wider sidebar.
+    - On a rail, a card's rows differ too.
+      - A tab row shows its status mark after the tab number, and a pane row after its tree line.
+      - An empty space's two buttons are stacked.
   - Every blocked mark is a `blocked` tile with an `accent_foreground` "!", in place of the tile in "Status marks".
     The other marks keep their shapes, in `working`, `done` and `idle`.
   - A header's keyboard outline is a 2px `foreground` ring with a 2px `background` gap.
+  - A space box's keyboard outline surrounds its title bar, a folded card's ⋯ included.
+    It does not surround the rows or the footer.
   - The drop line between cards is `foreground`, in place of the accent line of "Drag".
   - In every dialog, a chosen chip is filled `accent` and has a check mark.
     This replaces the picked chip style of "New space dialog" and Space settings.
@@ -116,11 +202,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
-  - On a rail, the card differs further.
-    - A tab row shows its status mark after the tab number, and a pane row after its tree line.
-    - A header shows no pinned mark.
-    - A folded card with a status mark shows no globe.
-    - An empty space's two buttons are stacked.
   - An open tab or button is filled `accent`, and a closed one is outlined.
     This holds for the top tabs and the Files and Changes buttons.
     - A closed top tab has a `dim` outline.
@@ -545,6 +626,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `part`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
+  - `spaceTarget` gives a card's parts the click, right-click and drag, in both looks.
+  - `cardInk` picks the black or white ink.
+  - Hidden copies give the full width of the name, the branch and the path's first part.
+    The name's tooltip and the hiding of a stray path start use them.
+    The branch's copy sizes the branch item.
 - The `editorMenu` role, with `props: { editorMenu: { space, pane, cwd } }`.
   `cwd` is set only from the palette command, from `focused()`.
   When `pane` names a pane, its `cwd` wins; `cwd` serves when `pane` is null, as on a layout terminal block.
@@ -632,7 +718,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Under `herdr-app check` it reads nothing.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
-  The 400ms tick also redraws when the rail state changes.
+  The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
   A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
 - Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`.
   The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`.
@@ -694,6 +780,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
+  `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
+  `lcarsCard` in `main.js` fills them and adds the handlers.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
@@ -707,7 +795,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/split-right.svg` and `frame/welcome/herdr.png` (shipped),
-  plus its own `pull-request.svg`, `issue.svg`, `globe.svg` and `saucer.svg`.
+  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg` and `saucer.svg`.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
   - Its root `title` is "Space Patrol LCARS".
   - Its `theme` is one name, `space-patrol-lcars`, not a light and dark pair.
@@ -804,6 +892,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Herdr's `tabs` mod keeps each space's open panel in its own `localStorage`, not in shared state.
 - A popup keeps the size it opened with.
   So the LCARS frame ends with its content, and the rest of the popup is clear.
+- A mod has no call to measure text.
+  To tell whether a text is cut, lay out a hidden, absolute `whitespace_nowrap` copy.
+  Then compare the widths that `on_size_change` gives.
+- A cut text can be narrower than its box.
+  `text_right` keeps the blank away from the last "/" of a cut path, so the path's start can indent.
+- GPUI limits a corner radius to half the shorter side.
+  Cut a thin part from a bigger shape, as `cutFrom` in `lcars.js` does.
 
 ## Done when
 
@@ -917,7 +1012,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, demo mode shows demo tabs, and a click, the + button or the wheel on them changes no real tab.
 - With the LCARS look on, the Settings dialog has no "Active space color".
 - With the LCARS look on, light and dark mode give the same colors, in panels and terminals.
-- In the LCARS look, section headers and buttons are in Antonio capitals, and a space named `web-app` reads `web-app`.
+- In the LCARS look, section headers and buttons are in Antonio capitals, and a tab named `web-app` reads `web-app`.
 - In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar.
 - In the LCARS top bar, a double-click renames a tab, a drag moves it, and the close button closes the active tab.
 - In the LCARS top bar, a right-click on a tab opens Herdr's tab menu, and + opens its new menu.
@@ -950,9 +1045,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look on a rail, a folded card of a remote space with a status mark shows the mark and no globe.
 - With the left sidebar hidden, the profile column still shows, and no top tab sits under the window buttons.
 - With more profiles than the column holds, the column scrolls and ⋯ stays visible.
-- An open LCARS card has a left spine and a short foot, no frame on the right, and its rows on black.
-- The active card is `accent` and has a detached end cap, folded or open, and its open spine is wider than the others'.
-- A drag or an auto sort of an inactive space leaves its card's color as it was.
+- An open LCARS card has a left spine and a footer bar, no frame on the right, and its rows on black.
+- The open active card's spine is wider than the others'.
 - In the LCARS look, the open tab is filled and closed tabs are outlined, in the top tab bar.
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout.
@@ -969,3 +1063,30 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the drop line is orange on the shown tab and on a neighbor's edge next to it, separator included.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
+- In the LCARS look, a click on a card's fold triangle folds or unfolds it, and its tooltip reads "Fold" or "Unfold".
+- In the LCARS look, a click in the 3px strip above the footer bar does nothing.
+- In the LCARS look on a 76px rail, a card's footer line shows the last part of its branch or folder.
+  Its footer bar has + and ⋯.
+  No card has a pin mark or link button, and a folded card has no ⋯.
+- In the LCARS look on a 68px rail, the footer line and the + and ⋯ buttons still show.
+- In the LCARS look on a 44px rail, a title bar shows the triangle and status mark only.
+  An open card has ⋯ and no footer line.
+  Its ⋯ menu has New terminal and New <agent>.
+- In the LCARS look, the active card is `accent` and every other card is `ansi5`.
+  The footer bar's icons are black in the default theme, and the title is `foreground`.
+- In the LCARS look, at 160px or wider:
+  - A GitHub space's footer bar has pull request, issue, + and ⋯ buttons, each 24 by 18px.
+    Each button does its action.
+    A Gerrit space has one link button, and a space with no such remote has + and ⋯ only.
+  - A click on the footer line, the pin mark or the bar's left segment selects the space.
+    A right-click there opens its menu.
+    A header dragged from or onto them moves the space, as from or onto the title bar.
+  - A long space name ends in an ellipsis, with its full name in a tooltip.
+    A name that fits has no tooltip.
+  - A long branch keeps at least 96px while the git counts wrap to more lines.
+  - A long folder path is cut before its last part, and its tooltip shows the full path.
+  - An open card of a working `web-app` space shows the status mark.
+    It reads "WEB-APP" at the right of its title bar.
+- In the LCARS look, the accents of "É" and "Å" and the tails of "Ç" and "Q" show whole, inside the title bar.
+- In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.
+- In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip.

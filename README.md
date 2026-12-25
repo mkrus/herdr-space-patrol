@@ -99,6 +99,11 @@ A pinned space stays when its last terminal closes.
   The mod draws its own top tab bar there.
   With "Files and Changes in the tabs" off, that bar has their buttons.
   The sidebar, the home tab, the menus and the dialogs take the look too.
+  Each card has a title bar, and an open one has a footer bar too.
+  The footer bar has buttons for a new tab and the space menu.
+  For a GitHub or Gerrit remote, it also has buttons for the git line's links.
+  Above it, a line shows the git state or the folder.
+  A rail shows fewer of these.
   **Look** in Settings switches between "Standard" and "LCARS".
   "Standard" goes back to the last layout without the LCARS look that the mod saw.
   A theme that you pick in Herdr overrides the LCARS colors.

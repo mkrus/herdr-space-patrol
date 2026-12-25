@@ -21,7 +21,7 @@ import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
+import { find, widthTier, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
@@ -29,7 +29,7 @@ import { initHome, homeView } from "./home.js";
 import { initPart, partView } from "./frame.js";
 import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, KEPT, standardLayout, noteStandard } from "./look.js";
-import { label as caps, cardHead, cardBody, disc, shell } from "./lcars.js";
+import { label as caps, cardHead, cardBody, footBar, rings, shell } from "./lcars.js";
 import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
 import { USAGE } from "./usage.js";
 import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, remoteFolder, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
@@ -54,6 +54,12 @@ function inkOn(hex) {
   const base = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5) > 0.18 ? "#1a1405" : "#ffffff";
   return { fg: base, dim: `${base}bb`, hover: `${base}2e` };
 }
+// Black or white on an LCARS card color.
+// Black too for a color that inkOn cannot read.
+function cardInk(color) {
+  const hex = color.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, "#$1$1$2$2$3$3");
+  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex) && inkOn(hex).fg === "#ffffff" ? "#ffffff" : "#000000";
+}
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const highlight = () => (HEX.test(prefs().highlight) ? prefs().highlight : PREFS_DEFAULT.highlight);
 const SWATCHES = ["#d4a017", "#e07b39", "#d9534f", "#d6589b", "#8e6bd8", "#4a7fd6", "#1f9e9e", "#4a9e52"];
@@ -64,8 +70,14 @@ function ago(at) {
   return m < 1 ? "<1m" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
 }
 
+// The git line's tooltip: the folder, then the worktree and the counts in words.
+const gitTip = (s, g) => [shortPath(s.folder), g.worktree ? "worktree" : "",
+  g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
+  g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
+
 // Background shells listed under an agent; the rest fold into one line.
 const SHELLS_SHOWN = 2;
+const PINNED_TIP = "Pinned: stays when its terminals close";
 // "Working for 3m", "Done 3m ago": an agent's status with how long it has held it.
 function statusTip(status, since) {
   return status === "done" ? `${WORDS.done} ${ago(since)} ago` : `${WORDS[status]} for ${ago(since)}`;
@@ -232,6 +244,9 @@ export default class SpacesPlus extends View {
   initSidebar(cx) {
     this.role = "sidebar";
     this.barWidth = 0;
+    this.nameWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's name
+    this.branchWidths = new Map(); // space id -> { full } width of an LCARS card's branch
+    this.headWidths = new Map(); // space id -> { shown, full } widths of an LCARS card's folder head
     this.known = new Set(herdrSpaces().map((s) => s.id));
     // Auto sort, in memory: entries { profile, group, fresh, wait } by space id,
     // whether the startup read happened, the last tick's switch, and whether the sort is live.
@@ -567,7 +582,7 @@ export default class SpacesPlus extends View {
     noteStandard(this);
     readPaneIcons(cx);
     // In case the sidebar's size changes before layout() has the new width.
-    if (onRail() !== this.rail) cx.notify();
+    if (widthTier() !== this.tier) cx.notify();
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs());
     this.readTitles(cx);
@@ -760,42 +775,33 @@ export default class SpacesPlus extends View {
     const home = homeTab(s, ps);
     const folded = Boolean(d.folded[s.id]);
     const tabs = s.tabs.filter((tab) => tab.id !== home?.id);
-    // Text on the header block: the ink for the active space's color, the theme's elsewhere.
-    // In the LCARS look, the header and frame take the card's color, with one ink on all of them.
-    const look = this.look, tight = look && this.rail;
-    const color = look ? cardColor(t, s) : highlight();
-    const ink = look ? { fg: t.accent_foreground, dim: t.accent_foreground, hover: `${t.accent_foreground}2e` }
-      : s.active ? inkOn(color) : { fg: t.foreground, dim: t.dim, hover: t.hover };
-    const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
-      .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
-      .on_click((_e, cx) => { cx.stop_propagation(); action(); })
-      .child(child);
-    const status = folded && s.status && s.status !== "idle" ? mark(t, s.status, `fold-${s.id}`) : null;
-    const name = div().flex_1().min_w(0).truncate().text_color(ink.fg).child(s.name);
-    // A folded card on a rail drops its padding, and with a status mark its globe, so the mark fits.
-    const row = h_flex().h(30).px(tight && folded ? 0 : 6).gap(tight && folded ? 0 : 6).items_center()
-      .child(div().id(`fold-${s.id}`).size(look ? 20 : 18).flex_none().flex().items_center().justify_center().rounded(4)
-        .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg))
-        .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
-        .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
-      .child(look ? name.font_bold().text_size(13.5) : name.font_medium())
-      .when(Boolean(s.machine) && !(tight && status), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
-      .when(Boolean(home) && !folded && !tight, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip("Pinned: stays when its terminals close").child(icon("pin", 11))))
-      .when(Boolean(status), (el) => el.child(look ? disc(t, status) : status))
-      .when(!folded, (el) => el.child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12))))
-      .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
-    const g = s.machine ? null : this.src.git(s.folder);
-    const path = folded ? null : g ? this.gitLine(t, s, g, ink)
-      : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
-    // The header row and its git or folder line, on one background.
-    const locked = prefs().autoSort && this.demo;
-    const outlined = this.cursorOn(`s:${s.id}`);
-    // The standard header is flush with the frame: rounded only on top, inside its border (folded: nothing is below).
-    const header = (look ? cardHead(t, { id: s.id, color, folded, active: s.active, outlined, rows: [row, path] }) : v_flex().id(`head-${s.id}`).overflow_hidden().rounded_t(8).when(folded, (el) => el.rounded_b(8))
-      .bg(s.active ? color : t.selected)
-      .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
-      .when(outlined, (el) => el.border_1().border_color(t.foreground)))
-      .cursor_pointer()
+    const look = this.look;
+    this.nav.push({ key: `s:${s.id}`, space: s, folded });
+    const rows = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
+    const [header, body, outline = []] = look ? this.lcarsCard(t, s, home, folded, rows) : this.standardCard(t, s, home, folded, rows);
+    // Dragged over: a line where it would land, above when it moves up.
+    const locked = this.dragLocked();
+    const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
+    const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
+    // The header and the body clip, not the frame: the drop line is drawn outside it.
+    const box = v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8)
+      .when(!look, (el) => el.rounded(9).border_1().border_color(s.active ? highlight() : t.border).bg(t.surface))
+      .when(!locked && this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
+      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(look ? t.foreground : t.accent)
+        .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
+      .child(header);
+    return box.children([body, ...outline].filter(Boolean));
+  }
+
+  // In demo mode with the auto sort on, a drag does nothing.
+  dragLocked() {
+    return prefs().autoSort && Boolean(this.demo);
+  }
+
+  // The parts of a card that stand for its space: a click selects it, a right-click opens its menu, a drag moves it.
+  spaceTarget(el, s) {
+    const locked = this.dragLocked();
+    return el.cursor_pointer()
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => this.openMenu(s.id))
       .on_mouse_down("left", () => { if (!locked) { this.pressed = s.id; this.over = s.id; } })
@@ -808,32 +814,166 @@ export default class SpacesPlus extends View {
         if (!locked && from && from !== s.id && this.sameGroup(from, s.id)) this.moveSpace(from, s.id);
         cx.notify();
       });
-    if (!look) header.child(row).when(Boolean(path), (el) => el.child(path));
-    this.nav.push({ key: `s:${s.id}`, space: s, folded });
-    const body = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
-    // Dragged over: a line where it would land, above when it moves up.
-    const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
-    const up = aimed && this.indexOf(this.pressed) > this.indexOf(s.id);
-    // The header and the body clip, not the frame: the drop line is drawn outside it.
-    const box = v_flex().id(`frame-${s.id}`).relative().flex_none().mb(8)
-      .when(!look, (el) => el.rounded(9).border_1().border_color(s.active ? color : t.border).bg(t.surface))
-      .when(!locked && this.pressed === s.id && this.over !== s.id, (el) => el.opacity(0.5))
-      .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(look ? t.foreground : t.accent)
-        .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
-      .child(header);
-    if (!body.length) return box;
-    return box.child(look ? cardBody(t, { color, active: s.active, rows: body })
-      : v_flex().p(3).overflow_hidden().rounded_b(8).children(body));
+  }
+
+  // The standard look's header, flush with the frame, and its rows: [header, body or null].
+  standardCard(t, s, home, folded, rows) {
+    const color = highlight();
+    // Text on the header block: the ink for the active space's color, the theme's elsewhere.
+    const ink = s.active ? inkOn(color) : { fg: t.foreground, dim: t.dim, hover: t.hover };
+    const tool = (key, tip, action, child) => div().id(key).size(20).flex_none().flex().items_center().justify_center().rounded(4)
+      .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
+      .on_click((_e, cx) => { cx.stop_propagation(); action(); })
+      .child(child);
+    const status = folded && s.status && s.status !== "idle" ? mark(t, s.status, `fold-${s.id}`) : null;
+    const row = h_flex().h(30).px(6).gap(6).items_center()
+      .child(div().id(`fold-${s.id}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+        .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg))
+        .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
+        .child(icon(folded ? "chevron-right" : "chevron-down", 11)))
+      .child(div().flex_1().min_w(0).truncate().text_color(ink.fg).font_medium().child(s.name))
+      .when(Boolean(s.machine), (el) => el.child(div().id(`machine-${s.id}`).flex_none().text_color(ink.dim).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(11).flex_none())))
+      .when(Boolean(home) && !folded, (el) => el.child(div().id(`pinned-${s.id}`).flex_none().text_color(ink.dim).tooltip(PINNED_TIP).child(icon("pin", 11))))
+      .when(Boolean(status), (el) => el.child(status))
+      .when(!folded, (el) => el.child(tool(`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12))))
+      .child(tool(`more-${s.id}`, "Space menu", () => this.openMenu(s.id), "⋯"));
+    const g = s.machine ? null : this.src.git(s.folder);
+    const path = folded ? null : g ? this.gitLine(t, s, g, ink)
+      : s.folder ? div().pl(30).pr(8).pb(4).text_size(11).text_color(ink.dim).truncate().child(shortPath(s.folder)) : null;
+    const outlined = this.cursorOn(`s:${s.id}`);
+    // The header row and its git or folder line, on one background: rounded only on top, inside the frame's border (folded: nothing is below).
+    const header = this.spaceTarget(v_flex().id(`head-${s.id}`).overflow_hidden().rounded_t(8).when(folded, (el) => el.rounded_b(8))
+      .bg(s.active ? color : t.selected)
+      .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
+      .when(outlined, (el) => el.border_1().border_color(t.foreground)), s)
+      .child(row).when(Boolean(path), (el) => el.child(path));
+    return [header, rows.length ? v_flex().p(3).overflow_hidden().rounded_b(8).children(rows) : null];
+  }
+
+  // The LCARS look's title bar, then the rows, the git or folder line and the footer bar:
+  // [header, body or null, the keyboard outline to draw over both].
+  lcarsCard(t, s, home, folded, rows) {
+    const rail = this.rail, thin = this.tier === 0;
+    const color = cardColor(t, s), ink = cardInk(color);
+    const stop = (_e, cx) => cx.stop_propagation();
+    // A button on the card's color.
+    // The hover tint lies over the color below it.
+    const button = (key, tip, action, child) => div().id(key).size_full().flex().items_center().justify_center()
+      .text_color(ink).hover((st) => st.bg(`${ink}2e`)).tooltip(tip).role("button").accessibility_label(tip)
+      .on_mouse_down("left", stop)
+      .on_click((_e, cx) => { cx.stop_propagation(); action(); })
+      .child(child);
+    const more = (key, size) => button(key, "Space menu", () => this.openMenu(s.id), div().text_size(size).font_bold().child("⋯"));
+    const fold = div().id(`fold-${s.id}`).size(24).flex_none().flex().items_center().justify_center().rounded(4)
+      .when(thin, (el) => el.pr(4)).text_color(ink).hover((st) => st.bg(`${ink}2e`)).tooltip(folded ? "Unfold" : "Fold").role("button").accessibility_label(folded ? "Unfold" : "Fold")
+      .on_click((_e, cx) => { cx.stop_propagation(); this.toggleFold(s.id); })
+      .child(svg(`mods/${MOD}/fold-${folded ? "closed" : "open"}.svg`).size(11).flex_none());
+    const status = s.status && s.status !== "idle" ? mark(t, s.status, `space-${s.id}`) : null;
+    // A folded card on a rail with a status mark drops its globe, so the mark fits.
+    // The narrowest rail has no room for a globe or a name.
+    const globe = s.machine && !thin && !(rail && folded && status)
+      ? div().id(`machine-${s.id}`).flex_none().when(rail, (el) => el.mr(3)).text_color(t.foreground).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(12).flex_none())
+      : null;
+    const cap = folded && !rail ? div().w(30).h(24).flex_none().bg(color).rounded_r(12).child(more(`more-${s.id}`, 15).rounded_r(12)) : null;
+    const outline = this.cursorOn(`s:${s.id}`) ? rings(t, folded, rail) : [];
+    const header = this.spaceTarget(cardHead(t, { id: s.id, color, folded, active: s.active, fold, cap,
+      title: [status, globe, thin ? null : this.cardName(t, s)], narrow: rail ? (thin ? 20 : 24) : null }), s);
+    if (folded) return [header, null, outline];
+
+    const g = s.machine ? null : this.src.git(s.folder);
+    const line = thin ? null : g ? this.footGit(t, s, g) : s.folder ? this.footPath(t, s) : null;
+    const key = (child) => div().w(24).h(18).flex_none().bg(color).child(child);
+    const keys = [
+      ...(rail ? [] : g?.links ?? []).map((l, i) => [`web-${s.id}-${i}`, l.tip, () => this.openUrl(l.url), svg(`mods/${MOD}/${l.art}.svg`).size(11)]),
+      ...(thin ? [] : [[`add-${s.id}`, "New tab", () => this.openAdd(s.id), icon("plus", 12)]]),
+    ].map((k) => key(button(...k)));
+    keys.push(key(more(`more-${s.id}`, 14).rounded_r(9)).rounded_r(9));
+    const pin = home && !rail
+      ? div().id(`pinned-${s.id}`).flex_none().text_color(ink).tooltip(PINNED_TIP).child(icon("pin", 11))
+      : null;
+    const foot = line ? this.spaceTarget(div().id(`foot-${s.id}`), s).child(line) : null;
+    const bar = this.spaceTarget(footBar(color, { id: s.id, pin, keys, rail }), s);
+    return [header, cardBody(t, { color, active: s.active, bar, rows: foot ? [...rows, foot] : rows }), outline];
+  }
+
+  // An on_size_change handler that keeps the width as `key` of `id`'s entry in `widths`, and redraws on a change.
+  keepWidth(widths, id, key) {
+    return (size, cx) => {
+      const entry = widths.get(id);
+      if (entry?.[key] !== size.width) { widths.set(id, { ...entry, [key]: size.width }); cx.notify(); }
+    };
+  }
+
+  // The name in an LCARS title bar, on one line, with a tooltip when it is cut.
+  // A hidden copy gives its full width.
+  // At 16.4px, Antonio's accents, cedillas and tails span the bar's 24px.
+  // The 21px line and the 3px below it put the baseline 19px down the bar.
+  cardName(t, s) {
+    const width = this.nameWidths.get(s.id) ?? {};
+    const name = () => caps(s.name, 16.4).line_height(21 / 16.4).pb(3);
+    return div().id(`title-${s.id}`).relative().min_w(0).overflow_hidden()
+      .when(width.full > width.shown + 0.5, (el) => el.tooltip(s.name))
+      // A rail cuts the name at the card's edge, with no ellipsis.
+      .child(name().id(`name-${s.id}`).overflow_hidden().whitespace_nowrap().when(!this.rail, (el) => el.truncate()).text_color(t.foreground).on_size_change(this.keepWidth(this.nameWidths, s.id, "shown")))
+      .child(name().id(`full-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.nameWidths, s.id, "full")));
+  }
+
+  // An LCARS card's git line.
+  // The branch keeps 96px, or its full width when shorter, and the counts wrap.
+  // A hidden copy gives the branch's full width.
+  // A rail shows the branch's last part and the merge mark only.
+  footGit(t, s, g) {
+    const branch = g.branch ?? "detached";
+    const line = h_flex().id(`git-${s.id}`).gap_x(5).min_h(20).py(1.5).px(4).text_size(11.5).line_height(1.5)
+      .text_color(t.dim).tooltip(`${branch} · ${gitTip(s, g)}`);
+    const art = () => div().flex_none().child(icon(g.worktree ? "branch" : "git-branch", 11));
+    const count = (text) => div().h(17).flex_none().font_bold().text_color(t.foreground).child(text);
+    if (this.rail) return line.child(art())
+      .child(div().min_w(0).truncate().child(branch.split("/").pop()))
+      .when(g.conflicts > 0, (el) => el.child(count("⚠")));
+    const width = this.branchWidths.get(s.id)?.full;
+    const full = width && Math.ceil(width);
+    const edits = g.staged + g.changed;
+    const text = div().relative().flex_1().min_w(0).overflow_hidden()
+      .child(div().truncate().child(branch))
+      .child(div().id(`branch-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.branchWidths, s.id, "full")).child(branch));
+    // The icon and its gap take 16px, so the branch's item is that much wider than its text.
+    const name = h_flex().h(17).gap(5).flex_basis(16 + Math.min(96, full ?? 96)).flex_grow(1).min_w(0)
+      .when(Boolean(full), (el) => el.max_w(16 + full))
+      .child(art())
+      .child(text);
+    return line.flex_wrap()
+      .child(name)
+      .when(g.conflicts > 0, (el) => el.child(count("⚠ merge")))
+      .when(edits > 0, (el) => el.child(count(`~${edits}`)))
+      .when(g.untracked > 0, (el) => el.child(count(`?${g.untracked}`)))
+      .when(g.ahead > 0, (el) => el.child(count(`↑${g.ahead}`)))
+      .when(g.behind > 0, (el) => el.child(count(`↓${g.behind}`)));
+  }
+
+  // An LCARS card's folder line, cut before the last part, which stays whole.
+  footPath(t, s) {
+    const path = shortPath(s.folder);
+    const line = h_flex().id(`path-${s.id}`).min_h(20).px(4).text_size(11.5).text_color(t.dim).tooltip(path);
+    // A rail shows the folder's own name.
+    if (this.rail) return line.child(div().min_w(0).truncate().child(path.replace(/(?<=.)\/$/, "").split("/").pop() || path));
+    const [, head, tail] = path.match(/^(.+)(\/[^/]+\/?)$/) ?? [null, null, path];
+    // With less room than an ellipsis or its own width needs, a cut head draws as a stray dot, so it hides.
+    const width = this.headWidths.get(s.id) ?? {};
+    const stray = width.shown < Math.min(12, width.full) - 0.5;
+    return line
+      .when(Boolean(head), (el) => el.child(div().id(`head-path-${s.id}`).relative().min_w(0).overflow_hidden()
+        .opacity(stray ? 0 : 1).on_size_change(this.keepWidth(this.headWidths, s.id, "shown"))
+        .child(div().truncate().text_right().child(head))
+        .child(div().id(`full-path-${s.id}`).absolute().top(0).left(0).opacity(0).whitespace_nowrap().on_size_change(this.keepWidth(this.headWidths, s.id, "full")).child(head))))
+      .child(div().flex_none().max_w_full().truncate().child(tail));
   }
 
   // "⑂ main  ~3 ?1 ↑2 ↓1": shapes and words, not colors. The folder is in its tooltip.
   gitLine(t, s, g, ink) {
     const edits = g.staged + g.changed;
-    const tip = [shortPath(s.folder), g.worktree ? "worktree" : "",
-      g.conflicts ? `${g.conflicts} with conflicts` : "", g.staged ? `${g.staged} staged` : "", g.changed ? `${g.changed} modified` : "",
-      g.untracked ? `${g.untracked} untracked` : "", g.ahead ? `${g.ahead} to push` : "", g.behind ? `${g.behind} to pull` : ""].filter(Boolean).join(" · ");
     const part = (text, color = ink.dim) => div().flex_none().text_color(color).child(text);
-    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(4).gap(6).items_center().text_size(11).text_color(ink.dim).tooltip(tip)
+    return h_flex().id(`git-${s.id}`).pl(30).pr(8).pb(4).gap(6).items_center().text_size(11).text_color(ink.dim).tooltip(gitTip(s, g))
       .child(icon(g.worktree ? "branch" : "git-branch", 11))
       .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
       .when(g.conflicts > 0, (el) => el.child(part("⚠ merge", ink.fg).font_bold()))
@@ -845,12 +985,16 @@ export default class SpacesPlus extends View {
         .children(g.links.map((l, i) => this.webLink(`web-${s.id}-${i}`, l.art, l.tip, l.url, ink))));
   }
 
+  openUrl(url) {
+    exec("open", [url]).catch(() => null);
+  }
+
   // Opens a page in the default browser; the click doesn't select the space.
   webLink(key, art, tip, url, ink) {
     return div().id(key).size(18).flex_none().flex().items_center().justify_center().rounded(4)
       .text_color(ink.dim).hover((st) => st.bg(ink.hover).text_color(ink.fg)).tooltip(tip)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => { cx.stop_propagation(); exec("open", [url]).catch(() => null); })
+      .on_click((_e, cx) => { cx.stop_propagation(); this.openUrl(url); })
       .child(svg(`mods/${MOD}/${art}.svg`).size(12));
   }
 
@@ -999,10 +1143,14 @@ export default class SpacesPlus extends View {
     this.since = new Map(src.agents().map((a) => [a.address, a.since]));
     this.inPane = new Set(ps.map((p) => p.terminal).filter(Boolean));
     const active = activeProfile(d);
+    for (const widths of [this.nameWidths, this.branchWidths, this.headWidths]) {
+      for (const id of widths.keys()) if (!sp.some((s) => s.id === id)) widths.delete(id);
+    }
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
     const look = this.look = lcars();
-    this.rail = onRail();
+    this.tier = widthTier();
+    this.rail = this.tier < 2;
     const tight = look && this.rail;
     const headButton = (id, art, size, tip, action) => div().id(id).size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
       .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip(tip)
@@ -1036,7 +1184,7 @@ export default class SpacesPlus extends View {
         .when(look && !this.rail, (el) => el
           .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
           .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar))))
-      .child(v_flex().id("list").flex_1().min_h(0).px(8).pt(2).pb(8).overflow_y_scrollbar()
+      .child(v_flex().id("list").flex_1().min_h(0).px(tight ? 4 : 8).pt(2).pb(8).overflow_y_scrollbar()
         .on_hover((hovered, cx) => { this.hovering = hovered; cx.notify(); })
         .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })
         .children(list))
