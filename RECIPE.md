@@ -226,37 +226,46 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The drop line replaces the 2px `accent` line of "Right sidebar tabs".
     - In a narrow strip, an icon-only segment has less side padding than a titled one.
   - Panes have LCARS frames, mod panes and a tab's only pane too. **Not built**
-    - The frame is one thick top bar, with no side or bottom lines. **Not built**
-    - Herdr's pane frame draws no border: its width is 0, with and without focus. **Not built**
-    - The bar is `accent` on the focused pane and `ansi5` on the others, and only this color shows focus. **Not built**
-    - While the sidebar has the keyboard, the last focused pane's bar stays `accent`. **Not built**
+    - Herdr's pane frame draws a 2px border on all sides, `accent` on the focused pane and `ansi5` on the others. **Not built**
+    - The width is the same with and without focus, so only the color shows focus. **Not built**
+    - The header always has the border's color, with the keyboard in the sidebar too.
+      If Herdr drops the focus border then, the header turns `ansi5`. **Not built**
     - Space Patrol's own pane header draws the top bar, in place of Herdr's `pane` mod.
       For the pane header, this replaces "Herdr's own parts keep their shapes". **Not built**
-    - The title sits in a black gap near the right end of the bar, as "HERDR" does on the top arm. **Not built**
-    - The title's gap cuts through the full height of the bar, as in the boxes of the side panels. **Not built**
+    - The header is 30px high and filled with the border's color.
+      So the two read as one frame with a thick top. **Not built**
+    - The pane has radius 10 and gap 8.
+    - The header's top corners follow that radius, inside the border. **Not built**
+    - The bar's parts, from the left, are the program icon, status mark, buttons, folder and title.
+      They are 8px apart, after 10px of left padding. **Not built**
+    - 10px of space follows the title. **Not built**
+    - The icons and text on the bar are `accent_foreground`, SVG program icons too. **Not built**
+    - The title is right aligned near the right end of the bar, on the bar's own color. **Not built**
+    - The title is in 20px bold Antonio capitals, shorter than the header, with space above and below.
+      For this title, the capitals replace the rule that pane names keep their case. **Not built**
     - The title is the pane's name, else the terminal title, else the program name. **Not built**
     - The header strips leading status glyphs from the terminal title, as tab names do. **Not built**
-    - The title is in Antonio capitals, and is cut off when too long.
-      For this title, it replaces the rule that pane names keep their case. **Not built**
-    - The program icon, folder, status mark and split, zoom and close buttons are at the left of the bar. **Not built**
-    - The header is 30px high, and the bar's color fills all of it but the title's gap. **Not built**
-    - The header rounds its own top corners, since Herdr does not clip it to the pane's radius. **Not built**
-    - The pane has radius 10 and gap 8.
-    - The bar's top corners match that radius. **Not built**
-    - The icons and text on the bar are `accent_foreground`. **Not built**
-    - The title in the gap has the bar's color. **Not built**
-    - A colored stub of about 24px ends the bar after the title's gap. **Not built**
-    - A status mark has its LCARS shape and sits on a `background` disc.
-      A blocked mark is the `blocked` tile, in place of Herdr's "Needs you". **Not built**
-    - An idle pane shows no status mark. **Not built**
-    - The split, zoom and close buttons show only while the pointer is on the header. **Not built**
-    - In a narrow pane, the folder truncates and hides first, and then the title truncates.
-      The buttons stay. **Not built**
     - A mod pane with no name, terminal title or program name has the mod's name, as Herdr gives it. **Not built**
     - A terminal pane with no name, terminal title or program name reads "SHELL". **Not built**
     - The header does not read the title from the Claude transcript. **Not built**
     - A terminal title that is only the terminal's address, with or without its machine prefix, is skipped. **Not built**
-    - Herdr's drag grip may cover the title in a narrow split pane. **Not built**
+    - A cut title has a tooltip with the full title. **Not built**
+    - The folder is 12.5px, and is cut at its start. **Not built**
+    - The program icon has a tooltip with the full folder. **Not built**
+    - A status mark has its LCARS shape and sits on a 20px `background` disc.
+      A blocked mark is the `blocked` tile, in place of Herdr's "Needs you". **Not built**
+    - An idle pane shows no status mark.
+      The mark's slot stays when there is no mark. **Not built**
+    - The split, zoom and close buttons show only while the pointer is on the header. **Not built**
+    - Each button is 24 by 24, with 2px between them.
+      A hovered button has an 18% `accent_foreground` tint. **Not built**
+    - Each button has a tooltip and a screen reader name: "Split right", "Split down", "Zoom" or "Unzoom", and "Close". **Not built**
+    - In a narrow pane, the folder truncates and hides first, and then the title truncates.
+      The buttons stay. **Not built**
+    - A folder with under 56px of room does not show. **Not built**
+    - A title with under 40px of room for its letters does not show. **Not built**
+    - When the icon, mark and buttons do not fit, the icon goes first, then the mark. **Not built**
+    - Herdr's drag grip may cover a button or the status mark in a narrow split pane. **Not built**
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
     The home tab's other cards use `ansi5` shapes.
@@ -854,7 +863,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The `top` arm and the top tab bar drag the window.
     The `bottom` arm does not.
   - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
-  - The pane frame has Space Patrol's pane header, and its border and focus border have width 0.
+  - The pane frame has Space Patrol's pane header, a 2px `ansi5` border and a 2px `accent` focus border.
     This replaces the 2px and 1px frames above. **Not built**
   - The pane frame has radius 10 and gap 8.
   - The old shipped pane frame is Herdr's `pane` header, 30px, `top` and `always`, on `background`.
@@ -891,6 +900,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 
 - Herdr's pane frame border paints over the pane header.
 - A pane header is clipped to its own row.
+- Herdr takes one pane border width, for all four sides.
 - A space's `folder` from Herdr is where it was made from, often another space's folder.
   Keep a folder per space: the one chosen in the dialog, else the first terminal's folder once,
   and check it exists before using it (a missing folder makes `tab.new` fail with "cannot start /bin/zsh").
@@ -1074,26 +1084,30 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow.
 - In the LCARS look, a blocked mark is a `blocked` tile with a dark "!".
 - In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
-- In the LCARS look, the focused pane's top bar is `accent`, and the others' are `ansi5`.
+- In the LCARS look, each pane has a 2px border on all sides, `accent` when focused and `ansi5` otherwise.
   This replaces the 2px and 1px frames above. **Not built**
-- In the LCARS look, a pane has no border line at its sides or bottom, focused or not. **Not built**
-- In the LCARS look, the title's gap cuts through the full height of the top bar. **Not built**
-- In the LCARS look, the top bar's top corners match the pane radius of 10. **Not built**
+- In the LCARS look, a pane's header and border have the same color. **Not built**
+- In the LCARS look, the header's top corners follow the pane radius of 10, inside the border. **Not built**
 - In the LCARS look, stacked panes are 8px apart.
-- In the LCARS look, with the keyboard in the sidebar, the last focused pane's bar is still `accent`. **Not built**
-- In the LCARS look, a tab's only pane and the home tab have the same top bar. **Not built**
-- In the LCARS look, a pane named `web-app` has `WEB-APP` in a black gap near the right end of its top bar. **Not built**
+- In the LCARS look, with the keyboard in the sidebar, each pane's header has the color of its border. **Not built**
+- In the LCARS look, a tab's only pane and the home tab have the same border and top bar. **Not built**
+- In the LCARS look, a pane named `web-app` has `WEB-APP` in 20px bold Antonio near the right end of its top bar. **Not built**
+- In the LCARS look, the title is on the bar's color, with no black gap and 10px of space after it. **Not built**
 - In the LCARS look, each pane header is Space Patrol's.
   This replaces "Herdr's pane header" in the line on Herdr's parts above. **Not built**
 - With an installed LCARS layout that has the old pane frame, the new frame shows, although `./install.sh` keeps that file. **Not built**
 - An LCARS layout whose pane frame the person changed keeps that frame. **Not built**
 - A copy of the LCARS layout with the old pane frame gets the new frame when it shows. **Not built**
-- In the LCARS look, the 30px header is filled with the bar's color but for the title's gap.
-  A stub of about 24px follows the title. **Not built**
-- In the LCARS look, the bar's icons and text are dark, and the title has the bar's color on black. **Not built**
+- In the LCARS look, the bar reads icon, mark, buttons, folder and title from the left. **Not built**
+- In the LCARS look, the bar's icons and text are dark. **Not built**
 - In the LCARS look, a pane's working, blocked or done mark sits on a black disc in the bar. **Not built**
+- In the LCARS look, a change of status does not move a button or the folder. **Not built**
 - In the LCARS look, the split, zoom and close buttons show only while the pointer is on the header. **Not built**
+- In the LCARS look, a button and a cut title each show a tooltip.
+  The program icon's tooltip shows the full folder. **Not built**
 - In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show. **Not built**
+- In a tiny LCARS pane with the pointer on the header, the buttons stay.
+  When the icon, mark and buttons do not fit, the icon goes first, then the mark. **Not built**
 - In the LCARS look, a mod pane with no name, terminal title or program name shows the mod's name, as Herdr gives it, in capitals. **Not built**
 - In the LCARS look, a terminal pane with no name, terminal title or program name reads `SHELL`. **Not built**
 - In the LCARS look, an idle pane's top bar has no status mark. **Not built**
@@ -1102,7 +1116,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, an unnamed pane shows its terminal title, and with no terminal title its program name. **Not built**
 - In the LCARS look, a terminal title that starts with `✳` or a spinner glyph shows without it. **Not built**
 - In the LCARS look, a click on a pane header focuses its pane, and its buttons act on that pane. **Not built**
-- In the LCARS look, a mod pane other than the home tab has the same top bar. **Not built**
+- In the LCARS look, a mod pane other than the home tab has the same border and top bar. **Not built**
 - In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile.
 - In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings.
 - In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.
