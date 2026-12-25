@@ -327,7 +327,7 @@ export function tabStrip(t, view) {
     const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
     const left = aimed && at(view.pressed) > at(c.id);
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
-    if (look) el.h(26).px(!short ? 12 : at(c.id) === 0 ? 8 : 6).bg(on ? t.background : t.ansi11)
+    if (look) el.h(26).px(!short ? 12 : at(c.id) === 0 ? 10 : 6).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
       .when(at(c.id) === 0, (el) => el.rounded_l(13))
       .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));
@@ -341,7 +341,7 @@ export function tabStrip(t, view) {
     const curved = look && left && at(c.id) === 0;
     const [inset, side, width] = curved ? [4, 4, 4] : look ? [2, 0, 4] : [6, -2, 2];
     // On the tan bar, the line is accent only where it touches the shown tab.
-    const touches = c.id === active || at(c.id) === at(active) + (left ? 1 : -1);
+    const touches = c.id === active || (at(active) >= 0 && at(c.id) === at(active) + (left ? 1 : -1));
     const line = !look || touches ? t.accent : t.background;
     const squeezed = look && compact && on;
     return el

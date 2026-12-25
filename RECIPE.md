@@ -140,9 +140,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The shown tab then stays `background`, not the `selected` one of "Keyboard".
     - The drop line is 4px wide, `accent` when it touches the shown tab, and `background` everywhere else.
     - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included.
-    - It replaces the 2px `accent` line of "Right sidebar tabs".
+    - The drop line replaces the 2px `accent` line of "Right sidebar tabs".
     - On the first tab's left edge, the drop line sits 4px inside the edge, top and bottom too, clear of the round end.
-    - A dragged tab dims to 0.5 opacity.
     - In a narrow strip, an icon-only segment has less side padding than a titled one.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
@@ -965,7 +964,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a hovered right sidebar tab that is not shown has an orange fill.
 - In the LCARS look, while a right sidebar tab is dragged, no tab under the pointer turns orange.
 - In the LCARS look, the right tab strip's drop line is 4px, orange where it touches the shown tab, else black.
-- It touches on the shown tab, and on a neighbor's edge next to it, over the separator too.
+- In the LCARS look, the drop line is orange on the shown tab and on a neighbor's edge next to it, separator included.
 - In the LCARS look, a drop line on the first right sidebar tab's left edge sits clear of the round end.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.
