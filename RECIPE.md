@@ -69,9 +69,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - It has one fixed LCARS palette on black, the same in light and dark mode, for panels and terminals.
     Every color is a `theme()` name that the layout sets.
     So the mod holds no color of its own, except the `#000000` or `#ffffff` ink of the space boxes.
-    Text on an `accent` fill, a card color or an arm color is `accent_foreground`, with a picked theme too.
+    Text on an `accent` fill outside the space boxes is `accent_foreground`, with a picked theme too.
+    So is text on a home tab card's color or on an arm color.
     This replaces the white or near-black rule of "Frame header".
-    The space boxes are the exception, see below.
   - Labels are in Antonio, in capitals.
     These are section headers, dialog titles and section labels, and the right sidebar's tabs.
     So are the Files and Changes buttons, other buttons without a command name, and menu items without a name or command.
@@ -140,18 +140,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       A rail has no pull request or issue buttons.
     - Pull requests and issues show only where the git line has these icons today, so Gerrit has one button.
       Their tooltips and actions stay the same.
-    - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get a tint of their ink,
-      as card buttons do today.
+    - Under the pointer, a footer button, a folded card's ⋯ and the fold triangle get an 18% tint of their ink.
     - A pinned space has the pin mark at the left inside the footer bar, with its tooltip.
       The mark is not a button, and an unpinned card's bar is plain there.
       Pin and Unpin stay in the space menu.
     - The footer line and the footer bar take a click, right-click or drag as the title bar does.
       In the bar, this holds for the left segment, the pin mark and the gaps between buttons.
       A header dropped there counts as dropped on that card.
-    - A right-click on a footer button, or on a folded card's ⋯, opens the space menu, as today.
+    - A right-click on a footer button, or on a folded card's ⋯, opens the space menu.
     - A 3px strip of clear space above the footer bar takes no click.
     - The fold triangle, the ⋯ on a folded card, and the footer bar's icons and pin are `#000000` or `#ffffff`.
       The choice uses the luminance threshold of `inkOn` in `main.js`, with no dim variant.
+      A `#rgb` color counts as its `#rrggbb` form.
+      Any other color that `inkOn` cannot read gets black ink.
       The "!" of a blocked mark stays `accent_foreground`.
     - The rules below apply on a rail, a sidebar under 160px, at every rail width unless a rule names one.
       There they take the place of the space box rules above that differ. **Not built**

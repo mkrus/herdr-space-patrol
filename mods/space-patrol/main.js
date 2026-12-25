@@ -771,7 +771,7 @@ export default class SpacesPlus extends View {
     const look = this.look;
     this.nav.push({ key: `s:${s.id}`, space: s, folded });
     const rows = folded ? [] : tabs.length ? tabs.flatMap((tab) => this.tabRows(t, s, tab, ps)) : [this.emptyRow(t, s)];
-    const [header, body, over = []] = look ? this.lcarsCard(t, s, home, folded, rows) : this.standardCard(t, s, home, folded, rows);
+    const [header, body, outline = []] = look ? this.lcarsCard(t, s, home, folded, rows) : this.standardCard(t, s, home, folded, rows);
     // Dragged over: a line where it would land, above when it moves up.
     const locked = this.dragLocked();
     const aimed = !locked && this.pressed && this.pressed !== s.id && this.over === s.id;
@@ -783,7 +783,7 @@ export default class SpacesPlus extends View {
       .when(Boolean(aimed), (el) => el.child(div().absolute().left(0).right(0).h(2).bg(look ? t.foreground : t.accent)
         .when(up, (line) => line.top(-5)).when(!up, (line) => line.bottom(-5))))
       .child(header);
-    return box.children([body, ...over].filter(Boolean));
+    return box.children([body, ...outline].filter(Boolean));
   }
 
   // In demo mode with the auto sort on, a drag does nothing.
