@@ -327,7 +327,7 @@ export function tabStrip(t, view) {
     const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
     const left = aimed && at(view.pressed) > at(c.id);
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
-    if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
+    if (look) el.h(26).px(!short ? 12 : at(c.id) === 0 ? 8 : 6).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
       .when(at(c.id) === 0, (el) => el.rounded_l(13))
       .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));

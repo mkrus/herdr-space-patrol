@@ -129,6 +129,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - It replaces the underline of "Right sidebar tabs".
     - The bar has rounded ends and the strip's full width, with the tabs at its left.
     - The shown tab has `ansi11` text on `background`.
+      The other tabs have `accent_foreground` text.
     - A 2px `background` line separates one tab from the next, and one also follows the last tab.
     - Each tab's icon takes its text color.
     - The bar is 26px high.
