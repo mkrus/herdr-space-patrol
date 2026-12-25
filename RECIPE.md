@@ -624,6 +624,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `part`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
+  - `spaceTarget` gives a card's parts the click, right-click and drag, in both looks.
+  - `cardInk` picks the black or white ink.
+  - Hidden copies give the full width of the name, the branch and the path's first part.
+    The name's tooltip and the hiding of a stray path start use them.
+    The branch's copy sizes the branch item.
 - The `editorMenu` role, with `props: { editorMenu: { space, pane, cwd } }`.
   `cwd` is set only from the palette command, from `focused()`.
   When `pane` names a pane, its `cwd` wins; `cwd` serves when `pane` is null, as on a layout terminal block.
@@ -711,7 +716,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Under `herdr-app check` it reads nothing.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
-  The 400ms tick also redraws when `widthTier` changes: under 68px, from 68 to 159px, or wider.
+  The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
   A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
 - Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`.
   The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`.
@@ -773,12 +778,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
-  `cardHead`, `cardBody` and `footBar` draw a space box, and `main.js` adds its handlers in `lcarsCard`.
-  - `spaceTarget` in `main.js` gives a card's parts the click, right-click and drag, in both looks.
-  - `cardInk` in `main.js` picks the black or white ink.
-  - Hidden copies in `main.js` give the full width of the name, the branch and the path's first part.
-    The name's tooltip and the hiding of a stray path start use them.
-    The branch's copy sizes the branch item.
+  `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
+  `lcarsCard` in `main.js` fills them and adds the handlers.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
