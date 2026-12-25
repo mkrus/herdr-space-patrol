@@ -18,7 +18,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings } from "herdr";
+import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
 import { find, onRail, syncLayout, syncButtons, hasRight, tabsShown, tabStrip, focusAsked, askFocus, readIcons } from "./panels.js";
@@ -28,7 +28,7 @@ import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents
 import { initHome, homeView } from "./home.js";
 import { initPart, partView } from "./frame.js";
 import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
-import { lcars, cardColor, openOwn } from "./look.js";
+import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, standardLayout, noteStandard } from "./look.js";
 import { label as caps, cardHead, cardBody, disc, shell } from "./lcars.js";
 import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
 import { USAGE } from "./usage.js";
@@ -556,6 +556,7 @@ export default class SpacesPlus extends View {
     if (w && Date.now() - w.last > SWITCH_MS) { this.endSwitch(true); cx.notify(); }
     this.handleRequest(cx);
     syncLayout(this, prefs());
+    noteStandard(this);
     // In case the sidebar's size changes before layout() has the new width.
     if (onRail() !== this.rail) cx.notify();
     this.recordFolders(cx);
@@ -1636,6 +1637,32 @@ export default class SpacesPlus extends View {
     });
     this.color.on("submit", () => closeOverlay(this.overlay));
     this.editorRows = (prefs().editors ?? []).map((e) => this.editorRow(e));
+    if (checking()) return;
+    // Herdr can switch the layout while the dialog is open.
+    cx.timer.every(400, (cx) => { if (lcars() !== this.look) cx.notify(); });
+  }
+
+  // "Look": switches the layout, and closes the dialog, since its frame is the old look's.
+  chooseLook(toLcars) {
+    if (toLcars === lcars()) return;
+    if (toLcars) {
+      if (!layouts().includes(LCARS_LAYOUT)) return;
+      keepStandard(shared("layout"));
+    }
+    run("layout.switch", { name: toLcars ? LCARS_LAYOUT : standardLayout() });
+    closeOverlay(this.overlay);
+  }
+
+  lookSection(t) {
+    const look = lcars(), installed = layouts().includes(LCARS_LAYOUT);
+    const chip = (toLcars, text, enabled = true) => choiceChip(t, `set-look-${text.toLowerCase()}`, toLcars === look, enabled)
+      .when(enabled, (el) => el.on_click(() => this.chooseLook(toLcars)))
+      .when(!enabled, (el) => el.opacity(0.5))
+      .child(div().text_size(12).child(text));
+    return v_flex().gap(8)
+      .child(fieldLabel(t, "Look"))
+      .child(h_flex().gap(6).child(chip(false, "Standard")).child(chip(true, "LCARS", installed)))
+      .when(!installed, (el) => el.child(div().text_size(11.5).text_color(t.dim).child("Run install.sh")));
   }
 
   // A custom editor's fields, saved as typed on each change.
@@ -1698,7 +1725,7 @@ export default class SpacesPlus extends View {
       .child(div().flex_1().font_medium().text_color(ink.fg).child("Active space"))
       .child(div().text_color(ink.dim).child("⋯"));
     // The LCARS switch outlines its off state.
-    const look = lcars();
+    const look = this.look = lcars();
     const track = (on) => {
       const el = div().w(32).h(18).flex_none().rounded(9).flex().items_center();
       if (on) return el.p(2).bg(look ? t.accent : t.solid).justify_end();
@@ -1716,14 +1743,17 @@ export default class SpacesPlus extends View {
       .when(!look, (el) => el.gap(16))
       .on_key_down((e, cx) => { if (e.key === "escape") { closeOverlay(o); cx.stop_propagation(); } })
       .when(!look, (el) => el.child(heading("Space Patrol settings")))
-      .child(v_flex().gap(8)
+      .child(this.lookSection(t))
+      .child(rule(t))
+      // The LCARS look takes its colors from its theme.
+      .when(!look, (el) => el.child(v_flex().gap(8)
         .child(fieldLabel(t, "Active space color"))
         .child(h_flex().gap(6).flex_wrap().children(SWATCHES.map(swatch)))
         .child(h_flex().gap(8).items_center()
           .child(div().w(110).h(30).px(10).flex().items_center().rounded(8).border_1().border_color(t.input).bg(t.background)
             .child(Input.new(this.color).w_full().text_size(12.5).text_color(t.foreground)))
           .child(div().flex_1().min_w(0).child(sample))))
-      .child(rule(t))
+        .child(rule(t)))
       .child(toggle("set-tabs", "Right sidebar panels in tabs", "Off: the panels are stacked, one above the other.",
         p.rightTabs, right, () => savePrefs({ rightTabs: !p.rightTabs })))
       .child(toggle("set-official", "Files and Changes in the tabs",
@@ -1737,7 +1767,8 @@ export default class SpacesPlus extends View {
       .child(this.editorSection(t, p))
       .child(h_flex().pt(4).gap(8).justify_end()
         .child(button(t, "set-reset", "Defaults", false, (_e, cx) => {
-          savePrefs(PREFS_DEFAULT); this.color.set_value(PREFS_DEFAULT.highlight); cx.notify();
+          savePrefs(look ? { ...PREFS_DEFAULT, highlight: p.highlight } : PREFS_DEFAULT);
+          this.color.set_value(highlight()); cx.notify();
         }))
         .child(button(t, "set-done", "Done", true, () => closeOverlay(o))));
     return framed(t, body, { title: ["Space Patrol settings"], dialog: true });

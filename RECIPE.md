@@ -372,19 +372,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
-  - "Look" is the first item in the Settings dialog, with two choices: "Standard" and "LCARS". **Not built**
-    It shows the look of the shown layout, so a layout switch made in Herdr changes it. **Not built**
-    A change of "Look" in the dialog closes it. **Not built**
-  - "LCARS" switches to the layout `space-patrol-lcars`. **Not built**
-    While a copy of it shows, "LCARS" does nothing. **Not built**
-    With no such layout file, "LCARS" is disabled, with the hint "Run install.sh". **Not built**
-  - "Standard" goes back to the last layout without the LCARS look that Space Patrol saw. **Not built**
-    This counts switches made in Herdr too. **Not built**
-    With no such layout, or when it is gone, it switches to `space-patrol`, else `main`. **Not built**
-    Space Patrol keeps that layout across a restart and a mod reload. **Not built**
-  - "Defaults" does not change the look. **Not built**
-    While the LCARS look shows, it keeps the "Active space color" too. **Not built**
-  - "Active space color" is hidden while the LCARS look shows. **Not built**
+  - "Look" is the first item in the Settings dialog, with two choices: "Standard" and "LCARS".
+    It shows the look of the shown layout, so a layout switch made in Herdr changes it.
+    A change of "Look" in the dialog closes it.
+  - "LCARS" switches to the layout `space-patrol-lcars`.
+    While a copy of it shows, "LCARS" does nothing.
+    With no such layout file, "LCARS" is disabled, with the hint "Run install.sh".
+  - "Standard" goes back to the last layout without the LCARS look that Space Patrol saw.
+    This counts switches made in Herdr too.
+    With no such layout, or when it is gone, it switches to `space-patrol`, else `main`.
+    Space Patrol keeps that layout across a restart and a mod reload.
+  - "Defaults" does not change the look.
+    While the LCARS look shows, it keeps the "Active space color" too.
+  - "Active space color" is hidden while the LCARS look shows.
   - A theme that the person picks in Herdr overrides the LCARS colors. **Not built**
 - **Profiles in demo mode**: a click in the profile bar, ⋯ included, does nothing.
   A click in the LCARS profile column, ⋯ included, does nothing.
@@ -658,6 +658,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `look.js`: whether the shown layout has the LCARS marker, and each card's color.
   Its `openOwn` opens Space Patrol's menus and dialogs,
   in LCARS with `frame: "none"` and 24px more height for a popup.
+  It keeps the layout that "Standard" goes back to, in `shared("space-patrol.layout").standard`.
+  The sidebar and home ticks record the shown layout once it has had the standard look for 2 seconds,
+  since `shared("layout")` changes after `layout()` does.
+  A click on "LCARS" records it at once.
 - `lcars.js`: the shapes and type of the LCARS look.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
@@ -861,17 +865,17 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A drag back to 160px or wider shows the bar, with names or icons as fits that width.
 - In the official layout, `layout.hide` on both `changes` and `files` hides the right sidebar.
 - In a narrow left sidebar, no icon or button of a space's frame draws over the frame's border.
-- "LCARS" under "Look" shows `space-patrol-lcars`, and "Standard" then shows the layout from before, also a person's own with Space Patrol. **Not built**
-- After a switch in Herdr from a person's own layout with Space Patrol to `space-patrol-lcars`, "Standard" shows that layout. **Not built**
-- After a restart with the LCARS look shown, "Standard" shows the layout from before. **Not built**
-- With the layout from before removed, "Standard" shows `space-patrol`, and `main` when that is gone too. **Not built**
-- With no `space-patrol-lcars` layout, "LCARS" is disabled and reads "Run install.sh". **Not built**
-- A copy of `space-patrol-lcars` under another name shows the look in every view, and "Look" reads "LCARS". **Not built**
+- "LCARS" under "Look" shows `space-patrol-lcars`, and "Standard" then shows the layout from before, also a person's own with Space Patrol.
+- After a switch in Herdr from a person's own layout with Space Patrol to `space-patrol-lcars`, "Standard" shows that layout.
+- After a restart with the LCARS look shown, "Standard" shows the layout from before.
+- With the layout from before removed, "Standard" shows `space-patrol`, and `main` when that is gone too.
+- With no `space-patrol-lcars` layout, "LCARS" is disabled and reads "Run install.sh".
+- A copy of `space-patrol-lcars` under another name shows the look in every view, and "Look" reads "LCARS".
 - Herdr's Settings list the layout as "Space Patrol LCARS".
-- After `layout.switch` in Herdr, "Look" shows the look of the shown layout. **Not built**
-- "Defaults" with the LCARS look on leaves the look on, and the standard look keeps its "Active space color". **Not built**
+- After `layout.switch` in Herdr, "Look" shows the look of the shown layout.
+- "Defaults" with the LCARS look on leaves the look on, and the standard look keeps its "Active space color".
 - In the LCARS look, demo mode shows demo tabs, and a click, the + button or the wheel on them changes no real tab.
-- With the LCARS look on, the Settings dialog has no "Active space color". **Not built**
+- With the LCARS look on, the Settings dialog has no "Active space color".
 - With the LCARS look on, light and dark mode give the same colors, in panels and terminals.
 - In the LCARS look, section headers and buttons are in Antonio capitals, and a space named `web-app` reads `web-app`.
 - In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar.
@@ -909,9 +913,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - A drag or an auto sort of an inactive space leaves its card's color as it was.
 - In the LCARS look, the open tab is filled and closed tabs are outlined, in both tab strips.
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
-- "LCARS" under "Look" does nothing on a copy of the LCARS layout. **Not built**
+- "LCARS" under "Look" does nothing on a copy of the LCARS layout.
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
-- A change of "Look" in the Settings dialog closes it. **Not built**
+- A change of "Look" in the Settings dialog closes it.
 - In the LCARS look, a tan block fills the right tab strip after the last tab.
 - In the LCARS look, a home tab's agent card shows a status mark before its status chip.
 - In the LCARS look, the home tab's Terminal button is filled `accent`, and its agent button `ansi4`.

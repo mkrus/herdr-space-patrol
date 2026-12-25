@@ -7,15 +7,12 @@ import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
-import { lcars } from "./look.js";
+import { lcars, KEPT } from "./look.js";
 import { label as caps } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
 const PANEL = "panel", BODY = "panel-body";
-// What layout.set takes away and puts back: { panels: { layoutName: node }, buttons: [...] | null },
-// and the empty right sidebar's memory: { right: { layoutName: { hid, empty } } }.
-const KEPT = "space-patrol.layout";
 // How many ticks to wait for layout() to show our hide or show.
 const ASK_TICKS = 5;
 

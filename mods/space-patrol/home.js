@@ -8,7 +8,7 @@ import { MOD, closedIn, forgetClosed, data, withFolders } from "./store.js";
 import { activityText, tokens, LIVE } from "./agents.js";
 import { expand, shortPath, spaceRun, agentArgv, resumeArgv, newTab, homeTab } from "./launch.js";
 import { USAGE, contextWindow } from "./usage.js";
-import { lcars } from "./look.js";
+import { lcars, noteStandard } from "./look.js";
 import { label as caps, panel, spineCard } from "./lcars.js";
 import { mark } from "./ui.js";
 
@@ -106,6 +106,7 @@ function homeTick(view, cx) {
   view.saveNotes();
   const s = herdrSpaces().find((x) => x.id === view.spaceId);
   if (!s || focused()?.tab !== homeTab(s)?.id || window()?.visible === false) return;
+  noteStandard(view);
   const mine = spaceAgents(s);
   const sessions = mine.map((a) => LIVE.work?.get(a.address)).filter((w) => w?.id).map((w) => ({ dir: w.dir || "", id: w.id }));
   const codexFolders = mine.filter(isCodex).map((a) => expand(panes().find((p) => p.pane === a.pane)?.cwd)).filter(Boolean);
