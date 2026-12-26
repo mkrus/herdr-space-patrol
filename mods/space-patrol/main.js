@@ -14,6 +14,7 @@
 //   settings      the settings dialog
 //   tabs          the right sidebar's tab strip (a stack's header)
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
+//   pane          an LCARS pane's header (paneHead.js)
 //   part          the LCARS window frame: top, column or bottom (frame.js), and its top bar, tabs (bar.js)
 
 import { View, div, svg } from "gpui-kit";
@@ -26,6 +27,7 @@ import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
 import { initHome, homeView } from "./home.js";
+import { initPaneHead, paneHeadView } from "./paneHead.js";
 import { initPart, partView } from "./frame.js";
 import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, KEPT, standardLayout, noteStandard } from "./look.js";
@@ -236,6 +238,7 @@ export default class SpacesPlus extends View {
     if (p.settings) return this.initSettings(cx);
     if (p.tabs) return this.initTabs(p, cx);
     if (p.editorMenu) return this.initEditorMenu(p, cx);
+    if (p.pane) return initPaneHead(this, cx);
     this.initSidebar(cx);
   }
 
@@ -1968,6 +1971,7 @@ export default class SpacesPlus extends View {
       case "tabs": return tabStrip(t, this);
       case "part": return partView(this, t);
       case "editorMenu": return this.editorMenuView(t);
+      case "paneHead": return paneHeadView(this, t);
       default: return this.sidebar(t);
     }
   }

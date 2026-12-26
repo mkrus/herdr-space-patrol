@@ -34,6 +34,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     or one pull-request icon for Gerrit remotes.
 - **Tab rows**, 26px: tab index, program icon, label, status mark.
   A mod pane shows the `icon` of its `mod.json`, here and in the tab bar.
+  While the home tab has one pane, its LCARS top bar tab shows no icon.
+  That tab never shows the saucer.
+  This is an exception to the rule that a mod pane shows its `mod.json` icon.
+  The home tab's saucer shows in its LCARS pane header.
   A split tab shows a split-pane icon and the name Herdr's tab bar gives it,
   then one 24px row per pane with `├` / `└`.
 - **Agent details**, 22px rows in 11.5px text under an agent:
@@ -83,7 +87,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
-    These are the pane header, status bar, Changes, Files, menus and confirm dialogs.
+    These are the status bar, Changes, Files, menus and confirm dialogs.
   - "Frame" and "Frame header" describe the standard look's card.
     A space card has its own layout, shapes, colors and type, under "Space boxes" below.
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
@@ -225,6 +229,53 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - It touches when the target is the shown tab, or the line is on a tan tab's edge next to it, separator included.
     - The drop line replaces the 2px `accent` line of "Right sidebar tabs".
     - In a narrow strip, an icon-only segment has less side padding than a titled one.
+  - Panes have LCARS frames, mod panes and a tab's only pane too.
+    - Herdr's pane frame draws a 2px border on all sides, `accent` on the focused pane while a pane has the keyboard, and `ansi5` otherwise.
+    - The width is the same with and without focus, so only the color shows focus.
+    - With the keyboard in the sidebar, the focused pane's header stays `accent`.
+      Its border is `ansi5` then, so only the border differs from the header.
+    - Space Patrol's own pane header draws the top bar, in place of Herdr's `pane` mod.
+    - The header is 30px high and, while a pane has the keyboard, filled with the border's color.
+      So the two read as one frame with a thick top.
+    - The pane has radius 10 and gap 8.
+    - The header's top corners have radius 6, inside the border.
+      The border paints over the header, and a radius of 8 or 10 leaves a dark arc there.
+    - The bar's parts, from the left, are the program icon, status mark, buttons, folder and title.
+      They are 8px apart, after 10px of left padding.
+    - 10px of space follows the title.
+    - The icons and text on the bar are `accent_foreground`, SVG program icons too.
+    - The title is right aligned near the right end of the bar, on the bar's own color.
+    - The title is in 20px bold Antonio capitals, shorter than the header, with space above and below.
+      For this title, the capitals replace the rule that pane names keep their case.
+    - A terminal pane's title is its name, else its terminal title, else its program name.
+    - The header strips leading status glyphs from the terminal title.
+      A status glyph is a sign that a space follows, so ".zshrc" and "#123" keep theirs.
+      A title of spinner or asterisk glyphs only also gives the program name.
+      A leading `[ ! ]` or `[ . ]` mark that a space follows goes too.
+    - A mod pane with no name shows the `title` of its `mod.json`, so the home tab reads "SPACE PATROL".
+    - With no `title` in its `mod.json`, such a pane shows the folder name, as Herdr gives it.
+    - A terminal pane with no name, terminal title or program name reads "SHELL".
+    - The header does not read the title from the Claude transcript.
+    - A terminal title that is only the terminal's address, with or without its machine prefix, is skipped.
+    - A cut title has a tooltip with the full title.
+    - The folder is 12.5px, and is cut at its start.
+    - The program icon has a tooltip with the full folder.
+    - A mod pane shows the icon that its `mod.json` names, else the terminal icon.
+    - Space Patrol's `mod.json` names a small saucer as its icon, so the home tab's header shows it.
+    - A status mark has its LCARS shape and sits on a 20px `background` disc.
+      A blocked mark is the `blocked` tile, in place of Herdr's "Needs you".
+    - An idle pane shows no status mark.
+      The mark's slot stays when there is no mark.
+    - The split, zoom and close buttons show only while the pointer is on the header.
+    - Each button is 24 by 24, with 2px between them.
+      A hovered button has an 18% `accent_foreground` tint.
+    - Each button has a tooltip and a screen reader name: "Split right", "Split down", "Zoom" or "Unzoom", and "Close".
+    - In a narrow pane, the folder truncates and hides first, and then the title truncates.
+      The buttons stay.
+    - A folder with under 56px of room does not show.
+    - A title with under 40px of room for its letters does not show.
+    - When the icon, mark and buttons do not fit, the icon goes first, then the mark.
+    - Herdr's drag grip may cover a button or the status mark in a narrow split pane.
   - Space Patrol's menus and dialogs have an `accent` elbow frame and `ansi5` dividers.
   - An agent card on the home tab has a spine in its status color.
     The home tab's other cards use `ansi5` shapes.
@@ -578,6 +629,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
   This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips.
   The keyboard outline, the drop lines and the tab strip's keyboard frame still show.
+- **LCARS pane frame update**: Space Patrol gives an installed LCARS layout the pane frame of "LCARS look".
+  It does so for every shown layout with the LCARS marker, copies included.
+  It does so only while that layout's whole pane frame still has the old shipped values.
+  A changed pane frame stays as it is.
+- **LCARS pane header clicks**: a click on the header focuses its pane, and its buttons act on that pane.
+- **LCARS pane headers in demo mode**: the headers show the real panes.
 - **LCARS demo mode**: demo mode shows its made-up data in the LCARS look.
   This holds for the sidebar, the profile column, the home tab and the top tab bar.
   The column shows the demo profiles, and the top bar demo tabs.
@@ -622,8 +679,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `README.md` "Install" uses the shipped layout.
 - `README.md` says that the layout was made with Herdr 0.1.21.
 - `mod.json`: `place: "none"`, `focusable: true`, palette entries for its commands.
+- `mod.json`: an `icon` that names a new small saucer SVG, drawn to read at 14px.
+  The line drawing `saucer.svg`, 960 by 480, stays the home tab's art.
 - One `main.js` view with roles chosen by `props()`: the sidebar (none), `home`, `menu`, `add`,
-  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `part`.
+  `profileMenu`, `profileEdit`, `profileDelete`, `newSpace`, `spaceSettings`, `settings`, `tabs`, `editorMenu`, `pane`, `part`.
   Popups hand work that waits (folder checks, the folder picker) to the sidebar through shared state,
   because a popup's code stops when it closes.
   - `spaceTarget` gives a card's parts the click, right-click and drag, in both looks.
@@ -716,6 +775,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It looks for new tabs every 2s.
   A missing file, bad JSON or a non-string `icon` gives no icon.
   Under `herdr-app check` it reads nothing.
+- `reframe` in `panels.js` updates an installed LCARS layout's pane frame.
+  It compares each block's `content.pane` with the old shipped frame by value, not as JSON text.
+  The sidebar tick runs it only while the LCARS marker shows.
+  Its result goes in the same `layout.set` as the right sidebar's rearrangement, or as a "Look" change's panels.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
   The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
@@ -778,11 +841,21 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A click on "LCARS" records it at once.
 - Panels in step: `chooseLook` puts the left layout's panels in `shared("space-patrol.layout").carry`.
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
+  Until `layout()` changes from the tree that they were copied into, the tick sends no other `layout.set`.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
   `lcarsCard` in `main.js` fills them and adds the handlers.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
+- `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
+  It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
+  `on_size_change` gives the widths of the header and the folder box.
+  `paneHead.js` divides them by the zoom.
+  `headCuts` in `head.js` then says which parts show.
+  A hidden full-width copy of the title says when the title is cut.
+  The title has a tooltip only then.
+- `head.js`: a pane header's title text, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
+- `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
 - `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
@@ -794,8 +867,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `layout.resize {id: "sidebar", px}` for `»`.
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
-- Art: `mods/workspace-chrome/*.svg`, `mods/pane/split-right.svg` and `frame/welcome/herdr.png` (shipped),
-  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg` and `saucer.svg`.
+- Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
+  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `saucer.svg` and `saucer-icon.svg`.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
   - Its root `title` is "Space Patrol LCARS".
   - Its `theme` is one name, `space-patrol-lcars`, not a light and dark pair.
@@ -815,7 +888,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     On a rail it shows only +, and `»` unfolds.
   - The `top` arm and the top tab bar drag the window.
     The `bottom` arm does not.
-  - The focused pane has a 2px `accent` frame, and other panes a 1px `dim` frame.
+  - The pane frame has Space Patrol's pane header, a 2px `ansi5` border and a 2px `accent` focus border.
+  - The pane frame has radius 10 and gap 8.
+  - The old shipped pane frame is Herdr's `pane` header, 30px, `top` and `always`, on `background`.
+    It has radius 10, gap 8, `lone: true`, a 1px `dim` border and a 2px `accent` focus border.
   - Space Patrol's popups and dialogs open with `frame: "none"` in the LCARS look.
   - It uses only Space Patrol and Herdr's own mods, with none of anybody's personal panels.
   - Its left sidebar has the id `sidebar`, and its right column the id `sidebar-right`.
@@ -846,6 +922,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 
 ## Watch out
 
+- Herdr's pane frame border paints over the pane header.
+- A pane header is clipped to its own row.
+- Herdr takes one pane border width, for all four sides.
+- With the keyboard in the sidebar, Herdr draws the focused pane's border as unfocused.
+  A pane header cannot see this.
+- For a mod pane, Herdr's `title` field holds the mod's folder name, which is not a terminal title.
 - A space's `folder` from Herdr is where it was made from, often another space's folder.
   Keep a folder per space: the one chosen in the dialog, else the first terminal's folder once,
   and check it exists before using it (a missing folder makes `tab.new` fail with "cannot start /bin/zsh").
@@ -866,6 +948,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
 - `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
+  A pane header copy does the same, for its own pane.
+  It guards a click on the header.
+- `pane.go` does not stop on a pane header: in a stacked or side by side pair, it moves to the other pane.
+  Right after a split, the first move up or left can do nothing, with Herdr's own header too.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
@@ -1022,13 +1108,50 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
 - A drag on an empty part of the top bar moves the window.
 - With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
-- In the LCARS look, Herdr's pane header, status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, Herdr's status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
 - A Space Patrol menu or dialog in the LCARS look has an `accent` elbow frame, with no Herdr border or shadow.
 - In the LCARS look, a blocked mark is a `blocked` tile with a dark "!".
-- In the LCARS look, the focused pane has a 2px `accent` frame, and the other panes a 1px `dim` frame.
+- In the LCARS look, each pane has a 2px border on all sides, `accent` when focused while a pane has the keyboard, and `ansi5` otherwise.
+- In the LCARS look, a pane's header and border have the same color while a pane has the keyboard.
+- In the LCARS look, the header's top corners have radius 6, and no dark arc shows at the pane's corners.
+- In the LCARS look, stacked panes are 8px apart.
+- In the LCARS look, with the keyboard in the sidebar, the focused pane's header stays `accent` and its border is `ansi5`.
+  The other panes' headers and borders are `ansi5`.
+- In the LCARS look, a tab's only pane and the home tab have the same border and top bar.
+- In the LCARS look, a pane named `web-app` has `WEB-APP` in 20px bold Antonio near the right end of its top bar.
+- In the LCARS look, the title is on the bar's color, with no black gap and 10px of space after it.
+- In the LCARS look, each pane header is Space Patrol's.
+- With an installed LCARS layout that has the old pane frame, the new frame shows, although `./install.sh` keeps that file.
+- An LCARS layout whose pane frame the person changed keeps that frame.
+- A copy of the LCARS layout with the old pane frame gets the new frame when it shows.
+- In the LCARS look, the bar reads icon, mark, buttons, folder and title from the left.
+- In the LCARS look, the bar's icons and text are dark.
+- In the LCARS look, a pane's working, blocked or done mark sits on a black disc in the bar.
+- In the LCARS look, a change of status does not move a button or the folder.
+- In the LCARS look, the split, zoom and close buttons show only while the pointer is on the header.
+- In the LCARS look, a button shows a tooltip, and the program icon's tooltip shows the full folder.
+- In the LCARS look, a cut title shows a tooltip.
+- In the LCARS look, a mod pane's header shows the icon that its `mod.json` names, else the terminal icon.
+- In the LCARS look, the home tab's header shows a small saucer.
+- While the home tab has one pane, its LCARS top bar tab shows no icon.
+  That tab never shows the saucer.
+- In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show.
+- In a tiny LCARS pane with the pointer on the header, the buttons stay.
+  When the icon, mark and buttons do not fit, the icon goes first, then the mark.
+- In the LCARS look, a mod pane with no name shows the `title` of its `mod.json` in capitals.
+- In the LCARS look, the home tab's header reads `SPACE PATROL`.
+- In the LCARS look, an unnamed mod pane with no `title` in its `mod.json` shows the mod's folder name in capitals.
+- In the LCARS look, a terminal pane with no name, terminal title or program name reads `SHELL`.
+- In the LCARS look, an idle pane's top bar has no status mark.
+- While Claude exits, an LCARS pane title does not read "t37" or another terminal address.
+- In demo mode, the LCARS pane headers show the real panes.
+- In the LCARS look, an unnamed terminal pane shows its terminal title, and with no terminal title its program name.
+- In the LCARS look, a terminal title that starts with `✳` or a spinner glyph shows without it.
+- In the LCARS look, a click on a pane header focuses its pane, and its buttons act on that pane.
+- In the LCARS look, a mod pane other than the home tab has the same border and top bar.
 - In demo mode, the LCARS profile column shows the profiles Work and Personal, and no real profile.
 - In demo mode, a click on a block of the LCARS profile column, or on ⋯, does nothing, and the palette opens Settings.
 - In demo mode, in the standard look, a click on a profile or on ⋯ does nothing.

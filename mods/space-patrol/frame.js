@@ -14,18 +14,26 @@ import { label } from "./lcars.js";
 // The column's blocks are plain while the shown sidebar is a rail.
 const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
 
+// A focusable copy of this mod can get "focus", as from pane.go on an arm:
+// the keyboard goes back to the pane that `target` names.
+export function returnFocus(cx, target) {
+  cx.spawn(async () => {
+    for (;;) {
+      if (String(await nextCommand()).split(".").pop() !== "focus") continue;
+      const args = target();
+      if (args) run("pane.focus", args);
+    }
+  });
+}
+
 export function initPart(view, part, cx) {
   view.role = "part";
   view.part = part;
   if (checking()) return;
-  // pane.go can stop on a focusable block of this mod: the keyboard goes back to the pane.
-  cx.spawn(async () => {
-    for (;;) {
-      if (String(await nextCommand()).split(".").pop() !== "focus") continue;
-      const f = focused();
-      if (f?.pane) run("pane.focus", { pane: f.pane });
-      else if (f?.terminal) run("pane.focus", { terminal: f.terminal });
-    }
+  returnFocus(cx, () => {
+    const f = focused();
+    if (f?.pane) return { pane: f.pane };
+    return f?.terminal ? { terminal: f.terminal } : null;
   });
   if (part !== "column" && part !== "tabs") return;
   cx.spawn(async (cx) => {

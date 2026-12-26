@@ -5,7 +5,10 @@ import { MOD, prefs } from "./store.js";
 import { BUILTINS, customEditors, customArgv } from "./editors.js";
 
 export const expand = (p) => (typeof p === "string" && p.startsWith("~") ? home() + p.slice(1) : p);
-export const shortPath = (p) => (p && p.startsWith(home()) ? `~${p.slice(home().length)}` : p ?? "");
+export const shortPath = (p) => {
+  const h = home();
+  return p && p.startsWith(h) && /^([\\/]|$)/.test(p.slice(h.length)) ? `~${p.slice(h.length)}` : p ?? "";
+};
 
 // "claude --model opus" -> ["claude", "--model", "opus"]; quotes keep spaces.
 export function splitArgs(text) {

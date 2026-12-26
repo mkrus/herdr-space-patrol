@@ -22,41 +22,40 @@ const ICONS = {
   files: "mods/files/file.svg", changes: "mods/changes/changes.svg",
 };
 
-// Icons that mods name in their own mod.json ("icon", relative to the mod's folder), once read.
-// Copies share this module, so each mod.json is read once.
-const modIcons = new Map(), reads = new Map();
+// Icons that mods name in their own mod.json ("icon", relative to the mod's folder), and their
+// titles, once read. Copies share this module, so each mod.json is read once.
+export const modInfos = new Map();
+const reads = new Map();
 
-async function readIcon(mod) {
-  let icon = null;
-  try {
-    const name = JSON.parse((await readTextFile(`${appHome()}/mods/${mod}/mod.json`)) ?? "null")?.icon;
-    if (typeof name === "string" && name) icon = `mods/${mod}/${name}`;
-  } catch {}
-  modIcons.set(mod, icon);
-  return Boolean(icon);
+async function readInfo(mod) {
+  let json = null;
+  try { json = JSON.parse((await readTextFile(`${appHome()}/mods/${mod}/mod.json`)) ?? "null"); } catch {}
+  const text = (v) => (typeof v === "string" && v ? v : null);
+  const icon = text(json?.icon);
+  modInfos.set(mod, { icon: icon && `mods/${mod}/${icon}`, title: text(json?.title) });
 }
 
-// Reads the icons of the mods that sit in panes, and redraws when one arrives.
+const modInfo = (mod) => reads.get(mod) ?? reads.set(mod, readInfo(mod)).get(mod);
+
+// Reads the mod.json of the mods that sit in panes, and redraws each caller when one arrives.
 export function readPaneIcons(cx) {
   for (const { mod } of panes()) {
-    if (!mod || reads.has(mod)) continue;
-    reads.set(mod, readIcon(mod));
-    cx.spawn(async (cx) => { await reads.get(mod); cx.notify(); });
+    if (!mod || modInfos.has(mod)) continue;
+    cx.spawn(async (cx) => { await modInfo(mod); cx.notify(); });
   }
 }
 
 // What a pane's icon shows: its program, or the icon that its mod names.
 export const paneProgram = (pane) =>
-  pane?.program ?? (modIcons.get(pane?.mod) ? { icon: modIcons.get(pane.mod), tint: true } : null);
+  pane?.program ?? (modInfos.get(pane?.mod)?.icon ? { icon: modInfos.get(pane.mod).icon, tint: true } : null);
 
 // Reads the mod.json of each tab's mod that ICONS lacks, and returns their icons.
 // A view compares them with its last ones: another copy may have read them first.
 export async function readIcons(stackId) {
   const mods = (find(layout(), stackId)?.children ?? []).map((c) => c.content?.mod)
     .filter((m) => typeof m === "string" && !ICONS[m]);
-  for (const m of mods) if (!reads.has(m)) reads.set(m, readIcon(m));
-  await Promise.all(mods.map((m) => reads.get(m)));
-  return JSON.stringify(mods.map((m) => modIcons.get(m)));
+  await Promise.all(mods.map(modInfo));
+  return JSON.stringify(mods.map((m) => modInfos.get(m)?.icon));
 }
 
 export function find(node, id) {
@@ -208,11 +207,37 @@ function syncRight(self, current, name) {
   run(`layout.${act}`, { id: RIGHT });
 }
 
+// An installed LCARS layout keeps the pane frame it was made with, so the mod updates it.
+// The new one is the frame in layouts/space-patrol-lcars.json.
+const paneFrame = (header, border) => ({
+  header: { content: { mod: header }, height: 30, position: "top", reveal: "always" },
+  background: "background", radius: 10, gap: 8, lone: true,
+  border, focus: { width: 2, color: "accent" },
+});
+const OLD_FRAME = paneFrame("pane", { width: 1, color: "dim" });
+const NEW_FRAME = paneFrame(MOD, { width: 2, color: "ansi5" });
+
+// Equal by value: Herdr rewrites a layout file with another key order.
+const same = (a, b) => a === b || (typeof a === "object" && typeof b === "object" && Boolean(a) && Boolean(b)
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => same(a[k], b[k])));
+
+// The layout with each old shipped pane frame replaced, or null when it has none.
+export function reframe(current) {
+  const root = copy(current);
+  let changed = false;
+  const walk = (node) => {
+    if (same(node.content?.pane, OLD_FRAME)) { node.content.pane = copy(NEW_FRAME); changed = true; }
+    node.children?.forEach(walk);
+  };
+  walk(root);
+  return changed ? root : null;
+}
+
 // How long a "Look" change waits for its layout to show.
 const CARRY_MS = 10000;
 
 // Puts the panels of the layout that "Look" left into the one it shows. True when it sent the layout.
-function syncCarry(current, prefs, name) {
+function syncCarry(self, current, prefs, name) {
   const kept = shared(KEPT) ?? {};
   const carry = kept.carry;
   if (!carry) return false;
@@ -230,8 +255,11 @@ function syncCarry(current, prefs, name) {
   const gone = arranged?.removed ?? next.removed;
   setShared(KEPT, { ...kept, carry: null, mirrored: kept.mirrored || carry.lcars,
     ...(gone ? { panels: { ...kept.panels, [name]: gone } } : {}) });
-  if (JSON.stringify(root) === JSON.stringify(current)) return false;
-  run("layout.set", { layout: root });
+  const sent = (lcars() && reframe(root)) || root;
+  const from = JSON.stringify(current);
+  if (JSON.stringify(sent) === from) return false;
+  self.carriedFrom = from;
+  run("layout.set", { layout: sent });
   return true;
 }
 
@@ -242,14 +270,18 @@ export function syncLayout(self, prefs) {
   if (!current) return;
   const name = shared("layout") ?? "";
   // shared("layout") can lag, so a "Look" change names the layout itself.
-  if (syncCarry(current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
+  if (syncCarry(self, current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
+  // layout() can still give the tree that the carry was sent from. A set made from it would undo the carry.
+  if (self.carriedFrom !== JSON.stringify(current)) self.carriedFrom = null;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
-  const key = next && JSON.stringify([current, next.root]);
-  if (next && key !== self.layoutSent) {
+  // One layout.set for both, so that neither puts back what the other changed.
+  const sent = (lcars() && reframe(next?.root ?? current)) || next?.root;
+  const key = sent && JSON.stringify([current, sent]);
+  if (sent && !self.carriedFrom && key !== self.layoutSent) {
     self.layoutSent = key;
-    if (next.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
-    run("layout.set", { layout: next.root });
+    if (next?.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
+    run("layout.set", { layout: sent });
     return;
   }
   syncButtons(current);
@@ -320,7 +352,7 @@ export function tabStrip(t, view) {
     if (next && next.id !== active) run("layout.select", { stack: stackId, child: next.id });
   };
   const title = (c) => c.title ?? TITLES[c.content?.mod] ?? TITLES[c.id] ?? c.content?.mod ?? c.id;
-  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modIcons.get(c.content?.mod);
+  const icon = (c) => ICONS[c.content?.mod] ?? ICONS[c.id] ?? modInfos.get(c.content?.mod)?.icon;
   // An LCARS tab has wider padding, and the bar adds 13px before the tabs and 26px after.
   const need = children.reduce((sum, c) => sum + (look ? 30 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 51 : 8);
   const compact = view.width > 0 && need > view.width;

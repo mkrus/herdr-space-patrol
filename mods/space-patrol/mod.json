@@ -1,6 +1,7 @@
 {
   "place": "none",
   "title": "Space Patrol",
+  "icon": "saucer-icon.svg",
   "palette": [
     {
       "title": "New space",

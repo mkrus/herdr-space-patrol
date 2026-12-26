@@ -8,6 +8,7 @@ import { LIVE } from "./agents.js";
 import { find, readPaneIcons, paneProgram } from "./panels.js";
 import { mark, programIcon, leadPane, tabLabel } from "./ui.js";
 import { label as caps, disc } from "./lcars.js";
+import { MOD } from "./store.js";
 
 // Which panel each space has open, apart from the choice in Herdr's `tabs` mod.
 const CHOICES = "bar.panels";
@@ -113,7 +114,8 @@ export function barView(view, t) {
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
     const lead = leadPane(ps.filter((p) => p.tab === tab.id));
-    const program = paneProgram(lead);
+    // The home tab's saucer is for its pane header only.
+    const program = lead?.mod === MOD ? null : paneProgram(lead);
     const name = tabLabel(tab, lead);
     const on = tab.active;
     const ink = on ? t.accent_foreground : t.muted;

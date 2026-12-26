@@ -112,7 +112,7 @@
                     "pane": {
                       "header": {
                         "content": {
-                          "mod": "pane"
+                          "mod": "space-patrol"
                         },
                         "height": 30,
                         "position": "top",
@@ -123,8 +123,8 @@
                       "gap": 8,
                       "lone": true,
                       "border": {
-                        "width": 1,
-                        "color": "dim"
+                        "width": 2,
+                        "color": "ansi5"
                       },
                       "focus": {
                         "width": 2,
