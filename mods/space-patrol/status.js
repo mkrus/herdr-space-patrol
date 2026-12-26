@@ -1,4 +1,4 @@
-// The LCARS status bar's texts, with no Herdr or gpui imports.
+// The LCARS status bar's texts, sizes and narrow cuts, with no Herdr or gpui imports.
 
 // A key binding as Herdr's `workspace-status` mod shows it (from that mod).
 export function formatShortcut(keys, mac) {
@@ -53,7 +53,8 @@ export function paletteHint(bindings, mac) {
   const bound = bindings.find((b) => b.section === "global" && b.action === "app.palette");
   const key = formatShortcut(bound?.keys, mac);
   const text = key ? `${key} commands` : "commands";
-  return { text, name: `${text}, command palette` };
+  // `short` is the text of a narrow bar.
+  return { text, short: key || text, name: `${text}, command palette` };
 }
 
 // `needs` is null while no agent is blocked.
@@ -63,4 +64,62 @@ export function agentCounts(list) {
     agents: `${all} ${all === 1 ? "agent" : "agents"}`,
     needs: blocked ? `${blocked} ${blocked === 1 ? "needs" : "need"} you` : null,
   };
+}
+
+// The bar's clear at each side with its inset, the gap between items, and the gap in an item.
+export const STATUS = {
+  wide: { pad: 14, gap: 18, inner: 5 },
+  tight: { pad: 4, gap: 8, inner: 4 },
+  icon: 14,
+};
+
+// What each item shows in a bar of `width`, in the order of RECIPE.md, "LCARS status bar".
+// `machine` and `branch` are each { name, width }, and the rest are text widths.
+// `short` is the width of the hint's short text.
+// `branch` and `needs` are null when the bar has no such item.
+// A name's result is "whole", the width to cut its text to, "icon" or "gone".
+export function statusCuts(width, { machine, branch, agents, needs, hint, short }) {
+  const whole = { machine: "whole", branch: branch && "whole", hint: "whole", tight: false };
+  const measured = [width, machine.width, branch ? branch.width : null, agents, needs, hint, short];
+  if (measured.includes(undefined)) return whole;
+
+  const { wide, tight, icon } = STATUS;
+  // The bar's width with these texts.
+  // For a name, 0 leaves the icon only, and null leaves no item.
+  const total = (size, m, b, h) => {
+    const items = [m, b].filter((text) => text !== null).map((text) => (text ? icon + size.inner + text : icon));
+    items.push(agents);
+    if (needs !== null) items.push(icon + size.inner + needs);
+    if (h !== null) items.push(h);
+    return 2 * size.pad + size.gap * (items.length - 1) + items.reduce((sum, item) => sum + item);
+  };
+  const fits = (...parts) => total(...parts) <= width + 0.5;
+  // The least text of a name that still shows.
+  const least = ({ name, width }) => ([...name].length <= 4 ? width : Math.min(width, 36));
+  // The text left for one name, when `parts` has 0 for it.
+  const room = (...parts) => Math.floor(width - total(...parts) - wide.inner);
+
+  const full = branch ? branch.width : null;
+  if (fits(wide, machine.width, full, hint)) return whole;
+  if (branch) {
+    const cut = room(wide, machine.width, 0, hint);
+    if (cut >= least(branch)) return { ...whole, branch: cut };
+  }
+  const kept = branch ? least(branch) : null;
+  const first = room(wide, 0, kept, hint);
+  if (first >= least(machine)) return { ...whole, branch: branch && (kept < full ? kept : "whole"), machine: first };
+  if (branch) {
+    const iconed = { ...whole, branch: "icon" };
+    if (fits(wide, machine.width, 0, hint)) return iconed;
+    // The machine takes back the room that the branch's text left.
+    const cut = room(wide, 0, 0, hint);
+    if (cut >= least(machine)) return { ...iconed, machine: cut };
+  }
+  if (fits(wide, 0, branch && 0, hint)) return { ...whole, machine: "icon", branch: branch && "icon" };
+
+  const gone = { machine: "gone", branch: branch && "gone" };
+  if (fits(wide, null, null, hint)) return { ...gone, hint: "whole", tight: false };
+  if (fits(wide, null, null, short)) return { ...gone, hint: "key", tight: false };
+  if (fits(tight, null, null, short)) return { ...gone, hint: "key", tight: true };
+  return { ...gone, hint: "gone", tight: true };
 }

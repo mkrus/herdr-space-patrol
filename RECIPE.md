@@ -704,19 +704,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The hint reads as Herdr's `workspace-status` mod shows the same binding, such as "⇧⌘P" for the key on macOS.
     A click on it opens the command palette.
     Under the pointer, it is `foreground` with a 2px underline, and it gets no fill.
-  - In a narrow window, the bar gives way in these steps, each only when the one before is not enough: **Not built**
-    1. The branch truncates, and then the machine. **Not built**
-    2. The branch shows only its icon, then the machine does. **Not built**
-    3. The machine and branch items go together. **Not built**
-    4. The hint shows only the key. With no key, it still reads "commands". **Not built**
-    5. The gap between items goes from 18px to 8px, and the side inset from 6px to 0. **Not built**
-       The 8px clear at the left and right goes to 4px, and the 5px gap in an item to 4px. **Not built**
-    6. The hint goes. **Not built**
-  - A cut machine or branch keeps at least 36px of text, the ellipsis included. **Not built**
-    With less room, it shows only its icon. **Not built**
-    A name of 4 characters or fewer is never cut. **Not built**
-  - The agent count and "N need you" never shrink. **Not built**
-    A bar too narrow for the count and "N need you" cuts "N need you" at its edge. **Not built**
+  - In a narrow window, the bar gives way in these steps, each only when the one before is not enough:
+    1. The branch truncates, and then the machine.
+    2. The branch shows only its icon, then the machine does.
+    3. The machine and branch items go together.
+    4. The hint shows only the key. With no key, it still reads "commands".
+    5. The gap between items goes from 18px to 8px, and the side inset from 6px to 0.
+       The 8px clear at the left and right goes to 4px, and the 5px gap in an item to 4px.
+    6. The hint goes.
+  - A cut machine or branch keeps at least 36px of text, the ellipsis included.
+    With less room, it shows only its icon.
+    A name of 4 characters or fewer is never cut.
+  - The agent count and "N need you" never shrink.
+    A bar too narrow for the count and "N need you" cuts "N need you" at its edge.
   - The machine and the branch always have a tooltip with the full name in its own case.
     A whole name has one too, since the bar shows capitals.
   - Screen readers get "Machine: <name>" and "Branch: <name>" for these two items.
@@ -967,7 +967,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `statusBar.js`: the LCARS status bar, the `part` role's `status`.
 - `focus.js`: how a focusable copy gives the keyboard back, to a named pane or the focused one.
-- `status.js`: the status bar's palette hint and agent count texts, with no Herdr or gpui imports.
+- `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, with no Herdr or gpui imports.
+  `statusBar.js` measures the bar and a hidden copy of each text, and divides the widths by the zoom.
+  `statusCuts` then says what each item shows.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `focus.js`.
   `on_size_change` gives the widths of the header and the folder box.
@@ -1403,20 +1405,20 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`.
   A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer.
 - In the LCARS look, the status bar's palette hint is `foreground` with a 2px underline under the pointer, with no fill.
-- In the LCARS look, as the window narrows, Space Patrol's status bar cuts the branch, then the machine. **Not built**
-  Then the branch shows its icon only, then the machine, and then both items go. **Not built**
-  Then the hint shows the key only. **Not built**
-  Then the gap between items goes from 18px to 8px, and the side inset from 6px to 0. **Not built**
-  The 8px clear at each side and the 5px gap in an item go to 4px. **Not built**
-  Then the hint goes. **Not built**
+- In the LCARS look, as the window narrows, Space Patrol's status bar cuts the branch, then the machine.
+  Then the branch shows its icon only, then the machine, and then both items go.
+  Then the hint shows the key only.
+  Then the gap between items goes from 18px to 8px, and the side inset from 6px to 0.
+  The 8px clear at each side and the 5px gap in an item go to 4px.
+  Then the hint goes.
 - In demo mode, the LCARS status bar shows the demo's machine, branch and agents.
   With the demo's web-app space shown, the branch is `feature/login`.
-- In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes. **Not built**
-- In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut. **Not built**
-- In the LCARS look, narrow the work column until the machine, branch and hint are gone. **Not built**
-  Both count items still show whole in a column as wide as the two items plus 16px. **Not built**
-- In the LCARS look, in a narrower work column, the status bar cuts "N need you" at its edge. **Not built**
-  The agent count stays whole. **Not built**
+- In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes.
+- In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut.
+- In the LCARS look, narrow the work column until the machine, branch and hint are gone.
+  Both count items still show whole in a column as wide as the two items plus 16px.
+- In the LCARS look, in a narrower work column, the status bar cuts "N need you" at its edge.
+  The agent count stays whole.
 - In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below.
   It has 8px clear at each side and no top line.
 - In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too.
