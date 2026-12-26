@@ -110,9 +110,9 @@ export function barView(view, t) {
   const stop = (_e, cx) => cx.stop_propagation();
   const act = (fn) => (_e, cx) => { cx.stop_propagation(); if (!LIVE.demo) fn(); };
 
-  // A drag target is a tab id, or "cap" for the first tab and "end" for the last one.
+  // A drag target is a tab id, or "cap" for the first tab.
   const dragged = tabs.findIndex((tab) => tab.id === view.pressed);
-  const idOf = (key) => (key === "cap" ? tabs[0]?.id : key === "end" ? tabs.at(-1)?.id : key);
+  const idOf = (key) => (key === "cap" ? tabs[0]?.id : key);
   const over = idOf(view.over);
   const dragEnd = (cx) => {
     if (view.pressed === null) return;
@@ -194,9 +194,7 @@ export function barView(view, t) {
     .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
       .children(tabs.map(item)))
-    .when(tabs.length > 0, (el) => el.child(h_flex().id("tab-end").flex_none()
-      .on_mouse_move(dragOver("end")).on_hover(leave("end")).on_mouse_up("left", drop("end"))
-      .child(separator(t))))
+    .when(tabs.length > 0, (el) => el.child(separator(t)))
     .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
       .bg(t.ansi11).text_color(t.accent_foreground).font_bold().hover((s) => s.bg(t.accent))
       .role("button").accessibility_label("New tab").tooltip("New tab")

@@ -209,6 +209,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
   - The top bar's tabs are an exact copy of the right sidebar's tab strip, below, on one tan `ansi11` bar.
+    Its drag differs at the separators and on leaving a tab: see the dim rule below.
     - The bar is 26px high, with rounded ends and a tan cap before the first tab.
       A tab dropped on the cap moves first.
     - The shown tab has `ansi11` text on `background`, and no `accent` fill.
@@ -231,7 +232,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       The cap, + and the bar's round end stay in place.
     - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
       When the pointer is over no tab, the top bar drops its drop line too.
-      The cap and each separator count as part of a tab.
+      The cap and each separator between tabs count as part of a tab.
+      The line before + does not.
     - The close button's hit area is 24 by 24, around its 12px icon.
     - The 2px line before + stands outside the scroll, so it stays with +.
       It is the line that follows the last tab, so there is only one.
