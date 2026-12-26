@@ -736,19 +736,17 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - No check runs while a "Look" change waits.
   - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
     It changes only the block's content, and keeps every other key.
-  - A name is done at its first check, unless a hold keeps its replacement back.
-    Space Patrol then checks it again.
-    Only two sends start a hold: a "Look" change's panels, and a status change.
-    The hold stops other sends from the same tree, for 2 seconds.
-    A check that finds no block to replace makes the name done too.
-    For a replacement, Space Patrol marks the name done in the same step that sends `layout.set`.
-    So a `layout.set` that is lost or refused leaves Herdr's status bar.
+  - A name is done when a check finds no block to replace.
+    So after a replacement, the name is done once the layout shows the new block.
+  - A `layout.set` that is lost or refused leaves the name to do.
+    Space Patrol sends it again after the layout changes, or at its next start.
+    One copy of the mod never sends the same change twice in a row.
   - A done name is never changed, so a Herdr status bar that the person puts back stays.
     A copy has its own name, so it is checked on its own.
   - To put Herdr's status bar back, the person sets the `status` block's `content` to `{ "mod": "workspace-status" }`.
     They do it in the layout's file in Herdr's `layouts/` folder.
-    The layout must have had its first check, so it was shown for a few seconds.
-    Else that check replaces the hand edit.
+    The name must be done, so the layout was shown for a few seconds with the new block.
+    Else the next check replaces the hand edit.
   - To get Space Patrol's status bar where Herdr's stays, the person edits the same block.
     They set its `content` to `{ "mod": "space-patrol", "props": { "part": "status" } }`.
   - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.

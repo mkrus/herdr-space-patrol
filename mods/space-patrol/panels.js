@@ -301,7 +301,7 @@ export function syncLayout(self, prefs) {
   const next = arrange(current, prefs, kept.panels?.[name]);
   // One layout.set for all, so that none puts back what another changed.
   const framed = (lcars() && reframe(next?.root ?? current)) || next?.root;
-  // An installed layout's status block is checked once for each name, and not while a "Look" change waits.
+  // An installed layout's status block is checked until done, and not while a "Look" change waits.
   const due = Boolean(name) && lcars() && !kept.status?.[name] && !kept.carry
     && Date.now() - self.statusSeen.at >= SETTLED_MS;
   const barred = due ? replaceStatus(framed ?? current) : null;
@@ -312,8 +312,8 @@ export function syncLayout(self, prefs) {
   const send = Boolean(sent) && !held && key !== self.layoutSent;
   const marks = {};
   if (send && next?.removed) marks.panels = { ...kept.panels, [name]: next.removed };
-  // A replacement that is held back stays to do.
-  if (due && (send || !barred)) marks.status = { ...kept.status, [name]: true };
+  // Done only when layout() shows nothing to replace: a set can be lost.
+  if (due && !barred) marks.status = { ...kept.status, [name]: true };
   if (Object.keys(marks).length) setShared(KEPT, { ...kept, ...marks });
   if (send) {
     self.layoutSent = key;
