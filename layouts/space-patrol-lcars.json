@@ -139,7 +139,10 @@
               "id": "status",
               "type": "block",
               "content": {
-                "mod": "workspace-status"
+                "mod": "space-patrol",
+                "props": {
+                  "part": "status"
+                }
               },
               "size": {
                 "px": 28

@@ -13,7 +13,7 @@ const tab = (id, index, extra = {}) => ({ id, index, name: String(index), named:
 const home = (id, index) => tab(id, index, { name: "🛸", named: true });
 
 const SPACES = [
-  { id: "d-web", name: "web-app", folder: "~/code/web-app", machine: null, active: true, status: "working",
+  { id: "d-web", name: "web-app", folder: "~/code/web-app", branch: "feature/login", machine: null, active: true, status: "working",
     tabs: [tab("d-web-1", 1, { active: true, status: "working" }), tab("d-web-2", 2), home("d-web-h", 3)] },
   { id: "d-api", name: "api", folder: "~/code/api", machine: null, active: false, status: "blocked",
     tabs: [tab("d-api-1", 1, { status: "blocked" }), home("d-api-h", 2)] },

@@ -1,5 +1,6 @@
 // The LCARS window frame: the arms across the top and bottom, and the profile
-// column. Each is a block of the layout, with `props.part`, as is the top bar (bar.js).
+// column. Each is a block of the layout, with `props.part`, as are the top bar (bar.js)
+// and the status bar (statusBar.js).
 
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -9,6 +10,7 @@ import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
 import { switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { initBar, barView } from "./bar.js";
+import { statusView } from "./statusBar.js";
 import { label } from "./lcars.js";
 
 // The column's blocks are plain while the shown sidebar is a rail.
@@ -35,7 +37,7 @@ export function initPart(view, part, cx) {
     if (f?.pane) return { pane: f.pane };
     return f?.terminal ? { terminal: f.terminal } : null;
   });
-  if (part !== "column" && part !== "tabs") return;
+  if (!["column", "tabs", "status"].includes(part)) return;
   cx.spawn(async (cx) => {
     for (;;) {
       await demoChanged();
@@ -43,10 +45,10 @@ export function initPart(view, part, cx) {
     }
   });
   if (part === "tabs") return initBar(view, cx);
-  cx.timer.every(400, (cx) => { if (plain() !== view.plain) cx.notify(); });
+  if (part === "column") cx.timer.every(400, (cx) => { if (plain() !== view.plain) cx.notify(); });
 }
 
-const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, tabs: barView };
+const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, tabs: barView, status: statusView };
 export const partView = (view, t) => PARTS[view.part]?.(view, t) ?? div();
 
 // The elbows' outer corners are square: the window rounds them.

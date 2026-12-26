@@ -99,6 +99,8 @@ A pinned space stays when its last terminal closes.
   Arms frame the window, spaces show as colored cards, and the profiles are blocks in a left column.
   The mod draws its own top tab bar there, with the tabs and + on a tan bar.
   With "Files and Changes in the tabs" off, their buttons are on a second small tan bar.
+  It draws its own status bar too, in colored capitals on black.
+  That bar shows the machine, the branch, the agents and the command palette hint.
   The sidebar, the home tab, the menus and the dialogs take the look too.
   Each pane has a 2px frame, orange while it has the focus, with a thick title bar as its top.
   The bar shows the program's icon, the agent's status, the folder, and the pane's title in capitals.

@@ -15,7 +15,8 @@
 //   tabs          the right sidebar's tab strip (a stack's header)
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
 //   pane          an LCARS pane's header (paneHead.js)
-//   part          the LCARS window frame: top, column or bottom (frame.js), and its top bar, tabs (bar.js)
+//   part          the LCARS window frame: top, column or bottom (frame.js), its top bar, tabs (bar.js),
+//                 and its status bar, status (statusBar.js)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
