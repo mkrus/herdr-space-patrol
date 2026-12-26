@@ -110,7 +110,7 @@ A pinned space stays when its last terminal closes.
   With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
   `./install.sh` keeps an LCARS layout that you have.
   The mod gives that layout the new pane frame when it shows, unless you changed the frame.
-  It also replaces Herdr's status bar with its own, once in each layout that you keep.
+  It also replaces Herdr's status bar with its own, once in each layout that you keep, unless you changed that block.
   A Herdr status bar that you put back stays.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
