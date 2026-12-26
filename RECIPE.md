@@ -735,10 +735,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
     It changes only the block's content, and keeps every other key.
   - A name is done at its first check, whether or not that check replaces the block.
-    Space Patrol marks it done in the same step that sends `layout.set`.
+    A replacement that another `layout.set` holds back is not done yet, and stays to do.
+    Space Patrol marks a name done in the same step that sends `layout.set`.
     So a `layout.set` that is lost or refused leaves Herdr's status bar.
   - A done name is never changed, so a Herdr status bar that the person puts back stays.
     A copy has its own name, so it is checked on its own.
+  - To put Herdr's status bar back, the person sets the `status` block's `content` to `{ "mod": "workspace-status" }`.
+    They do it in the layout's file in Herdr's `layouts/` folder.
   - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.
     A missing `status` or name means not done.
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.

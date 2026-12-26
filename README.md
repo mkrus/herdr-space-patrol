@@ -100,8 +100,9 @@ A pinned space stays when its last terminal closes.
   The mod draws its own top tab bar there, with the tabs and + on a tan bar.
   With "Files and Changes in the tabs" off, their buttons are on a second small tan bar.
   It draws its own status bar too, in colored capitals on black.
-  That bar shows the machine, the branch, the agents and the command palette hint.
-  A narrow window shows less of it.
+  That bar shows the machine, the branch and the number of agents, and how many need you.
+  Its command palette hint opens the palette.
+  A narrow window shows less of the bar.
   The sidebar, the home tab, the menus and the dialogs take the look too.
   Each pane has a 2px frame, orange while it has the focus, with a thick title bar as its top.
   The bar shows the program's icon, the agent's status, the folder, and the pane's title in capitals.
@@ -110,8 +111,12 @@ A pinned space stays when its last terminal closes.
   With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
   `./install.sh` keeps an LCARS layout that you have.
   The mod gives that layout the new pane frame when it shows, unless you changed the frame.
-  It also replaces Herdr's status bar with its own, once in each layout that you keep, unless you changed its mod, props or height.
-  A Herdr status bar that you put back stays.
+  An LCARS layout that you have also gets the mod's status bar, in place of Herdr's.
+  The mod changes the layout file once, and only if Herdr's status bar there has no props and is 28px high.
+  To put Herdr's status bar back, edit the layout file, such as `~/.config/herdr-app/layouts/space-patrol-lcars.json`.
+  In the block with the id `status`, set `content` to `{ "mod": "workspace-status" }`.
+  The mod then leaves it there.
+  A copy of the layout under a new name counts as a new layout, so the mod changes its status bar once too.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.
