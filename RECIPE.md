@@ -675,6 +675,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
 - **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
+  - The bar is 4px from the top, level with the right sidebar's tab strip.
   - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
   - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks".
   - A click selects a tab, a double-click renames it, and a drag moves it.

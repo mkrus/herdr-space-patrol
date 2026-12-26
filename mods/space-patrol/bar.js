@@ -206,7 +206,8 @@ export function barView(view, t) {
     .role("button").accessibility_label(name)
     .child(windows ? svg(`mods/tabs/${art}.svg`).size(16) : text);
 
-  return drag.root(h_flex().size_full().min_w(0).px(8).pl(state.left).gap(6).items_center().bg(t.chrome))
+  // 4px from the top, level with the right sidebar's tab strip.
+  return drag.root(h_flex().size_full().min_w(0).px(8).pl(state.left).pt(4).gap(6).items_start().bg(t.chrome))
     .on_scroll_wheel((e) => wheel(view, e))
     .child(tabBar)
     .when(panelButtons.length > 0, (el) => el.child(panelBar()))
