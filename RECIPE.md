@@ -230,6 +230,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With more tabs than fit, the tabs scroll, and none collapses to its icon.
       The cap, + and the bar's round end stay in place.
     - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
+      When the pointer is over no tab, the top bar drops its drop line too.
+      The cap and each separator count as part of a tab.
     - The close button's hit area is 24 by 24, around its 12px icon.
     - The 2px line before + stands outside the scroll, so it stays with +.
       It is the line that follows the last tab, so there is only one.
@@ -941,8 +943,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
-  `roundEnd`, `separator` and `dropLine` draw the ends and lines of the tan bars.
   `lcarsCard` in `main.js` fills them and adds the handlers.
+  `roundEnd`, `separator` and `dropLine` draw the ends and lines of the tan bars.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.

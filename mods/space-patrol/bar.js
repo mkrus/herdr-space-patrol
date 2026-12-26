@@ -110,9 +110,9 @@ export function barView(view, t) {
   const stop = (_e, cx) => cx.stop_propagation();
   const act = (fn) => (_e, cx) => { cx.stop_propagation(); if (!LIVE.demo) fn(); };
 
-  // A drag of a tab: over, and dropped on, a tab's id or "cap", which stands for the first tab.
+  // A drag target is a tab id, or "cap" for the first tab and "end" for the last one.
   const dragged = tabs.findIndex((tab) => tab.id === view.pressed);
-  const idOf = (key) => (key === "cap" ? tabs[0]?.id : key);
+  const idOf = (key) => (key === "cap" ? tabs[0]?.id : key === "end" ? tabs.at(-1)?.id : key);
   const over = idOf(view.over);
   const dragEnd = (cx) => {
     if (view.pressed === null) return;
@@ -126,7 +126,7 @@ export function barView(view, t) {
     if (e.pressed_button !== "left") dragEnd(cx);
     else if (view.over !== key) { view.over = key; view.dragged ||= idOf(key) !== view.pressed; cx.notify(); }
   };
-  // It names the target left, so the next one stays, whichever event comes first.
+  // Clear the aim only if it still names the tab the pointer left. The next tab's move can come first.
   const leave = (key) => (hovered, cx) => {
     if (hovered || view.pressed === null || view.over !== key) return;
     view.over = null;
@@ -164,10 +164,9 @@ export function barView(view, t) {
         view.dragged = false;
         if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
       })
-      .on_mouse_move(dragOver(tab.id))
-      .on_hover(leave(tab.id))
-      .on_mouse_up("left", (e, cx) => {
-        if (view.pressed !== null && view.pressed !== tab.id) return drop(tab.id)(e, cx);
+      .on_mouse_up("left", (_e, cx) => {
+        // Another tab's drag ends on this one's slot.
+        if (view.pressed !== null && view.pressed !== tab.id) return;
         dragEnd(cx);
         if (!LIVE.demo) run("tab.select", { id: tab.id });
       })
@@ -182,7 +181,10 @@ export function barView(view, t) {
         .on_click(act(() => run("tab.close", { id: tab.id })))
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
     // One scroll child per tab, for scroll_to_item. The last tab's line is outside the scroll.
-    return h_flex().flex_none().child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
+    // The child is the drag target, so the line after a tab counts as that tab.
+    return h_flex().id(`slot-${tab.id}`).flex_none()
+      .on_mouse_move(dragOver(tab.id)).on_hover(leave(tab.id)).on_mouse_up("left", drop(tab.id))
+      .child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
   };
 
   const tabBar = h_flex().flex_1().min_w(0).h(26)
@@ -192,7 +194,9 @@ export function barView(view, t) {
     .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
       .children(tabs.map(item)))
-    .when(tabs.length > 0, (el) => el.child(separator(t)))
+    .when(tabs.length > 0, (el) => el.child(h_flex().id("tab-end").flex_none()
+      .on_mouse_move(dragOver("end")).on_hover(leave("end")).on_mouse_up("left", drop("end"))
+      .child(separator(t))))
     .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
       .bg(t.ansi11).text_color(t.accent_foreground).font_bold().hover((s) => s.bg(t.accent))
       .role("button").accessibility_label("New tab").tooltip("New tab")
