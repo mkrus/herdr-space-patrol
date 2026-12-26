@@ -202,6 +202,10 @@ The agent probe in `mods/space-patrol/probe.js` comes from Jeff Arese's
 [herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar), under the MIT License.
 See `THIRD-PARTY-NOTICES`.
 
+The palette key text of the LCARS status bar comes from the `workspace-status` mod of
+[Herdr](https://herdr.dev), under the Apache License 2.0.
+See `THIRD-PARTY-NOTICES`.
+
 The LCARS look uses the [Antonio](https://github.com/googlefonts/antonioFont) font,
 under the SIL Open Font License.
 
