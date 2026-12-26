@@ -637,7 +637,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The line after the last tab does not.
   In the standard look, each gap between tabs does.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
-  A screen reader gets each one as a tab, named by its title.
+  A screen reader gets each one as a tab, named by its title, and learns which one is shown.
 - **New space dialog** (`cmd-n`): machine, folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
   Spaces made elsewhere on this computer join the active profile too.
@@ -684,6 +684,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - + has the tooltip "New tab", and the close button "Close tab".
     These are also the buttons' screen reader names.
   - A screen reader gets each tab as a tab, and its status mark as an image named by the status.
+    It learns which tab is shown.
     Files, Changes and the window buttons are buttons.
     The window buttons are named "Minimize", "Maximize" and "Close".
   - The wheel or a swipe switches tabs, and the active tab scrolls into view.

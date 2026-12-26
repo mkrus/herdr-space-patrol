@@ -381,6 +381,8 @@ export function tabDrag(view, ids, move) {
     dims: (id) => view.pressed === id && Boolean(over) && over !== id,
     end,
     press: (id) => { view.pressed = id; view.over = id; view.dragged = false; },
+    // The whole strip: a release anywhere on it, or one missed outside, ends the drag.
+    root: (el) => el.on_mouse_move((e, cx) => { if (e.pressed_button !== "left") end(cx); }).on_mouse_up("left", (_e, cx) => end(cx)),
     target: (el, key, aimed) => el.on_mouse_move(enter(key, aimed)).on_hover(leave(key)).on_mouse_up("left", drop(key)),
   };
 }
@@ -416,7 +418,7 @@ export function tabStrip(t, view) {
     // Dragged over: a line where it would land, on the left when it moves left.
     const aim = drag.aim(c.id), left = aim === "left";
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none()
-      .role("tab").accessibility_label(title(c));
+      .role("tab").accessibility_label(title(c)).aria_selected(c.id === active);
     if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
       .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)));
@@ -452,6 +454,7 @@ export function tabStrip(t, view) {
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
   if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
   else strip.px(4).items_end();
+  drag.root(strip);
   // The bar's round left end.
   const cap = look && roundEnd(t, "left", drag.target(div().id("tab-cap"), "cap"));
   return strip
@@ -467,8 +470,6 @@ export function tabStrip(t, view) {
       cx.stop_propagation();
     })
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
-    .on_mouse_move((e, cx) => { if (e.pressed_button !== "left") drag.end(cx); })
-    .on_mouse_up("left", (_e, cx) => drag.end(cx))
     // The LCARS bar: a round cap, each tab with a separator after it, then the rest.
     .when(look, (el) => el.child(cap))
     .children(children.flatMap(slot))

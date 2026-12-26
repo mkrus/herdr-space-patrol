@@ -126,7 +126,7 @@ export function barView(view, t) {
     const aim = drag.aim(tab.id);
     const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
       .text_size(12.8).font_bold()
-      .role("tab").accessibility_label(tab.zoomed ? `${name} Z` : name)
+      .role("tab").accessibility_label(tab.zoomed ? `${name} Z` : name).aria_selected(tab.active)
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
@@ -156,7 +156,7 @@ export function barView(view, t) {
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
     // One scroll child per tab, for scroll_to_item.
     // The last tab's line is outside the scroll.
-    // The child is the drag target, so the line after a tab counts as that tab.
+    // The slot is the drag target, so the line after a tab counts as that tab.
     return drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
       .child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
   };
@@ -206,9 +206,7 @@ export function barView(view, t) {
     .role("button").accessibility_label(name)
     .child(windows ? svg(`mods/tabs/${art}.svg`).size(16) : text);
 
-  return h_flex().size_full().min_w(0).px(8).pl(state.left).gap(6).items_center().bg(t.chrome)
-    .on_mouse_move((e, cx) => { if (e.pressed_button !== "left") drag.end(cx); })
-    .on_mouse_up("left", (_e, cx) => drag.end(cx))
+  return drag.root(h_flex().size_full().min_w(0).px(8).pl(state.left).gap(6).items_center().bg(t.chrome))
     .on_scroll_wheel((e) => wheel(view, e))
     .child(tabBar)
     .when(panelButtons.length > 0, (el) => el.child(panelBar()))
