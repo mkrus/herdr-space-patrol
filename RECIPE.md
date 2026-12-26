@@ -736,19 +736,17 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - No check runs while a "Look" change waits.
   - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
     It changes only the block's content, and keeps every other key.
-  - A name is done at its first check, unless a hold keeps its replacement back.
-    Space Patrol then checks it again.
-    Only two sends start a hold: a "Look" change's panels, and a status change.
-    The hold stops other sends from the same tree, for 2 seconds.
-    A check that finds no block to replace makes the name done too.
-    For a replacement, Space Patrol marks the name done in the same step that sends `layout.set`.
-    So a `layout.set` that is lost or refused leaves Herdr's status bar.
+  - A name is done when a check finds no block to replace.
+    So after a replacement, the name is done once the layout shows the new block.
+  - A `layout.set` that is lost or refused leaves the name to do.
+    Space Patrol sends it again after that layout's tree changes, or at its next start.
+    A switch to another layout and back is not enough, since one copy never sends the same change twice in a row.
   - A done name is never changed, so a Herdr status bar that the person puts back stays.
     A copy has its own name, so it is checked on its own.
   - To put Herdr's status bar back, the person sets the `status` block's `content` to `{ "mod": "workspace-status" }`.
     They do it in the layout's file in Herdr's `layouts/` folder.
-    The layout must have had its first check, so it was shown for a few seconds.
-    Else that check replaces the hand edit.
+    The name must be done, so the layout was shown for a few seconds with the new block.
+    Else Space Patrol can replace the hand edit again, after the layout changes or at its next start.
   - To get Space Patrol's status bar where Herdr's stays, the person edits the same block.
     They set its `content` to `{ "mod": "space-patrol", "props": { "part": "status" } }`.
   - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.
@@ -1414,6 +1412,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It does so although `./install.sh` keeps that file.
 - An LCARS layout whose status block has another mod, any props or another height keeps that block.
 - The replaced status block keeps every key but its content.
+- A Herdr status bar that stays after a lost `layout.set` gets Space Patrol's at the next start.
 - In the LCARS look, the whole of Space Patrol's status bar fits in its 28px block.
 - After the update, a Herdr status bar that the person puts back stays, also after a restart.
 - A layout whose status block differs at its first check keeps a Herdr status bar that is put in later.
