@@ -112,11 +112,11 @@ A pinned space stays when its last terminal closes.
   `./install.sh` keeps an LCARS layout that you have.
   The mod gives that layout the new pane frame when it shows, unless you changed the frame.
   An LCARS layout that you have also gets the mod's status bar, in place of Herdr's.
-  The mod changes the layout file once, and only if Herdr's status bar there has no props and is 28px high.
+  The mod replaces that status bar only once, and only if it has no props and is 28px high.
   To put Herdr's status bar back, edit the layout file, such as `~/.config/herdr-app/layouts/space-patrol-lcars.json`.
   In the block with the id `status`, set `content` to `{ "mod": "workspace-status" }`.
   The mod then leaves it there.
-  A copy of the layout under a new name counts as a new layout, so the mod changes its status bar once too.
+  A copy of the layout under a new name counts as a new layout, so the mod checks its status bar once too.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.
