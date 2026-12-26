@@ -744,6 +744,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     A copy has its own name, so it is checked on its own.
   - To put Herdr's status bar back, the person sets the `status` block's `content` to `{ "mod": "workspace-status" }`.
     They do it in the layout's file in Herdr's `layouts/` folder.
+    The layout must have had its first check, so it was shown for a few seconds.
+    Else that check replaces the hand edit.
   - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.
     A missing `status` or name means not done.
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
