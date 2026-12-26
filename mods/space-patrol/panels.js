@@ -8,7 +8,7 @@ import { h_flex } from "gpui-base";
 import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
 import { lcars, KEPT } from "./look.js";
-import { label as caps, roundEnd } from "./lcars.js";
+import { label as caps, roundEnd, separator, dropLine } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
@@ -385,19 +385,15 @@ export function tabStrip(t, view) {
       .when(on && keyed, (el) => el.bg(t.selected))
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
       .hover((s) => s.text_color(t.foreground));
-    // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
-    const [inset, side, width] = look ? [2, 0, 4] : [6, -2, 2];
-    // On the tan bar, the line is accent only where it touches the shown tab.
-    const touches = c.id === active || (at(active) >= 0 && at(c.id) === at(active) + (left ? 1 : -1));
-    const line = !look || touches ? t.accent : t.background;
     const squeezed = look && compact && on;
     return el
       // The shown LCARS tab gives way, so that every other tab stays in view.
       .when(squeezed, (el) => el.flex_shrink(1).min_w(0))
       .when(short || squeezed, (el) => el.tooltip(title(c)))
       .when(view.pressed === c.id && view.over && view.over !== c.id, (el) => el.opacity(0.5))
-      .when(Boolean(aimed), (el) => el.child(div().absolute().top(inset).bottom(inset).w(width).bg(line)
-        .when(left, (el) => el.left(side)).when(!left, (el) => el.right(side))))
+      // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
+      .when(Boolean(aimed), (el) => el.child(look ? dropLine(t, left, at(c.id), at(active))
+        : div().absolute().top(6).bottom(6).w(2).bg(t.accent).when(left, (el) => el.left(-2)).when(!left, (el) => el.right(-2))))
       .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); view.pressed = c.id; view.over = c.id; view.dragged = false; })
       .on_mouse_move(dragOver(c.id))
       .on_mouse_up("left", drop(c.id))
@@ -428,6 +424,6 @@ export function tabStrip(t, view) {
     .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
     // The LCARS bar: a round cap, each tab with a separator after it, then the rest.
     .when(look, (el) => el.child(cap))
-    .children(children.flatMap((c) => (look ? [tab(c), div().w(2).h(26).flex_none().bg(t.background)] : [tab(c)])))
+    .children(children.flatMap((c) => (look ? [tab(c), separator(t)] : [tab(c)])))
     .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)));
 }

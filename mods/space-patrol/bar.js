@@ -7,15 +7,15 @@ import { spaces, panes, run, openOverlay, window, shared, layout, settings } fro
 import { LIVE } from "./agents.js";
 import { find, readPaneIcons, paneProgram } from "./panels.js";
 import { mark, programIcon, leadPane, tabLabel } from "./ui.js";
-import { label as caps, disc, roundEnd } from "./lcars.js";
+import { label as caps, disc, roundEnd, separator, dropLine } from "./lcars.js";
 import { MOD } from "./store.js";
 
 // Which panel each space has open, apart from the choice in Herdr's `tabs` mod.
 const CHOICES = "bar.panels";
 
 export function initBar(view, cx) {
-  view.pressed = null; // the index of the tab held down (a drag)
-  view.over = null; // the index of the tab it is over
+  view.pressed = null; // the id of the tab held down (a drag)
+  view.over = null; // the id of the tab it is over, or "cap"
   view.dragged = false; // it has been over another tab
   view.scroll = ScrollHandle.new();
   view.wheel = { acc: 0, steps: 0, at: 0, last: 0 };
@@ -110,26 +110,33 @@ export function barView(view, t) {
   const stop = (_e, cx) => cx.stop_propagation();
   const act = (fn) => (_e, cx) => { cx.stop_propagation(); if (!LIVE.demo) fn(); };
 
-  // A drag of a tab: over, and dropped on, the tab at `i`. The cap stands for the first one.
+  // A drag of a tab: over, and dropped on, a tab's id or "cap", which stands for the first tab.
+  const dragged = tabs.findIndex((tab) => tab.id === view.pressed);
+  const idOf = (key) => (key === "cap" ? tabs[0]?.id : key);
+  const over = idOf(view.over);
   const dragEnd = (cx) => {
     if (view.pressed === null) return;
     view.pressed = null;
     view.over = null;
     cx.notify();
   };
-  const dragOver = (i) => (e, cx) => {
+  const dragOver = (key) => (e, cx) => {
     if (view.pressed === null) return;
     // Released outside the bar: the drag is over.
     if (e.pressed_button !== "left") dragEnd(cx);
-    else if (view.over !== i) { view.over = i; view.dragged ||= i !== view.pressed; cx.notify(); }
+    else if (view.over !== key) { view.over = key; view.dragged ||= idOf(key) !== view.pressed; cx.notify(); }
   };
-  const drop = (i) => (_e, cx) => {
-    const from = view.pressed;
+  // It names the target left, so the next one stays, whichever event comes first.
+  const leave = (key) => (hovered, cx) => {
+    if (hovered || view.pressed === null || view.over !== key) return;
+    view.over = null;
+    cx.notify();
+  };
+  const drop = (key) => (_e, cx) => {
+    const from = view.pressed, to = tabs.findIndex((tab) => tab.id === idOf(key));
     dragEnd(cx);
-    if (!LIVE.demo && from !== null && from !== i && tabs[from]) run("tab.move", { id: tabs[from].id, index: i + 1 });
+    if (!LIVE.demo && to >= 0 && tabs[to].id !== from && tabs.some((tab) => tab.id === from)) run("tab.move", { id: from, index: to + 1 });
   };
-
-  const line = () => div().w(2).h(26).flex_none().bg(t.background);
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
@@ -141,29 +148,26 @@ export function barView(view, t) {
     const ink = on ? t.ansi11 : t.accent_foreground;
     const status = ["working", "blocked", "done"].includes(tab.status) ? mark(t, tab.status, `tab-${tab.id}`) : null;
     // Dragged over: a line where it would land, on the left when it moves left.
-    const aimed = view.pressed !== null && view.pressed !== i && view.over === i;
-    const left = aimed && view.pressed > i;
-    // The line is accent only where it touches the shown tab.
-    const touches = on || (active >= 0 && i === active + (left ? 1 : -1));
+    const aimed = dragged >= 0 && dragged !== i && over === tab.id;
     const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
       .text_size(12.8).font_bold()
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
       .when(!on && !(view.pressed !== null && view.dragged), (el) => el.hover((s) => s.bg(t.accent)))
-      .when(view.pressed === i && view.over !== null && view.over !== i, (el) => el.opacity(0.5))
-      .when(aimed, (el) => el.child(div().absolute().top(2).bottom(2).w(4).bg(touches ? t.accent : t.background)
-        .when(left, (el) => el.left(0)).when(!left, (el) => el.right(0))))
+      .when(view.pressed === tab.id && over && over !== tab.id, (el) => el.opacity(0.5))
+      .when(aimed, (el) => el.child(dropLine(t, dragged > i, i, active)))
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
-        view.pressed = i;
-        view.over = i;
+        view.pressed = tab.id;
+        view.over = tab.id;
         view.dragged = false;
         if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
       })
-      .on_mouse_move(dragOver(i))
+      .on_mouse_move(dragOver(tab.id))
+      .on_hover(leave(tab.id))
       .on_mouse_up("left", (e, cx) => {
-        if (view.pressed !== null && view.pressed !== i) return drop(i)(e, cx);
+        if (view.pressed !== null && view.pressed !== tab.id) return drop(tab.id)(e, cx);
         dragEnd(cx);
         if (!LIVE.demo) run("tab.select", { id: tab.id });
       })
@@ -178,16 +182,17 @@ export function barView(view, t) {
         .on_click(act(() => run("tab.close", { id: tab.id })))
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
     // One scroll child per tab, for scroll_to_item. The last tab's line is outside the scroll.
-    return h_flex().flex_none().child(el).when(i < tabs.length - 1, (row) => row.child(line()));
+    return h_flex().flex_none().child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
   };
 
   const tabBar = h_flex().flex_1().min_w(0).h(26)
-    .child(roundEnd(t, "left", div().id("tab-cap").on_mouse_move(dragOver(0)).on_mouse_up("left", drop(0))))
+    .child(roundEnd(t, "left", div().id("tab-cap")
+      .on_mouse_move(dragOver("cap")).on_hover(leave("cap")).on_mouse_up("left", drop("cap"))))
     // As wide as its tabs, and narrower when they don't fit. A scrollbar would cover the names.
     .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
       .children(tabs.map(item)))
-    .when(tabs.length > 0, (el) => el.child(line()))
+    .when(tabs.length > 0, (el) => el.child(separator(t)))
     .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
       .bg(t.ansi11).text_color(t.accent_foreground).font_bold().hover((s) => s.bg(t.accent))
       .role("button").accessibility_label("New tab").tooltip("New tab")
@@ -213,7 +218,7 @@ export function barView(view, t) {
     .filter(([id]) => state.enabled.includes(id));
   const panelBar = () => h_flex().flex_none().h(26)
     .child(roundEnd(t, "left"))
-    .children(panelButtons.flatMap((b, i) => (i ? [line(), panelButton(b)] : [panelButton(b)])))
+    .children(panelButtons.flatMap((b, i) => (i ? [separator(t), panelButton(b)] : [panelButton(b)])))
     .child(roundEnd(t, "right"));
 
   const w = window(), windows = w?.platform === "windows";

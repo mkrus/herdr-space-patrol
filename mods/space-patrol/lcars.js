@@ -27,6 +27,17 @@ export function roundEnd(t, side, box = div()) {
   return cutFrom(box.w(13).h(26).flex_none(), side === "left" ? shape.left(0).rounded_l(13) : shape.rounded_r(13));
 }
 
+// The 2px line between two segments of a tan bar.
+export const separator = (t) => div().w(2).h(26).flex_none().bg(t.background);
+
+// Where a tab dragged over the tan tab at `i` would land. `shown` is the shown tab's index.
+// The line is accent only where it touches the shown tab.
+export function dropLine(t, left, i, shown) {
+  const touches = shown >= 0 && (i === shown || i === shown + (left ? 1 : -1));
+  const line = div().absolute().top(2).bottom(2).w(4).bg(touches ? t.accent : t.background);
+  return left ? line.left(0) : line.right(0);
+}
+
 // A card's title bar: `fold` in its left part, `title` in the gap, then `cap` or a rounded end.
 // An open card's left part starts the elbow.
 // On a rail, `narrow` is the left part's least width, and the bar has no end.

@@ -941,7 +941,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
-  `roundEnd` draws the round end of the tan bars.
+  `roundEnd`, `separator` and `dropLine` draw the ends and lines of the tan bars.
   `lcarsCard` in `main.js` fills them and adds the handlers.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
