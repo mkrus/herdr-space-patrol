@@ -728,19 +728,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The status bar keeps no keyboard focus.
     A click on it gives the keyboard back to the focused pane.
   - The standard look keeps Herdr's status bar.
-- **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
-  It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
-  - A check waits until `layout()` and `shared("layout")` have both stayed the same for 2 seconds. **Not built**
-    `shared("layout")` changes after `layout()` does, so an earlier check can take one layout for another. **Not built**
-  - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px. **Not built**
-    It changes only the block's content, and keeps every other key. **Not built**
-  - A name is done at its first check, whether or not that check replaces the block. **Not built**
-    Space Patrol marks it done in the same step that sends `layout.set`. **Not built**
-    So a `layout.set` that is lost or refused leaves Herdr's status bar. **Not built**
-  - A done name is never changed, so a Herdr status bar that the person puts back stays. **Not built**
-    A copy has its own name, so it is checked on its own. **Not built**
-  - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`. **Not built**
-    A missing `status` or name means not done. **Not built**
+- **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's.
+  It checks every shown layout with the LCARS marker, copies included, by the layout's name.
+  - A check waits until `layout()` and `shared("layout")` have both stayed the same for 2 seconds.
+    `shared("layout")` changes after `layout()` does, so an earlier check can take one layout for another.
+  - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
+    It changes only the block's content, and keeps every other key.
+  - A name is done at its first check, whether or not that check replaces the block.
+    Space Patrol marks it done in the same step that sends `layout.set`.
+    So a `layout.set` that is lost or refused leaves Herdr's status bar.
+  - A done name is never changed, so a Herdr status bar that the person puts back stays.
+    A copy has its own name, so it is checked on its own.
+  - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.
+    A missing `status` or name means not done.
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
   This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips.
   The keyboard outline, the drop lines and the tab strip's keyboard frame still show.
@@ -896,6 +896,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It compares each block's `content.pane` with the old shipped frame by value, not as JSON text.
   The sidebar tick runs it only while the LCARS marker shows.
   Its result goes in the same `layout.set` as the right sidebar's rearrangement, or as a "Look" change's panels.
+- `replaceStatus` in `status.js` puts Space Patrol's status block in an installed LCARS layout.
+  `syncLayout` in `panels.js` runs it on the sidebar tick, and times the 2 seconds there.
+  Its result goes in the same `layout.set` as the pane frame and the right sidebar's rearrangement.
+  It does not run on the tick that sends a "Look" change's panels, or while that change still waits.
+  Until `layout()` changes from the tree that the status block was replaced in, the tick sends no other `layout.set`.
+  The guard against a second send counts the layout's name, so a copy with the same tree gets its own send.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
   The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
@@ -968,7 +974,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `statusBar.js`: the LCARS status bar, the `part` role's `status`.
 - `focus.js`: how a focusable copy gives the keyboard back, to a named pane or the focused one.
-- `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, with no Herdr or gpui imports.
+- `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, and `replaceStatus`, with no Herdr or gpui imports.
   `statusBar.js` measures the bar and a hidden copy of each text.
   `measuredWidth` in `main.js` divides the widths by the zoom.
   `statusCuts` then says what each item shows.
@@ -1012,7 +1018,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
   - The `status` block is Space Patrol too, with the `part` prop `status`, in place of Herdr's `workspace-status` mod.
     The status bar fits in the block's 28px.
-  - Only the sidebar copy checks and updates the status block. **Not built**
+  - Only the sidebar copy checks and updates the status block.
   - `sidebar-right` is 334px wide, as in the official layout.
   - `traffic_lights` is `[14, 6]`, so the macOS window buttons sit on the top elbow.
   - The sidebar has no brand row.
@@ -1387,16 +1393,16 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the LCARS status bar's agent count covers the agents of every space, as "1 agent" or "N agents".
 - In the LCARS look, a blocked agent shows "1 needs you" after the agent count, and two show "2 need you".
 - In the LCARS look, a click on the LCARS status bar's palette hint opens the command palette.
-- An installed LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar. **Not built**
-  It does so although `./install.sh` keeps that file. **Not built**
-- An LCARS layout whose status block has another mod, any props or another height keeps that block. **Not built**
-- The replaced status block keeps every key but its content. **Not built**
+- An installed LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar.
+  It does so although `./install.sh` keeps that file.
+- An LCARS layout whose status block has another mod, any props or another height keeps that block.
+- The replaced status block keeps every key but its content.
 - In the LCARS look, the whole of Space Patrol's status bar fits in its 28px block.
-- After the update, a Herdr status bar that the person puts back stays, also after a restart. **Not built**
-- A layout whose status block differs at its first check keeps a Herdr status bar that is put in later. **Not built**
-- A copy of the LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar. **Not built**
-  This holds also for a copy made after a put-back. **Not built**
-- An LCARS layout with no status block stays without one. **Not built**
+- After the update, a Herdr status bar that the person puts back stays, also after a restart.
+- A layout whose status block differs at its first check keeps a Herdr status bar that is put in later.
+- A copy of the LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar.
+  This holds also for a copy made after a put-back.
+- An LCARS layout with no status block stays without one.
 - In the standard look, the status bar is Herdr's.
 - In the LCARS look, all top tab names are 12.8px and bold, not only the shown one.
 - In the LCARS look, a top tab's close button and "Z" have the tab's text color.

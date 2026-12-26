@@ -12,10 +12,11 @@ export const lcars = () => marked(layout());
 export const LCARS_LAYOUT = "space-patrol-lcars";
 // One object for the standard layout's name, what layout.set takes away and puts back
 // ({ panels: { layoutName: node }, buttons: [...] | null }),
-// and the empty right sidebar's memory ({ right: { layoutName: { hid, empty } } }).
+// the empty right sidebar's memory ({ right: { layoutName: { hid, empty } } }),
+// and the layouts whose status block is checked ({ status: { layoutName: true } }).
 export const KEPT = "space-patrol.layout";
 // shared("layout") changes up to a second after layout() does.
-const SETTLED_MS = 2000;
+export const SETTLED_MS = 2000;
 
 export const keepStandard = (name) => {
   const kept = shared(KEPT) ?? {};

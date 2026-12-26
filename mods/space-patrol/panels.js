@@ -7,7 +7,8 @@ import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
-import { lcars, KEPT } from "./look.js";
+import { lcars, KEPT, SETTLED_MS } from "./look.js";
+import { replaceStatus } from "./status.js";
 import { label as caps, roundEnd, separator, dropLine } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
@@ -269,18 +270,33 @@ export function syncLayout(self, prefs) {
   const current = layout();
   if (!current) return;
   const name = shared("layout") ?? "";
+  const seen = JSON.stringify([name, current]);
+  if (self.statusSeen?.key !== seen) self.statusSeen = { key: seen, at: Date.now() };
   // shared("layout") can lag, so a "Look" change names the layout itself.
   if (syncCarry(self, current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
   // layout() can still give the tree that the carry was sent from. A set made from it would undo the carry.
   if (self.carriedFrom !== JSON.stringify(current)) self.carriedFrom = null;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
-  // One layout.set for both, so that neither puts back what the other changed.
-  const sent = (lcars() && reframe(next?.root ?? current)) || next?.root;
-  const key = sent && JSON.stringify([current, sent]);
-  if (sent && !self.carriedFrom && key !== self.layoutSent) {
+  // One layout.set for all, so that none puts back what another changed.
+  const framed = (lcars() && reframe(next?.root ?? current)) || next?.root;
+  // An installed layout's status block is checked once for each name, and not while a "Look" change waits.
+  const due = Boolean(name) && lcars() && !kept.status?.[name] && !kept.carry
+    && Date.now() - self.statusSeen.at >= SETTLED_MS;
+  const barred = due ? replaceStatus(framed ?? current, MOD) : null;
+  const sent = barred ?? framed;
+  // The name is part of a status change's key: a copy of a layout can have the same tree.
+  const key = sent && JSON.stringify([current, sent, barred && name]);
+  const send = Boolean(sent) && !self.carriedFrom && key !== self.layoutSent;
+  const marks = {};
+  if (send && next?.removed) marks.panels = { ...kept.panels, [name]: next.removed };
+  // A replacement that is held back stays to do.
+  if (due && (send || !barred)) marks.status = { ...kept.status, [name]: true };
+  if (Object.keys(marks).length) setShared(KEPT, { ...kept, ...marks });
+  if (send) {
     self.layoutSent = key;
-    if (next?.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
+    // As after a carry: a set made from the old tree would put Herdr's status bar back.
+    if (barred) self.carriedFrom = JSON.stringify(current);
     run("layout.set", { layout: sent });
     return;
   }
