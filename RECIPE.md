@@ -1341,6 +1341,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
 - On both tab strips, the drop line and the dimming go when the pointer is over no tab.
 - In the LCARS look, on both tab strips, a release on a separator that follows another tab moves the dragged tab there.
+- In the LCARS look, + and the Files and Changes buttons get no `accent` fill while a tab is dragged.
+- In the LCARS look, a drag onto the top bar's cap scrolls the tabs to the first one.
+- In the standard look, on the right tab strip, a release on the gap after another tab moves the dragged tab there.
 - In the LCARS look, on both tab strips, a release on the line after the last tab, before + on the top bar, moves nothing.
 - In the LCARS look, a drag on the `ansi11` fill after + moves the window.
 - In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar.

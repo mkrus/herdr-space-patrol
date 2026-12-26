@@ -367,8 +367,13 @@ export function tabDrag(view, ids, move) {
     end(cx);
     if (from !== to && ids.includes(from) && ids.includes(to)) move(from, to);
   };
+  const over = idOf(view.over);
   return {
-    over: idOf(view.over),
+    over,
+    // A drag is on once the aim has left the pressed tab's own place.
+    dragging: view.pressed !== null && (view.dragged || view.over !== view.pressed),
+    // The dragged tab dims while the pointer is over another one.
+    dims: (id) => view.pressed === id && Boolean(over) && over !== id,
     end,
     press: (id) => { view.pressed = id; view.over = id; view.dragged = false; },
     target: (el, key, aimed) => el.on_mouse_move(enter(key, aimed)).on_hover(leave(key)).on_mouse_up("left", drop(key)),
@@ -409,7 +414,7 @@ export function tabStrip(t, view) {
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
     if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
-      .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));
+      .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)));
     else el.h_full().px(10).text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
       .when(on && keyed, (el) => el.bg(t.selected))
@@ -420,7 +425,7 @@ export function tabStrip(t, view) {
       // The shown LCARS tab gives way, so that every other tab stays in view.
       .when(squeezed, (el) => el.flex_shrink(1).min_w(0))
       .when(short || squeezed, (el) => el.tooltip(title(c)))
-      .when(view.pressed === c.id && drag.over && drag.over !== c.id, (el) => el.opacity(0.5))
+      .when(drag.dims(c.id), (el) => el.opacity(0.5))
       // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
       .when(Boolean(aimed), (el) => el.child(look ? dropLine(t, left, at(c.id), at(active))
         : div().absolute().top(6).bottom(6).w(2).bg(t.accent).when(left, (el) => el.left(-2)).when(!left, (el) => el.right(-2))))

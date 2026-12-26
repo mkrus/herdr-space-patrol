@@ -113,8 +113,6 @@ export function barView(view, t) {
   const ids = tabs.map((tab) => tab.id);
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
   const dragged = ids.indexOf(view.pressed);
-  // + and the panel buttons take no hover fill while a tab is dragged.
-  const dragging = view.pressed !== null && (view.dragged || view.over !== view.pressed);
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
@@ -132,8 +130,8 @@ export function barView(view, t) {
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
-      .when(!on && !dragging, (el) => el.hover((s) => s.bg(t.accent)))
-      .when(view.pressed === tab.id && drag.over && drag.over !== tab.id, (el) => el.opacity(0.5))
+      .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
+      .when(drag.dims(tab.id), (el) => el.opacity(0.5))
       .when(aimed, (el) => el.child(dropLine(t, dragged > i, i, active)))
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
@@ -173,7 +171,7 @@ export function barView(view, t) {
       .children(tabs.map(item)))
     .when(tabs.length > 0, (el) => el.child(separator(t)))
     .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
-      .bg(t.ansi11).when(!dragging, (el) => el.hover((s) => s.bg(t.accent)))
+      .bg(t.ansi11).when(!drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .role("button").accessibility_label("New tab").tooltip("New tab")
       .on_mouse_down("left", stop)
       .on_click(act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
@@ -187,7 +185,7 @@ export function barView(view, t) {
     const on = state.open === id;
     return h_flex().id(`panel-${id}`).h(26).px(9).gap(5).flex_none().items_center()
       .bg(on ? t.background : t.ansi11).text_color(on ? t.ansi11 : t.accent_foreground)
-      .when(!on && !dragging, (el) => el.hover((s) => s.bg(t.accent)))
+      .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .on_mouse_down("left", stop)
       .on_click(() => showPanel(on ? null : id))
       .child(svg(art).size(13).flex_none())
