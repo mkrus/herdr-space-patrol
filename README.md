@@ -114,16 +114,11 @@ A pinned space stays when its last terminal closes.
   An LCARS layout that you have also gets the mod's status bar, in place of Herdr's.
   The mod replaces Herdr's status bar only once in each layout.
   It does so only in a block with the id `status`, no props and a height of 28px.
-  It checks the block when the layout first shows with the mod's sidebar, after a few seconds.
-  A block that does not match then is never replaced under that layout name.
-  If Herdr loses or refuses the change, Herdr's status bar stays, and the mod does not try again.
-  To get the mod's status bar then, edit the layout file.
-  In the block with the id `status`, set `content` to `{ "mod": "space-patrol", "props": { "part": "status" } }`.
-  To put Herdr's status bar back, first show the layout for a few seconds.
-  Then edit the layout file, such as `~/.config/herdr-app/layouts/space-patrol-lcars.json`.
-  In the block with the id `status`, set `content` to `{ "mod": "workspace-status" }`.
-  The mod then leaves it there.
-  A copy of the layout under a new name counts as a new layout, so the mod replaces Herdr's status bar there too, once.
+  To change the status bar by hand, first show the layout for a few seconds.
+  Then set the `status` block's `content` in the layout file, such as `~/.config/herdr-app/layouts/space-patrol-lcars.json`.
+  For the mod's status bar, use `{ "mod": "space-patrol", "props": { "part": "status" } }`.
+  For Herdr's status bar, use `{ "mod": "workspace-status" }`.
+  A copy of the layout under a new name counts as a new layout for this one-time replacement.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.
