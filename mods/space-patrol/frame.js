@@ -4,7 +4,7 @@
 
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, layout, checking } from "herdr";
+import { spaces, layout, checking, window } from "herdr";
 import { data } from "./store.js";
 import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
@@ -16,6 +16,7 @@ import { label } from "./lcars.js";
 
 // The column's blocks are plain while the shown sidebar is a rail.
 const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
+const fullscreen = () => Boolean(window()?.fullscreen);
 
 export function initPart(view, part, cx) {
   view.role = "part";
@@ -23,6 +24,8 @@ export function initPart(view, part, cx) {
   if (part === "status") view.widths = new Map(); // "bar" and each text -> { width }
   if (checking()) return;
   returnFocus(cx, focusTarget);
+  // Entering or leaving full screen redraws nothing by itself.
+  if (part === "top" || part === "bottom") cx.timer.every(400, (cx) => { if (fullscreen() !== view.full) cx.notify(); });
   if (!["column", "tabs", "status"].includes(part)) return;
   cx.spawn(async (cx) => {
     for (;;) {
@@ -34,26 +37,28 @@ export function initPart(view, part, cx) {
   if (part === "column") cx.timer.every(400, (cx) => { if (plain() !== view.plain) cx.notify(); });
 }
 
-const PARTS = { top: (_view, t) => top(t), bottom: (_view, t) => bottom(t), column, tabs: barView, status: statusView };
+const PARTS = { top, bottom, column, tabs: barView, status: statusView };
 export const partView = (view, t) => PARTS[view.part]?.(view, t) ?? div();
 
-// The elbows' outer corners are square: the window rounds them.
+// A window rounds its own corners, so the arms run square into them.
+// A full screen has square corners: there the arms draw their own.
 // GPUI limits a corner radius to half the shorter side, so each inner corner is cut from a taller shape.
 const elbow = (h) => div().absolute().left(0).w(150).h(h).overflow_hidden();
 const bar = (h) => h_flex().absolute().left(154).right(0).h(h).gap(4);
 const seg = (color) => div().h_full().flex_none().bg(color);
 
-function top(t) {
+function top(view, t) {
+  const full = view.full = fullscreen();
   return div().relative().size_full().bg(t.background)
     .child(elbow(29).top(0)
-      .child(div().size_full().bg(t.accent))
+      .child(div().size_full().bg(t.accent).when(full, (el) => el.rounded_tl(14)))
       .child(div().absolute().left(72).top(21).w(78).h(40).bg(t.background).rounded_tl(8)))
     .child(bar(21).top(0).items_start()
       .child(seg(t.accent).w("34%"))
       .child(seg(t.ansi5).w(110))
       .child(div().h_full().flex_1().bg(t.ansi11))
       .child(title(t))
-      .child(seg(t.ansi6).w(60).rounded_r(10)));
+      .child(seg(t.ansi6).w(60).when(full, (el) => el.rounded_r(10))));
 }
 
 // The logo and name, in a black gap of the top arm.
@@ -64,16 +69,17 @@ function title(t) {
     .child(label("Herdr", 24).line_height(1).relative().top(-3.5));
 }
 
-function bottom(t) {
+function bottom(view, t) {
+  const full = view.full = fullscreen();
   return div().relative().size_full().bg(t.background)
     .child(elbow(18).bottom(0)
-      .child(div().size_full().bg(t.ansi4))
+      .child(div().size_full().bg(t.ansi4).when(full, (el) => el.rounded_bl(9)))
       .child(div().absolute().left(72).bottom(12).w(78).h(28).bg(t.background).rounded_bl(6)))
     .child(bar(12).bottom(0)
       .child(seg(t.ansi4).w(120))
       .child(div().h_full().flex_1().bg(t.ansi12))
       .child(seg(t.ansi9).w(110))
-      .child(seg(t.accent).w(60).rounded_r(6)));
+      .child(seg(t.accent).w(60).when(full, (el) => el.rounded_r(6))));
 }
 
 const block = (color, h) => div().h(h).flex_none().bg(color);

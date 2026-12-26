@@ -87,6 +87,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     So does the status bar.
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
+    The arms' right ends are square too.
+    In full screen, the arms' right ends are round, and so are the elbows' outer corners, with a 14px radius at the top and 9px at the bottom.
   - Herdr's own parts keep their shapes and take the LCARS colors.
     These are Changes, Files, menus and confirm dialogs.
   - A Herdr status bar that a layout keeps also takes the LCARS colors.
