@@ -908,6 +908,12 @@ export default class SpacesPlus extends View {
     };
   }
 
+  // A width that `keepWidth` kept, in the units of a style, or undefined before the first one.
+  measuredWidth(widths, id, key = "width") {
+    const width = widths.get(id)?.[key];
+    return width === undefined ? width : width / (settings().zoom || 1);
+  }
+
   // The name in an LCARS title bar, on one line, with a tooltip when it is cut.
   // A hidden copy gives its full width.
   // At 16.4px, Antonio's accents, cedillas and tails span the bar's 24px.

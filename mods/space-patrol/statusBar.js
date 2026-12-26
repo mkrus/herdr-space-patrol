@@ -2,7 +2,7 @@
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, run, window, keys, settings } from "herdr";
+import { spaces, agents, run, window, keys } from "herdr";
 import { LIVE } from "./agents.js";
 import { icon, mark } from "./ui.js";
 import { label } from "./lcars.js";
@@ -20,8 +20,7 @@ export function statusView(view, t) {
   const machine = space?.machine ?? "This computer";
 
   const widths = (view.widths ??= new Map()); // "bar" and each text -> { width }
-  const zoom = settings().zoom || 1;
-  const width = (id) => { const w = widths.get(id)?.width; return w === undefined ? w : w / zoom; };
+  const width = (id) => view.measuredWidth(widths, id);
   const cuts = statusCuts(width("bar"), {
     machine: { name: machine, width: width("machine") },
     branch: space?.branch ? { name: space.branch, width: width("branch") } : null,
