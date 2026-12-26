@@ -706,7 +706,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     Under the pointer, it is `foreground` with a 2px underline, and it gets no fill.
   - In a narrow window, the bar gives way in these steps, each only when the one before is not enough:
     1. The branch truncates, and then the machine.
-    2. The branch shows only its icon, then the machine does.
+    2. The branch shows only its icon, and the machine takes back the freed room.
+       With still less room, the machine is cut again, and then shows only its icon.
     3. The machine and branch items go together.
     4. The hint shows only the key. With no key, it still reads "commands".
     5. The gap between items goes from 18px to 8px, and the side inset from 6px to 0.
@@ -968,12 +969,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `statusBar.js`: the LCARS status bar, the `part` role's `status`.
 - `focus.js`: how a focusable copy gives the keyboard back, to a named pane or the focused one.
 - `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, with no Herdr or gpui imports.
-  `statusBar.js` measures the bar and a hidden copy of each text, and divides the widths by the zoom.
+  `statusBar.js` measures the bar and a hidden copy of each text.
+  `measuredWidth` in `main.js` divides the widths by the zoom.
   `statusCuts` then says what each item shows.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `focus.js`.
   `on_size_change` gives the widths of the header and the folder box.
-  `paneHead.js` divides them by the zoom.
+  `measuredWidth` in `main.js` divides them by the zoom.
   `headCuts` in `head.js` then says which parts show.
   A hidden full-width copy of the title says when the title is cut.
   The title has a tooltip only then.
@@ -1406,7 +1408,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer.
 - In the LCARS look, the status bar's palette hint is `foreground` with a 2px underline under the pointer, with no fill.
 - In the LCARS look, as the window narrows, Space Patrol's status bar cuts the branch, then the machine.
-  Then the branch shows its icon only, then the machine, and then both items go.
+  Then the branch shows its icon only, and the machine takes back the freed room before it is cut again.
+  Then the machine shows its icon only, and then both items go.
   Then the hint shows the key only.
   Then the gap between items goes from 18px to 8px, and the side inset from 6px to 0.
   The 8px clear at each side and the 5px gap in an item go to 4px.

@@ -909,8 +909,8 @@ export default class SpacesPlus extends View {
   }
 
   // A width that `keepWidth` kept, in the units of a style, or undefined before the first one.
-  measuredWidth(widths, id, key = "width") {
-    const width = widths.get(id)?.[key];
+  measuredWidth(widths, id) {
+    const width = widths.get(id)?.width;
     return width === undefined ? width : width / (settings().zoom || 1);
   }
 

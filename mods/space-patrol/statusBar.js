@@ -19,7 +19,7 @@ export function statusView(view, t) {
   const hint = paletteHint(keys(), window()?.platform === "macos");
   const machine = space?.machine ?? "This computer";
 
-  const widths = (view.widths ??= new Map()); // "bar" and each text -> { width }
+  const { widths } = view;
   const width = (id) => view.measuredWidth(widths, id);
   const cuts = statusCuts(width("bar"), {
     machine: { name: machine, width: width("machine") },

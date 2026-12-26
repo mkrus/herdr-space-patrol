@@ -20,6 +20,7 @@ const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
 export function initPart(view, part, cx) {
   view.role = "part";
   view.part = part;
+  if (part === "status") view.widths = new Map(); // "bar" and each text -> { width }
   if (checking()) return;
   returnFocus(cx, focusTarget);
   if (!["column", "tabs", "status"].includes(part)) return;
