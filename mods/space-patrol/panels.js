@@ -369,7 +369,12 @@ export function tabDrag(view, ids, move) {
   };
   const over = idOf(view.over);
   return {
-    over,
+    // The side of tab `id` where the dragged tab would land, or null when the aim is elsewhere.
+    aim: (id) => {
+      const from = ids.indexOf(view.pressed);
+      if (from < 0 || over !== id || view.pressed === id) return null;
+      return from > ids.indexOf(id) ? "left" : "right";
+    },
     // A drag is on once the aim has left the pressed tab's own place.
     dragging: view.pressed !== null && (view.dragged || view.over !== view.pressed),
     // The dragged tab dims while the pointer is over another one.
@@ -409,8 +414,7 @@ export function tabStrip(t, view) {
     const on = c.id === active, art = icon(c);
     const short = compact && !on && Boolean(art);
     // Dragged over: a line where it would land, on the left when it moves left.
-    const aimed = at(view.pressed) >= 0 && view.pressed !== c.id && drag.over === c.id;
-    const left = aimed && at(view.pressed) > at(c.id);
+    const aim = drag.aim(c.id), left = aim === "left";
     const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
     if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
@@ -427,7 +431,7 @@ export function tabStrip(t, view) {
       .when(short || squeezed, (el) => el.tooltip(title(c)))
       .when(drag.dims(c.id), (el) => el.opacity(0.5))
       // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
-      .when(Boolean(aimed), (el) => el.child(look ? dropLine(t, left, at(c.id), at(active))
+      .when(Boolean(aim), (el) => el.child(look ? dropLine(t, left, at(c.id), at(active))
         : div().absolute().top(6).bottom(6).w(2).bg(t.accent).when(left, (el) => el.left(-2)).when(!left, (el) => el.right(-2))))
       .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); drag.press(c.id); })
       .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })

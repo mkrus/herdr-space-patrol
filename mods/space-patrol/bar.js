@@ -112,7 +112,6 @@ export function barView(view, t) {
 
   const ids = tabs.map((tab) => tab.id);
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
-  const dragged = ids.indexOf(view.pressed);
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
@@ -124,7 +123,7 @@ export function barView(view, t) {
     const ink = on ? t.ansi11 : t.accent_foreground;
     const status = ["working", "blocked", "done"].includes(tab.status) ? mark(t, tab.status, `tab-${tab.id}`) : null;
     // Dragged over: a line where it would land, on the left when it moves left.
-    const aimed = dragged >= 0 && dragged !== i && drag.over === tab.id;
+    const aim = drag.aim(tab.id);
     const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
       .text_size(12.8).font_bold()
       // A rename or a mark on this or an earlier tab can push the active one out.
@@ -132,7 +131,7 @@ export function barView(view, t) {
       .bg(on ? t.background : t.ansi11).text_color(ink)
       .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .when(drag.dims(tab.id), (el) => el.opacity(0.5))
-      .when(aimed, (el) => el.child(dropLine(t, dragged > i, i, active)))
+      .when(Boolean(aim), (el) => el.child(dropLine(t, aim === "left", i, active)))
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
         drag.press(tab.id);
