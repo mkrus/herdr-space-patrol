@@ -1,5 +1,4 @@
-// The LCARS status bar's texts, sizes and narrow cuts, and the block that an installed layout gets,
-// with no Herdr or gpui imports.
+// The LCARS status bar's texts, sizes and narrow cuts, with no Herdr or gpui imports.
 
 // A key binding as Herdr's `workspace-status` mod shows it (from that mod).
 export function formatShortcut(keys, mac) {
@@ -123,21 +122,4 @@ export function statusCuts(width, { machine, branch, agents, needs, hint, short 
   if (fits(wide, null, null, short)) return { ...gone, hint: "key", tight: false };
   if (fits(tight, null, null, short)) return { ...gone, hint: "key", tight: true };
   return { ...gone, hint: "gone", tight: true };
-}
-
-// The layout with Herdr's shipped status block showing `mod`'s status bar, or null when it has no such block.
-export function replaceStatus(layout, mod) {
-  const root = JSON.parse(JSON.stringify(layout));
-  let changed = false;
-  const walk = (node) => {
-    const { id, content, size } = node;
-    if (id === "status" && content?.mod === "workspace-status" && size?.px === 28
-        && Object.keys(content.props ?? {}).length === 0) {
-      node.content = { ...content, mod, props: { part: "status" } };
-      changed = true;
-    }
-    node.children?.forEach(walk);
-  };
-  walk(root);
-  return changed ? root : null;
 }

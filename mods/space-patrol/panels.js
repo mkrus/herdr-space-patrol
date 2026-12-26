@@ -8,7 +8,6 @@ import { h_flex } from "gpui-base";
 import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
 import { lcars, KEPT, SETTLED_MS } from "./look.js";
-import { replaceStatus } from "./status.js";
 import { label as caps, roundEnd, separator, dropLine } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
@@ -222,20 +221,38 @@ const NEW_FRAME = paneFrame(MOD, { width: 2, color: "ansi5" });
 const same = (a, b) => a === b || (typeof a === "object" && typeof b === "object" && Boolean(a) && Boolean(b)
   && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => same(a[k], b[k])));
 
-// The layout with each old shipped pane frame replaced, or null when it has none.
-export function reframe(current) {
+// A copy of the layout with `change` run on each node, or null when no run returns true.
+function rewrite(current, change) {
   const root = copy(current);
   let changed = false;
   const walk = (node) => {
-    if (same(node.content?.pane, OLD_FRAME)) { node.content.pane = copy(NEW_FRAME); changed = true; }
+    if (change(node)) changed = true;
     node.children?.forEach(walk);
   };
   walk(root);
   return changed ? root : null;
 }
 
+// The layout with each old shipped pane frame replaced, or null when it has none.
+export const reframe = (current) => rewrite(current, (node) => {
+  if (!same(node.content?.pane, OLD_FRAME)) return false;
+  node.content.pane = copy(NEW_FRAME);
+  return true;
+});
+
+// The layout with Herdr's shipped status block showing our status bar, or null when it has no such block.
+export const replaceStatus = (current) => rewrite(current, (node) => {
+  const { id, content, size } = node;
+  if (id !== "status" || content?.mod !== "workspace-status" || size?.px !== 28
+      || Object.keys(content.props ?? {}).length > 0) return false;
+  node.content = { ...content, mod: MOD, props: { part: "status" } };
+  return true;
+});
+
 // How long a "Look" change waits for its layout to show.
 const CARRY_MS = 10000;
+// How long a status change holds other sends back. A lost or refused one must not hold them for good.
+const STATUS_MS = 2000;
 
 // Puts the panels of the layout that "Look" left into the one it shows. True when it sent the layout.
 function syncCarry(self, current, prefs, name) {
@@ -283,11 +300,13 @@ export function syncLayout(self, prefs) {
   // An installed layout's status block is checked once for each name, and not while a "Look" change waits.
   const due = Boolean(name) && lcars() && !kept.status?.[name] && !kept.carry
     && Date.now() - self.statusSeen.at >= SETTLED_MS;
-  const barred = due ? replaceStatus(framed ?? current, MOD) : null;
+  const barred = due ? replaceStatus(framed ?? current) : null;
   const sent = barred ?? framed;
   // The name is part of a status change's key: a copy of a layout can have the same tree.
   const key = sent && JSON.stringify([current, sent, barred && name]);
-  const send = Boolean(sent) && !self.carriedFrom && key !== self.layoutSent;
+  // A set made from the tree that the status change was sent from would put Herdr's status bar back.
+  const held = self.statusSent?.seen === seen && Date.now() - self.statusSent.at < STATUS_MS;
+  const send = Boolean(sent) && !self.carriedFrom && !held && key !== self.layoutSent;
   const marks = {};
   if (send && next?.removed) marks.panels = { ...kept.panels, [name]: next.removed };
   // A replacement that is held back stays to do.
@@ -295,8 +314,7 @@ export function syncLayout(self, prefs) {
   if (Object.keys(marks).length) setShared(KEPT, { ...kept, ...marks });
   if (send) {
     self.layoutSent = key;
-    // As after a carry: a set made from the old tree would put Herdr's status bar back.
-    if (barred) self.carriedFrom = JSON.stringify(current);
+    if (barred) self.statusSent = { seen, at: Date.now() };
     run("layout.set", { layout: sent });
     return;
   }

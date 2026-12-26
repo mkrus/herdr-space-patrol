@@ -896,11 +896,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It compares each block's `content.pane` with the old shipped frame by value, not as JSON text.
   The sidebar tick runs it only while the LCARS marker shows.
   Its result goes in the same `layout.set` as the right sidebar's rearrangement, or as a "Look" change's panels.
-- `replaceStatus` in `status.js` puts Space Patrol's status block in an installed LCARS layout.
-  `syncLayout` in `panels.js` runs it on the sidebar tick, and times the 2 seconds there.
-  Its result goes in the same `layout.set` as the pane frame and the right sidebar's rearrangement.
+- `replaceStatus` in `panels.js` puts Space Patrol's status block in an installed LCARS layout.
+  It walks the layout's nodes as `reframe` does.
+  `syncLayout` runs it on the sidebar tick, and times the 2 seconds there.
+  Because of that wait, its result usually goes in its own `layout.set`, after the pane frame and the right sidebar's.
+  A change of those that is still to send when the check runs goes in the same set.
   It does not run on the tick that sends a "Look" change's panels, or while that change still waits.
-  Until `layout()` changes from the tree that the status block was replaced in, the tick sends no other `layout.set`.
+  After its set, the tick sends no other `layout.set` while `layout()` and the layout's name stay as they were.
+  That hold ends after 2 seconds, so a set that is lost or refused does not block later ones.
   The guard against a second send counts the layout's name, so a copy with the same tree gets its own send.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
@@ -974,7 +977,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `statusBar.js`: the LCARS status bar, the `part` role's `status`.
 - `focus.js`: how a focusable copy gives the keyboard back, to a named pane or the focused one.
-- `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, and `replaceStatus`, with no Herdr or gpui imports.
+- `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, with no Herdr or gpui imports.
   `statusBar.js` measures the bar and a hidden copy of each text.
   `measuredWidth` in `main.js` divides the widths by the zoom.
   `statusCuts` then says what each item shows.
