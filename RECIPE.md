@@ -251,7 +251,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The window buttons stay outside both tan bars.
   - The top bar has 8px side insets, and 6px between its bars and buttons.
     The left inset is larger only where the macOS window buttons need the room.
-  - Space Patrol's status bar (see "LCARS status bar") is colored LCARS text on `background`, not a tan bar. **Not built**
+  - Space Patrol's status bar (see "LCARS status bar") is colored LCARS text on `background`. **Not built**
     - Its items are the machine, branch, agent count and "N need you", with the palette hint at the right. **Not built**
     - It has no bar, fill, caps, round ends or lines, and no item has a background. **Not built**
     - All its text is 18px bold Antonio in capitals, machine and branch names too. **Not built**
@@ -260,11 +260,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - Its items are 26px high, with 1px clear above and below in its block, and it has no top line. **Not built**
     - 18px separates the items. **Not built**
     - It has 8px clear at its left and right, and a 6px side inset inside that. **Not built**
-      So the first item starts 14px from the pane's left edge. **Not built**
+      So the first item starts 14px from the status block's edge, 6px inside the pane's left edge. **Not built**
     - The machine and branch icons are 14px, in their item's color. **Not built**
     - A 5px gap separates an icon or the `blocked` mark from its text. **Not built**
     - "N need you" is its own item after the agent count, with the `blocked` mark before its text. **Not built**
-      No dot comes before the count, and no "·" after it. **Not built**
+    - The `blocked` mark is a 13px tile with a 4px radius and a 10px "!". **Not built**
   - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button.
     - It replaces the underline of "Right sidebar tabs".
     - The bar has rounded ends and the strip's full width, with the tabs at its left.
@@ -718,6 +718,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The machine and the branch always have a tooltip with the full name in its own case. **Not built**
     A whole name has one too, since the bar shows capitals. **Not built**
   - Screen readers get "Machine: <name>" and "Branch: <name>" for these two items. **Not built**
+    The `blocked` mark is an image named "blocked". **Not built**
     The hint's name is "<key> commands, command palette", or "commands, command palette" with no key. **Not built**
   - The standard look keeps Herdr's status bar.
 - **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
@@ -1105,7 +1106,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - GPUI limits a corner radius to half the shorter side.
   Cut a thin part from a bigger shape, as `cutFrom` in `lcars.js` does.
 - `./install.sh` keeps an installed layout, so a change in a shipped layout does not reach it.
-- Antonio has no "⇧" or "⌘", so a fallback font draws them.
+- Antonio has no "⇧", "⌘", "⌃" or "⌥", so a fallback font draws them.
 - Herdr's `workspace-status` mod is not part of this repository.
   A change that Herdr makes to its items does not reach Space Patrol's status bar. **Not built**
 
@@ -1406,13 +1407,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It has 8px clear at each side and no top line. **Not built**
 - In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too. **Not built**
 - In the LCARS look, the machine is `ansi4`, the branch `ansi5`, the agent count `ansi11`, "N need you" `blocked` and the hint `accent`. **Not built**
-- In a wide window in the LCARS look, the status bar has 18px between items, and its first item starts 14px from the pane's left edge. **Not built**
+- In a wide window in the LCARS look, the status bar has 18px between items, and its first item starts 14px from the status block's edge, 6px inside the pane's left edge. **Not built**
 - In the LCARS look, the machine and branch icons are 14px in their item's color, with 5px between an icon or mark and its text. **Not built**
 - In the LCARS look, with a blocked agent, "1 needs you" is its own item, with the `blocked` mark before its text. **Not built**
-  No dot or "·" shows. **Not built**
+  The mark is a 13px tile with a 4px radius and a 10px "!". **Not built**
 - In the LCARS look, the machine and the branch show their full name in its own case in a tooltip, whole names too. **Not built**
 - In the LCARS look, VoiceOver reads the status bar's "Machine: <name>", "Branch: <name>" and "<key> commands, command palette". **Not built**
   With no key bound, the last one is "commands, command palette". **Not built**
+  It reads the `blocked` mark as an image named "blocked". **Not built**
 - In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab.
 - In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll.
 - In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab".
