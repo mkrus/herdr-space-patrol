@@ -265,7 +265,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - A 5px gap separates an icon or the `blocked` mark from its text. **Not built**
     - "N need you" is its own item after the agent count, with the `blocked` mark before its text. **Not built**
       No dot comes before the count, and no "·" after it. **Not built**
-    - Antonio has no "⇧" or "⌘", so a fallback font draws them. **Not built**
   - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button.
     - It replaces the underline of "Right sidebar tabs".
     - The bar has rounded ends and the strip's full width, with the tabs at its left.
@@ -715,7 +714,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     With less room, it shows only its icon. **Not built**
     A name of 4 characters or fewer is never cut. **Not built**
   - The agent count and "N need you" never shrink. **Not built**
-    With 10 agents blocked, a bar narrower than about 184px may cut "N need you" at its edge. **Not built**
+    A bar too narrow for the count and "N need you" cuts "N need you" at its edge. **Not built**
   - The machine and the branch always have a tooltip with the full name in its own case. **Not built**
     A whole name has one too, since the bar shows capitals. **Not built**
   - Screen readers get "Machine: <name>" and "Branch: <name>" for these two items. **Not built**
@@ -1106,6 +1105,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - GPUI limits a corner radius to half the shorter side.
   Cut a thin part from a bigger shape, as `cutFrom` in `lcars.js` does.
 - `./install.sh` keeps an installed layout, so a change in a shipped layout does not reach it.
+- Antonio has no "⇧" or "⌘", so a fallback font draws them.
 - Herdr's `workspace-status` mod is not part of this repository.
   A change that Herdr makes to its items does not reach Space Patrol's status bar. **Not built**
 
@@ -1369,7 +1369,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, with no palette key bound, the LCARS status bar's hint reads "commands". **Not built**
 - In the LCARS look, on macOS, a palette key bound as `cmd-shift-p` reads "⇧⌘P" in the status bar. **Not built**
 - In the LCARS look, the LCARS status bar's agent count covers the agents of every space, as "1 agent" or "N agents". **Not built**
-- In the LCARS look, a blocked agent adds "1 needs you" to the LCARS status bar's agent count, and two add "2 need you". **Not built**
+- In the LCARS look, a blocked agent shows "1 needs you" after the agent count, and two show "2 need you". **Not built**
 - In the LCARS look, a click on the LCARS status bar's palette hint opens the command palette. **Not built**
 - An installed LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar. **Not built**
   It does so although `./install.sh` keeps that file. **Not built**
@@ -1401,8 +1401,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   With the demo's web-app space shown, the branch is `feature/login`. **Not built**
 - In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes. **Not built**
 - In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut. **Not built**
-- In the LCARS look, with machine, branch and hint gone, a work column 184px wide shows "12 agents" and "10 need you" whole. **Not built**
-  A narrower one may cut "10 need you". **Not built**
+- In the LCARS look, with machine, branch and hint gone, a work column as wide as the two count items plus 16px shows both whole. **Not built**
 - In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below. **Not built**
   It has 8px clear at each side and no top line. **Not built**
 - In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too. **Not built**
