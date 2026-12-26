@@ -732,10 +732,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It checks every shown layout with the LCARS marker, copies included, by the layout's name.
   - A check waits until `layout()` and `shared("layout")` have both stayed the same for 2 seconds.
     `shared("layout")` changes after `layout()` does, so an earlier check can take one layout for another.
+  - No check runs while a "Look" change waits.
   - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
     It changes only the block's content, and keeps every other key.
-  - A name is done at its first check, whether or not that check replaces the block.
-    When another `layout.set` holds a replacement back, the name is not done yet, and Space Patrol checks it again.
+  - A name is done at its first check, unless another `layout.set` holds its replacement back.
+    Space Patrol then checks it again.
+    A check that finds no block to replace makes the name done too.
     For a replacement, Space Patrol marks the name done in the same step that sends `layout.set`.
     So a `layout.set` that is lost or refused leaves Herdr's status bar.
   - A done name is never changed, so a Herdr status bar that the person puts back stays.
