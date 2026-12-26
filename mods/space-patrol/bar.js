@@ -5,8 +5,8 @@ import { div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, window, shared, layout, settings } from "herdr";
 import { LIVE } from "./agents.js";
-import { find, readPaneIcons, paneProgram } from "./panels.js";
-import { mark, programIcon, leadPane, tabLabel } from "./ui.js";
+import { find, readPaneIcons, paneProgram, tabDrag } from "./panels.js";
+import { icon, mark, programIcon, leadPane, tabLabel } from "./ui.js";
 import { label as caps, disc, roundEnd, separator, dropLine } from "./lcars.js";
 import { MOD } from "./store.js";
 
@@ -110,33 +110,11 @@ export function barView(view, t) {
   const stop = (_e, cx) => cx.stop_propagation();
   const act = (fn) => (_e, cx) => { cx.stop_propagation(); if (!LIVE.demo) fn(); };
 
-  // A drag target is a tab id, or "cap" for the first tab.
-  const dragged = tabs.findIndex((tab) => tab.id === view.pressed);
-  const idOf = (key) => (key === "cap" ? tabs[0]?.id : key);
-  const over = idOf(view.over);
-  const dragEnd = (cx) => {
-    if (view.pressed === null) return;
-    view.pressed = null;
-    view.over = null;
-    cx.notify();
-  };
-  const dragOver = (key) => (e, cx) => {
-    if (view.pressed === null) return;
-    // Released outside the bar: the drag is over.
-    if (e.pressed_button !== "left") dragEnd(cx);
-    else if (view.over !== key) { view.over = key; view.dragged ||= idOf(key) !== view.pressed; cx.notify(); }
-  };
-  // Clear the aim only if it still names the tab the pointer left. The next tab's move can come first.
-  const leave = (key) => (hovered, cx) => {
-    if (hovered || view.pressed === null || view.over !== key) return;
-    view.over = null;
-    cx.notify();
-  };
-  const drop = (key) => (_e, cx) => {
-    const from = view.pressed, to = tabs.findIndex((tab) => tab.id === idOf(key));
-    dragEnd(cx);
-    if (!LIVE.demo && to >= 0 && tabs[to].id !== from && tabs.some((tab) => tab.id === from)) run("tab.move", { id: from, index: to + 1 });
-  };
+  const ids = tabs.map((tab) => tab.id);
+  const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
+  const dragged = ids.indexOf(view.pressed);
+  // No control takes the hover fill while a tab is dragged.
+  const dragging = view.pressed !== null && view.dragged;
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
@@ -148,26 +126,24 @@ export function barView(view, t) {
     const ink = on ? t.ansi11 : t.accent_foreground;
     const status = ["working", "blocked", "done"].includes(tab.status) ? mark(t, tab.status, `tab-${tab.id}`) : null;
     // Dragged over: a line where it would land, on the left when it moves left.
-    const aimed = dragged >= 0 && dragged !== i && over === tab.id;
+    const aimed = dragged >= 0 && dragged !== i && drag.over === tab.id;
     const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
       .text_size(12.8).font_bold()
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
-      .when(!on && !(view.pressed !== null && view.dragged), (el) => el.hover((s) => s.bg(t.accent)))
-      .when(view.pressed === tab.id && over && over !== tab.id, (el) => el.opacity(0.5))
+      .when(!on && !dragging, (el) => el.hover((s) => s.bg(t.accent)))
+      .when(view.pressed === tab.id && drag.over && drag.over !== tab.id, (el) => el.opacity(0.5))
       .when(aimed, (el) => el.child(dropLine(t, dragged > i, i, active)))
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
-        view.pressed = tab.id;
-        view.over = tab.id;
-        view.dragged = false;
+        drag.press(tab.id);
         if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
       })
       .on_mouse_up("left", (_e, cx) => {
         // Another tab's drag ends on this one's slot.
         if (view.pressed !== null && view.pressed !== tab.id) return;
-        dragEnd(cx);
+        drag.end(cx);
         if (!LIVE.demo) run("tab.select", { id: tab.id });
       })
       .on_mouse_down("right", act(() => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } })))
@@ -182,25 +158,24 @@ export function barView(view, t) {
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
     // One scroll child per tab, for scroll_to_item. The last tab's line is outside the scroll.
     // The child is the drag target, so the line after a tab counts as that tab.
-    return h_flex().id(`slot-${tab.id}`).flex_none()
-      .on_mouse_move(dragOver(tab.id)).on_hover(leave(tab.id)).on_mouse_up("left", drop(tab.id))
+    return drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
       .child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
   };
 
   const tabBar = h_flex().flex_1().min_w(0).h(26)
-    .child(roundEnd(t, "left", div().id("tab-cap")
-      .on_mouse_move(dragOver("cap")).on_hover(leave("cap")).on_mouse_up("left", drop("cap"))))
+    // A drag onto the cap shows the first tab, where the drop goes.
+    .child(roundEnd(t, "left", drag.target(div().id("tab-cap"), "cap", () => view.scroll.scroll_to_item(0))))
     // As wide as its tabs, and narrower when they don't fit. A scrollbar would cover the names.
     .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
       .children(tabs.map(item)))
     .when(tabs.length > 0, (el) => el.child(separator(t)))
     .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
-      .bg(t.ansi11).text_color(t.accent_foreground).font_bold().hover((s) => s.bg(t.accent))
+      .bg(t.ansi11).when(!dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .role("button").accessibility_label("New tab").tooltip("New tab")
       .on_mouse_down("left", stop)
       .on_click(act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
-      .child("+"))
+      .child(icon("plus", 13).text_color(t.accent_foreground)))
     // The rest of the bar, which drags the window.
     .child(h_flex().flex_1().min_w(13)
       .child(div().flex_1().h(26).bg(t.ansi11))
@@ -210,7 +185,7 @@ export function barView(view, t) {
     const on = state.open === id;
     return h_flex().id(`panel-${id}`).h(26).px(9).gap(5).flex_none().items_center()
       .bg(on ? t.background : t.ansi11).text_color(on ? t.ansi11 : t.accent_foreground)
-      .when(!on, (el) => el.hover((s) => s.bg(t.accent)))
+      .when(!on && !dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .on_mouse_down("left", stop)
       .on_click(() => showPanel(on ? null : id))
       .child(svg(art).size(13).flex_none())
@@ -230,8 +205,8 @@ export function barView(view, t) {
     .child(windows ? svg(`mods/tabs/${art}.svg`).size(16) : text);
 
   return h_flex().size_full().min_w(0).px(8).pl(state.left).gap(6).items_center().bg(t.chrome)
-    .on_mouse_move((e, cx) => { if (e.pressed_button !== "left") dragEnd(cx); })
-    .on_mouse_up("left", (_e, cx) => dragEnd(cx))
+    .on_mouse_move((e, cx) => { if (e.pressed_button !== "left") drag.end(cx); })
+    .on_mouse_up("left", (_e, cx) => drag.end(cx))
     .on_scroll_wheel((e) => wheel(view, e))
     .child(tabBar)
     .when(panelButtons.length > 0, (el) => el.child(panelBar()))

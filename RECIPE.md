@@ -209,7 +209,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
   - The top bar's tabs are an exact copy of the right sidebar's tab strip, below, on one tan `ansi11` bar.
-    Its drag differs at the separators and on leaving a tab: see the dim rule below.
     - The bar is 26px high, with rounded ends and a tan cap before the first tab.
       A tab dropped on the cap moves first.
     - The shown tab has `ansi11` text on `background`, and no `accent` fill.
@@ -231,9 +230,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With more tabs than fit, the tabs scroll, and none collapses to its icon.
       The cap, + and the bar's round end stay in place.
     - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
-      When the pointer is over no tab, the top bar drops its drop line too.
-      The cap and each separator between tabs count as part of a tab.
-      The line before + does not.
+    - While a tab is dragged, + and the Files and Changes buttons get no `accent` fill.
+    - A drag onto the cap scrolls the tabs to the first one.
     - The close button's hit area is 24 by 24, around its 12px icon.
     - The 2px line before + stands outside the scroll, so it stays with +.
       It is the line that follows the last tab, so there is only one.
@@ -634,6 +632,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The built-in table comes first.
   Drag a tab onto another to move it there.
   A 2px `accent` line shows where it lands, and the dragged tab dims to 0.5 opacity.
+  Both show only while the pointer is over another tab.
+  In the LCARS look, the cap and each separator between tabs count as part of a tab.
+  The line after the last tab does not.
+  The LCARS top tab bar drags the same way.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
 - **New space dialog** (`cmd-n`): machine, folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
@@ -947,6 +949,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
   `lcarsCard` in `main.js` fills them and adds the handlers.
   `roundEnd`, `separator` and `dropLine` draw the ends and lines of the tan bars.
+- `tabDrag` in `panels.js` handles a tab drag, for the right strip and the top bar.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
@@ -1335,6 +1338,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it.
 - In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer.
 - In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
+- On both tab strips, the drop line and the dimming go when the pointer is over no tab.
+- In the LCARS look, on both tab strips, a release on a separator between tabs moves the dragged tab.
+- In the LCARS look, on both tab strips, a release on the line after the last tab, before + on the top bar, moves nothing.
 - In the LCARS look, a drag on the `ansi11` fill after + moves the window.
 - In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar.
 - In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons.
