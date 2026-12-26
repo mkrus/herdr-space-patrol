@@ -333,7 +333,8 @@ function moveTab(stackId, from, to) {
   run("layout.set", { layout: root });
 }
 
-// A tab drag, for both tab strips. `ids` are the tabs in order, and `move(from, to)` puts one in another's place.
+// A tab drag, for both tab strips.
+// `ids` are the tabs in order, and `move(from, to)` puts one in another's place.
 // A drag target is a tab id, or "cap" for the first tab.
 export function tabDrag(view, ids, move) {
   const idOf = (key) => (key === "cap" ? ids[0] : key);
@@ -354,7 +355,8 @@ export function tabDrag(view, ids, move) {
     aimed?.();
     cx.notify();
   };
-  // Clear the aim only if it still names the tab the pointer left. The next tab's move can come first.
+  // Clear the aim only if it still names the tab the pointer left.
+  // The next tab's move can come first.
   const leave = (key) => (hovered, cx) => {
     if (hovered || view.pressed === null || view.over !== key) return;
     view.over = null;
@@ -427,19 +429,19 @@ export function tabStrip(t, view) {
       .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
       .when(!short, (el) => el.child(look ? div().min_w(0).truncate().child(caps(title(c), 16)) : div().truncate().child(title(c))));
   };
-  // In the LCARS look, a tab and the line after it are one drag target, except after the last tab.
+  // A tab's drag target covers the line or gap after it, except after the last tab.
   const slot = (c, i) => {
-    if (!look) return [drag.target(tab(c), c.id)];
-    if (i === children.length - 1) return [drag.target(tab(c), c.id), separator(t)];
-    const el = drag.target(h_flex().id(`slot-${c.id}`).flex_none(), c.id);
+    if (i === children.length - 1) return look ? [drag.target(tab(c), c.id), separator(t)] : [drag.target(tab(c), c.id)];
+    const el = drag.target(h_flex().id(`slot-${c.id}`).flex_none(), c.id).child(tab(c));
+    if (!look) return [el.h_full().pr(2)];
     // It gives way with the shown tab.
     if (compact && c.id === active) el.flex_shrink(1).min_w(0);
-    return [el.child(tab(c)).child(separator(t))];
+    return [el.child(separator(t))];
   };
   const strip = h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).overflow_hidden();
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
   if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
-  else strip.px(4).gap(2).items_end();
+  else strip.px(4).items_end();
   // The bar's round left end.
   const cap = look && roundEnd(t, "left", drag.target(div().id("tab-cap"), "cap"));
   return strip

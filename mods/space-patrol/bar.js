@@ -113,8 +113,8 @@ export function barView(view, t) {
   const ids = tabs.map((tab) => tab.id);
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
   const dragged = ids.indexOf(view.pressed);
-  // No control takes the hover fill while a tab is dragged.
-  const dragging = view.pressed !== null && view.dragged;
+  // No control takes the hover fill while a tab is dragged off its own place.
+  const dragging = view.pressed !== null && view.over !== view.pressed;
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
@@ -156,7 +156,8 @@ export function barView(view, t) {
         .on_mouse_down("left", stop)
         .on_click(act(() => run("tab.close", { id: tab.id })))
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
-    // One scroll child per tab, for scroll_to_item. The last tab's line is outside the scroll.
+    // One scroll child per tab, for scroll_to_item.
+    // The last tab's line is outside the scroll.
     // The child is the drag target, so the line after a tab counts as that tab.
     return drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
       .child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
@@ -165,7 +166,8 @@ export function barView(view, t) {
   const tabBar = h_flex().flex_1().min_w(0).h(26)
     // A drag onto the cap shows the first tab, where the drop goes.
     .child(roundEnd(t, "left", drag.target(div().id("tab-cap"), "cap", () => view.scroll.scroll_to_item(0))))
-    // As wide as its tabs, and narrower when they don't fit. A scrollbar would cover the names.
+    // As wide as its tabs, and narrower when they don't fit.
+    // A scrollbar would cover the names.
     .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
       .children(tabs.map(item)))

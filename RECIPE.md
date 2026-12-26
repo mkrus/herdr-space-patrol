@@ -634,6 +634,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A 2px `accent` line shows where it lands, and the dragged tab dims to 0.5 opacity.
   Both show only while the pointer is over another tab.
   In the LCARS look, the cap and each separator between tabs count as part of a tab.
+  In the standard look, each gap between tabs does.
   The line after the last tab does not.
   The LCARS top tab bar drags the same way.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
