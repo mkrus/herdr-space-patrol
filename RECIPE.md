@@ -720,6 +720,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The machine and the branch always have a tooltip with the full name in its own case.
     A whole name has one too, since the bar shows capitals.
   - Screen readers get "Machine: <name>" and "Branch: <name>" for these two items.
+    They get the agent count and "N need you" as their text.
     The `blocked` mark is an image named "blocked".
     The hint's name is "<key> commands, command palette", or "commands, command palette" with no key.
     The hint is a button.
@@ -1426,6 +1427,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, VoiceOver reads the status bar's "Machine: <name>", "Branch: <name>" and "<key> commands, command palette".
   With no key bound, the last one is "commands, command palette".
   It reads the `blocked` mark as an image named "blocked".
+  It reads the agent count and any "N need you" as their text.
 - In the LCARS look, VoiceOver reads the status bar's palette hint as a button.
 - In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab.
 - In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll.
