@@ -117,6 +117,8 @@ A pinned space stays when its last terminal closes.
   It checks the block when the layout first shows with the mod's sidebar, after a few seconds.
   A block that does not match then is never replaced under that layout name.
   If Herdr loses or refuses the change, Herdr's status bar stays, and the mod does not try again.
+  To get the mod's status bar then, edit the layout file.
+  In the block with the id `status`, set `content` to `{ "mod": "space-patrol", "props": { "part": "status" } }`.
   To put Herdr's status bar back, first show the layout for a few seconds.
   Then edit the layout file, such as `~/.config/herdr-app/layouts/space-patrol-lcars.json`.
   In the block with the id `status`, set `content` to `{ "mod": "workspace-status" }`.

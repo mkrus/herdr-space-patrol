@@ -746,6 +746,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     They do it in the layout's file in Herdr's `layouts/` folder.
     The layout must have had its first check, so it was shown for a few seconds.
     Else that check replaces the hand edit.
+  - To get Space Patrol's status bar where Herdr's stays, the person edits the same block.
+    They set its `content` to `{ "mod": "space-patrol", "props": { "part": "status" } }`.
   - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.
     A missing `status` or name means not done.
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
