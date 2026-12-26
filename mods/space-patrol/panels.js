@@ -241,7 +241,7 @@ export const reframe = (current) => rewrite(current, (node) => {
 });
 
 // The layout with Herdr's shipped status block showing our status bar, or null when it has no such block.
-export const replaceStatus = (current) => rewrite(current, (node) => {
+const replaceStatus = (current) => rewrite(current, (node) => {
   const { id, content, size } = node;
   if (id !== "status" || content?.mod !== "workspace-status" || size?.px !== 28
       || Object.keys(content.props ?? {}).length > 0) return false;
@@ -251,8 +251,14 @@ export const replaceStatus = (current) => rewrite(current, (node) => {
 
 // How long a "Look" change waits for its layout to show.
 const CARRY_MS = 10000;
-// How long a status change holds other sends back. A lost or refused one must not hold them for good.
-const STATUS_MS = 2000;
+// layout() can still give the tree that a carry or a status change was sent from.
+// A set made from it would undo that change, so others wait while the tree stays.
+// The wait ends, since a send can be lost or refused.
+const HOLD_MS = 2000;
+// `names` are those that the tree can have, since shared("layout") can lag.
+const hold = (self, tree, ...names) => {
+  self.hold = { seen: names.map((name) => JSON.stringify([name, tree])), at: Date.now() };
+};
 
 // Puts the panels of the layout that "Look" left into the one it shows. True when it sent the layout.
 function syncCarry(self, current, prefs, name) {
@@ -276,7 +282,7 @@ function syncCarry(self, current, prefs, name) {
   const sent = (lcars() && reframe(root)) || root;
   const from = JSON.stringify(current);
   if (JSON.stringify(sent) === from) return false;
-  self.carriedFrom = from;
+  hold(self, current, shared("layout") ?? "", name);
   run("layout.set", { layout: sent });
   return true;
 }
@@ -291,8 +297,6 @@ export function syncLayout(self, prefs) {
   if (self.statusSeen?.key !== seen) self.statusSeen = { key: seen, at: Date.now() };
   // shared("layout") can lag, so a "Look" change names the layout itself.
   if (syncCarry(self, current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
-  // layout() can still give the tree that the carry was sent from. A set made from it would undo the carry.
-  if (self.carriedFrom !== JSON.stringify(current)) self.carriedFrom = null;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
   // One layout.set for all, so that none puts back what another changed.
@@ -304,9 +308,8 @@ export function syncLayout(self, prefs) {
   const sent = barred ?? framed;
   // The name is part of a status change's key: a copy of a layout can have the same tree.
   const key = sent && JSON.stringify([current, sent, barred && name]);
-  // A set made from the tree that the status change was sent from would put Herdr's status bar back.
-  const held = self.statusSent?.seen === seen && Date.now() - self.statusSent.at < STATUS_MS;
-  const send = Boolean(sent) && !self.carriedFrom && !held && key !== self.layoutSent;
+  const held = self.hold?.seen.includes(seen) && Date.now() - self.hold.at < HOLD_MS;
+  const send = Boolean(sent) && !held && key !== self.layoutSent;
   const marks = {};
   if (send && next?.removed) marks.panels = { ...kept.panels, [name]: next.removed };
   // A replacement that is held back stays to do.
@@ -314,7 +317,7 @@ export function syncLayout(self, prefs) {
   if (Object.keys(marks).length) setShared(KEPT, { ...kept, ...marks });
   if (send) {
     self.layoutSent = key;
-    if (barred) self.statusSent = { seen, at: Date.now() };
+    if (barred) hold(self, current, name);
     run("layout.set", { layout: sent });
     return;
   }

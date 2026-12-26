@@ -902,8 +902,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Because of that wait, its result usually goes in its own `layout.set`, after the pane frame and the right sidebar's.
   A change of those that is still to send when the check runs goes in the same set.
   It does not run on the tick that sends a "Look" change's panels, or while that change still waits.
-  After its set, the tick sends no other `layout.set` while `layout()` and the layout's name stay as they were.
-  That hold ends after 2 seconds, so a set that is lost or refused does not block later ones.
+  After its set, the tick holds other `layout.set`s back, as after a "Look" change's panels.
+  See "Panels in step".
   The guard against a second send counts the layout's name, so a copy with the same tree gets its own send.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
@@ -967,7 +967,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A click on "LCARS" records it at once.
 - Panels in step: `chooseLook` puts the left layout's panels in `shared("space-patrol.layout").carry`.
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
-  Until `layout()` changes from the tree that they were copied into, the tick sends no other `layout.set`.
+  After that set, the tick sends no other `layout.set` while `layout()` and the layout's name stay as they were.
+  `shared("layout")` can still give the old name then, so the target's name counts too.
+  The hold ends after 2 seconds, so a set that is lost or refused does not block later ones.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
