@@ -1180,15 +1180,18 @@ export default class SpacesPlus extends View {
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
+    const paused = this.hovering && this.sort?.live && !this.demo;
     const head = h_flex().h(look ? 28 : 31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
         .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
-        .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
+        .when(!look && paused, (el) => el.child(this.pausedMark(t)))
         .when(!look, (el) => el.child(div().flex_1()))
         .child(headButton("space-new", "plus", 14, "New space", () => this.openNewSpace()))
         // The LCARS layout has no brand row to hold these.
         .when(look && !this.rail, (el) => el
           .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
-          .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar)));
+          .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar)))
+        // Last in the LCARS footer, so that no button moves when it shows.
+        .when(look && paused, (el) => el.child(this.pausedMark(t)));
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .on_scroll_wheel((e) => swipe(e))
@@ -1206,7 +1209,7 @@ export default class SpacesPlus extends View {
       .when(!this.rail && !look, (el) => el.child(this.profileBar(t, d, sp)));
   }
 
-  // Next to "Spaces" while the pointer pauses the auto sort: a clock, brighter when spaces wait to move.
+  // In the "Spaces" row while the pointer pauses the auto sort: a clock, brighter when spaces wait to move.
   pausedMark(t) {
     const n = this.held ?? 0;
     const tip = n ? `Sort paused while the pointer is here: ${n} ${n === 1 ? "space moves" : "spaces move"} when it leaves`

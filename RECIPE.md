@@ -1043,6 +1043,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The top arm is 21px high, as high as the logo and the capitals.
     The "Spaces" header is below the list, 28px high, level with the status bar.
     +, search and the sidebar button follow the title, with no space between.
+    The paused sort's `clock` icon comes after them, so that no button moves when it shows.
     The list has 4px above the first card, which puts that card level with the top tab bar.
     On a rail it shows only +, and `»` unfolds.
   - The `top` arm and the top tab bar drag the window.
