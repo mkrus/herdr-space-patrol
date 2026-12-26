@@ -4,12 +4,12 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, props, run, settings, checking } from "herdr";
+import { panes, props, run, checking } from "herdr";
 import { mark, programIcon } from "./ui.js";
 import { disc, label } from "./lcars.js";
 import { readPaneIcons, modInfos, paneProgram } from "./panels.js";
 import { shortPath } from "./launch.js";
-import { returnFocus } from "./frame.js";
+import { returnFocus } from "./focus.js";
 import { paneTitle, headCuts, HEAD, BUTTONS } from "./head.js";
 
 export function initPaneHead(view, cx) {
@@ -56,8 +56,7 @@ export function paneHeadView(view, t) {
   const status = ["working", "blocked", "done"].includes(p.status)
     ? disc(t, mark(t, p.status, `head-${pane}`)).id(`ph-status-${pane}`).role("image").accessibility_label(p.status).h(20).rounded(10)
     : null;
-  const zoom = settings().zoom || 1;
-  const width = (key) => { const w = view.widths.get(key)?.width; return w === undefined ? w : w / zoom; };
+  const width = (id) => view.measuredWidth(view.widths, id);
   const cuts = headCuts(width("head"), width("folder"), view.hovered);
   const icon = div().id(`ph-icon-${pane}`).flex_none().child(programArt(t, p));
   if (folder) icon.tooltip(folder);

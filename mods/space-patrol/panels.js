@@ -7,8 +7,8 @@ import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
-import { lcars, KEPT } from "./look.js";
-import { label as caps, cutFrom } from "./lcars.js";
+import { lcars, KEPT, SETTLED_MS } from "./look.js";
+import { label as caps, roundEnd, separator, dropLine } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
@@ -221,20 +221,44 @@ const NEW_FRAME = paneFrame(MOD, { width: 2, color: "ansi5" });
 const same = (a, b) => a === b || (typeof a === "object" && typeof b === "object" && Boolean(a) && Boolean(b)
   && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => same(a[k], b[k])));
 
-// The layout with each old shipped pane frame replaced, or null when it has none.
-export function reframe(current) {
+// A copy of the layout with `change` run on each node, or null when no run returns true.
+function rewrite(current, change) {
   const root = copy(current);
   let changed = false;
   const walk = (node) => {
-    if (same(node.content?.pane, OLD_FRAME)) { node.content.pane = copy(NEW_FRAME); changed = true; }
+    if (change(node)) changed = true;
     node.children?.forEach(walk);
   };
   walk(root);
   return changed ? root : null;
 }
 
+// The layout with each old shipped pane frame replaced, or null when it has none.
+export const reframe = (current) => rewrite(current, (node) => {
+  if (!same(node.content?.pane, OLD_FRAME)) return false;
+  node.content.pane = copy(NEW_FRAME);
+  return true;
+});
+
+// The layout with Herdr's shipped status block showing our status bar, or null when it has no such block.
+const replaceStatus = (current) => rewrite(current, (node) => {
+  const { id, content, size } = node;
+  if (id !== "status" || content?.mod !== "workspace-status" || size?.px !== 28
+      || Object.keys(content.props ?? {}).length > 0) return false;
+  node.content = { ...content, mod: MOD, props: { part: "status" } };
+  return true;
+});
+
 // How long a "Look" change waits for its layout to show.
 const CARRY_MS = 10000;
+// layout() can still give the tree that a carry or a status change was sent from.
+// A set made from it would undo that change, so others wait while the tree stays.
+// The wait ends, since a send can be lost or refused.
+const HOLD_MS = 2000;
+// `names` are those that the tree can have, since shared("layout") can lag.
+const hold = (self, tree, ...names) => {
+  self.hold = { seen: names.map((name) => JSON.stringify([name, tree])), at: Date.now() };
+};
 
 // Puts the panels of the layout that "Look" left into the one it shows. True when it sent the layout.
 function syncCarry(self, current, prefs, name) {
@@ -258,7 +282,7 @@ function syncCarry(self, current, prefs, name) {
   const sent = (lcars() && reframe(root)) || root;
   const from = JSON.stringify(current);
   if (JSON.stringify(sent) === from) return false;
-  self.carriedFrom = from;
+  hold(self, current, shared("layout") ?? "", name);
   run("layout.set", { layout: sent });
   return true;
 }
@@ -269,18 +293,31 @@ export function syncLayout(self, prefs) {
   const current = layout();
   if (!current) return;
   const name = shared("layout") ?? "";
+  const seen = JSON.stringify([name, current]);
+  if (self.statusSeen?.key !== seen) self.statusSeen = { key: seen, at: Date.now() };
   // shared("layout") can lag, so a "Look" change names the layout itself.
   if (syncCarry(self, current, prefs, shared(KEPT)?.carry?.to ?? name)) return;
-  // layout() can still give the tree that the carry was sent from. A set made from it would undo the carry.
-  if (self.carriedFrom !== JSON.stringify(current)) self.carriedFrom = null;
   const kept = shared(KEPT) ?? {};
   const next = arrange(current, prefs, kept.panels?.[name]);
-  // One layout.set for both, so that neither puts back what the other changed.
-  const sent = (lcars() && reframe(next?.root ?? current)) || next?.root;
-  const key = sent && JSON.stringify([current, sent]);
-  if (sent && !self.carriedFrom && key !== self.layoutSent) {
+  // One layout.set for all, so that none puts back what another changed.
+  const framed = (lcars() && reframe(next?.root ?? current)) || next?.root;
+  // An installed layout's status block is checked once for each name, and not while a "Look" change waits.
+  const due = Boolean(name) && lcars() && !kept.status?.[name] && !kept.carry
+    && Date.now() - self.statusSeen.at >= SETTLED_MS;
+  const barred = due ? replaceStatus(framed ?? current) : null;
+  const sent = barred ?? framed;
+  // The name is part of a status change's key: a copy of a layout can have the same tree.
+  const key = sent && JSON.stringify([current, sent, barred && name]);
+  const held = self.hold?.seen.includes(seen) && Date.now() - self.hold.at < HOLD_MS;
+  const send = Boolean(sent) && !held && key !== self.layoutSent;
+  const marks = {};
+  if (send && next?.removed) marks.panels = { ...kept.panels, [name]: next.removed };
+  // A replacement that is held back stays to do.
+  if (due && (send || !barred)) marks.status = { ...kept.status, [name]: true };
+  if (Object.keys(marks).length) setShared(KEPT, { ...kept, ...marks });
+  if (send) {
     self.layoutSent = key;
-    if (next?.removed) setShared(KEPT, { ...kept, panels: { ...kept.panels, [name]: next.removed } });
+    if (barred) hold(self, current, name);
     run("layout.set", { layout: sent });
     return;
   }
@@ -333,6 +370,60 @@ function moveTab(stackId, from, to) {
   run("layout.set", { layout: root });
 }
 
+// A tab drag, for both tab strips.
+// `ids` are the tabs in order, and `move(from, to)` puts one in another's place.
+// A drag target is a tab id, or "cap" for the first tab.
+export function tabDrag(view, ids, move) {
+  const idOf = (key) => (key === "cap" ? ids[0] : key);
+  const end = (cx) => {
+    if (view.pressed === null) return;
+    view.pressed = null;
+    view.over = null;
+    cx.notify();
+  };
+  // `aimed` runs when the aim comes to this target.
+  const enter = (key, aimed) => (e, cx) => {
+    if (view.pressed === null) return;
+    // Released outside the strip: the drag is over.
+    if (e.pressed_button !== "left") return end(cx);
+    if (view.over === key) return;
+    view.over = key;
+    view.dragged ||= idOf(key) !== view.pressed;
+    aimed?.();
+    cx.notify();
+  };
+  // Clear the aim only if it still names the tab the pointer left.
+  // The next tab's move can come first.
+  const leave = (key) => (hovered, cx) => {
+    if (hovered || view.pressed === null || view.over !== key) return;
+    view.over = null;
+    cx.notify();
+  };
+  const drop = (key) => (_e, cx) => {
+    const from = view.pressed, to = idOf(key);
+    end(cx);
+    if (from !== to && ids.includes(from) && ids.includes(to)) move(from, to);
+  };
+  const over = idOf(view.over);
+  return {
+    // The side of tab `id` where the dragged tab would land, or null when the aim is elsewhere.
+    aim: (id) => {
+      const from = ids.indexOf(view.pressed);
+      if (from < 0 || over !== id || view.pressed === id) return null;
+      return from > ids.indexOf(id) ? "left" : "right";
+    },
+    // A drag is on once the aim has left the pressed tab's own place.
+    dragging: view.pressed !== null && (view.dragged || view.over !== view.pressed),
+    // The dragged tab dims while the pointer is over another one.
+    dims: (id) => view.pressed === id && Boolean(over) && over !== id,
+    end,
+    press: (id) => { view.pressed = id; view.over = id; view.dragged = false; },
+    // The whole strip: a release anywhere on it, or one missed outside, ends the drag.
+    root: (el) => el.on_mouse_move((e, cx) => { if (e.pressed_button !== "left") end(cx); }).on_mouse_up("left", (_e, cx) => end(cx)),
+    target: (el, key, aimed) => el.on_mouse_move(enter(key, aimed)).on_hover(leave(key)).on_mouse_up("left", drop(key)),
+  };
+}
+
 // The stack's header: each panel's icon and title.
 // In the LCARS look, the tabs are segments of one tan bar with round ends.
 // When the titles don't fit, the tabs not shown keep only their icon.
@@ -357,63 +448,52 @@ export function tabStrip(t, view) {
   const need = children.reduce((sum, c) => sum + (look ? 30 : 22) + (icon(c) ? 20 : 0) + title(c).length * 7.2, look ? 51 : 8);
   const compact = view.width > 0 && need > view.width;
   const at = (id) => children.findIndex((c) => c.id === id);
-  // A drag over, and a drop on, the tab `id`: a tab, or the LCARS cap for the first one.
-  const dragOver = (id) => (e, cx) => {
-    if (!view.pressed) return;
-    // Released outside the strip: the drag is over.
-    if (e.pressed_button !== "left") { view.pressed = null; view.over = null; cx.notify(); }
-    else if (view.over !== id) { view.over = id; view.dragged ||= id !== view.pressed; cx.notify(); }
-  };
-  const drop = (id) => (_e, cx) => {
-    const from = view.pressed;
-    view.pressed = null; view.over = null;
-    if (from && id && from !== id) moveTab(stackId, from, id);
-    cx.notify();
-  };
+  const drag = tabDrag(view, children.map((c) => c.id), (from, to) => moveTab(stackId, from, to));
   const tab = (c) => {
     const on = c.id === active, art = icon(c);
     const short = compact && !on && Boolean(art);
     // Dragged over: a line where it would land, on the left when it moves left.
-    const aimed = view.pressed && view.pressed !== c.id && view.over === c.id;
-    const left = aimed && at(view.pressed) > at(c.id);
-    const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
+    const aim = drag.aim(c.id), left = aim === "left";
+    const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none()
+      .role("tab").accessibility_label(title(c)).aria_selected(c.id === active);
     if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
-      .when(!on && !(view.pressed && view.dragged), (el) => el.hover((s) => s.bg(t.accent)));
+      .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)));
     else el.h_full().px(10).text_size(12.5)
       .border_b(2).border_color(on ? t.accent : "#00000000")
       .when(on && keyed, (el) => el.bg(t.selected))
       .text_color(on ? t.foreground : t.muted).when(on, (el) => el.font_semibold())
       .hover((s) => s.text_color(t.foreground));
-    // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
-    const [inset, side, width] = look ? [2, 0, 4] : [6, -2, 2];
-    // On the tan bar, the line is accent only where it touches the shown tab.
-    const touches = c.id === active || (at(active) >= 0 && at(c.id) === at(active) + (left ? 1 : -1));
-    const line = !look || touches ? t.accent : t.background;
     const squeezed = look && compact && on;
     return el
       // The shown LCARS tab gives way, so that every other tab stays in view.
       .when(squeezed, (el) => el.flex_shrink(1).min_w(0))
       .when(short || squeezed, (el) => el.tooltip(title(c)))
-      .when(view.pressed === c.id && view.over && view.over !== c.id, (el) => el.opacity(0.5))
-      .when(Boolean(aimed), (el) => el.child(div().absolute().top(inset).bottom(inset).w(width).bg(line)
-        .when(left, (el) => el.left(side)).when(!left, (el) => el.right(side))))
-      .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); view.pressed = c.id; view.over = c.id; view.dragged = false; })
-      .on_mouse_move(dragOver(c.id))
-      .on_mouse_up("left", drop(c.id))
+      .when(drag.dims(c.id), (el) => el.opacity(0.5))
+      // The drop line sits in the gap beside the tab, or just inside an LCARS tab.
+      .when(Boolean(aim), (el) => el.child(look ? dropLine(t, left, at(c.id), at(active))
+        : div().absolute().top(6).bottom(6).w(2).bg(t.accent).when(left, (el) => el.left(-2)).when(!left, (el) => el.right(-2))))
+      .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); drag.press(c.id); })
       .on_click(() => { if (!on) run("layout.select", { stack: stackId, child: c.id }); })
       .when(Boolean(art), (el) => el.child(svg(art).size(14).flex_none()))
       .when(!short, (el) => el.child(look ? div().min_w(0).truncate().child(caps(title(c), 16)) : div().truncate().child(title(c))));
   };
+  // A tab's drag target covers the line or gap after it, except after the last tab.
+  const slot = (c, i) => {
+    if (i === children.length - 1) return look ? [drag.target(tab(c), c.id), separator(t)] : [drag.target(tab(c), c.id)];
+    const el = drag.target(h_flex().id(`slot-${c.id}`).flex_none(), c.id).child(tab(c));
+    if (!look) return [el.h_full().pr(2)];
+    // It gives way with the shown tab.
+    if (compact && c.id === active) el.flex_shrink(1).min_w(0);
+    return [el.child(separator(t))];
+  };
   const strip = h_flex().id("tab-strip").track_focus(view.handle).size_full().min_w(0).overflow_hidden();
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
   if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
-  else strip.px(4).gap(2).items_end();
-  // The bar's round left end, 13px wide.
-  const cap = look && cutFrom(
-    div().id("tab-cap").w(13).h(26).flex_none()
-      .on_mouse_move(dragOver(children[0]?.id)).on_mouse_up("left", drop(children[0]?.id)),
-    div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11));
+  else strip.px(4).items_end();
+  drag.root(strip);
+  // The bar's round left end.
+  const cap = look && roundEnd(t, "left", drag.target(div().id("tab-cap"), "cap"));
   return strip
     .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))
     // With the keyboard: framed and tinted in the accent color.
@@ -427,9 +507,8 @@ export function tabStrip(t, view) {
       cx.stop_propagation();
     })
     .on_size_change((size, cx) => { view.width = size.width / (settings().zoom || 1); cx.notify(); })
-    .on_mouse_up("left", (_e, cx) => { if (view.pressed) { view.pressed = null; view.over = null; cx.notify(); } })
     // The LCARS bar: a round cap, each tab with a separator after it, then the rest.
     .when(look, (el) => el.child(cap))
-    .children(children.flatMap((c) => (look ? [tab(c), div().w(2).h(26).flex_none().bg(t.background)] : [tab(c)])))
+    .children(children.flatMap(slot))
     .when(look, (el) => el.child(div().flex_1().min_w(26).h(26).rounded_r(13).bg(t.ansi11)));
 }

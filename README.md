@@ -97,8 +97,12 @@ A pinned space stays when its last terminal closes.
   A second look, inspired by the computer screens of Star Trek.
   It has its own colors on black, the same in light and dark mode, for panels and terminals.
   Arms frame the window, spaces show as colored cards, and the profiles are blocks in a left column.
-  The mod draws its own top tab bar there.
-  With "Files and Changes in the tabs" off, that bar has their buttons.
+  The mod draws its own top tab bar there, with the tabs and + on a tan bar.
+  With "Files and Changes in the tabs" off, their buttons are on a second small tan bar.
+  It draws its own status bar too, in colored capitals on black.
+  That bar shows the machine, the branch and the number of agents, and how many need you.
+  Its command palette hint opens the palette.
+  A narrow window shows less of the bar.
   The sidebar, the home tab, the menus and the dialogs take the look too.
   Each pane has a 2px frame, orange while it has the focus, with a thick title bar as its top.
   The bar shows the program's icon, the agent's status, the folder, and the pane's title in capitals.
@@ -107,6 +111,14 @@ A pinned space stays when its last terminal closes.
   With the keyboard in the sidebar, the focused pane's bar stays orange and its border does not.
   `./install.sh` keeps an LCARS layout that you have.
   The mod gives that layout the new pane frame when it shows, unless you changed the frame.
+  An LCARS layout that you have also gets the mod's status bar, in place of Herdr's.
+  The mod checks each layout name only once, when the layout first shows.
+  It replaces Herdr's status bar only in a block with the id `status`, no props and a height of 28px.
+  To change the status bar by hand, first show the layout for a few seconds.
+  Then set the `status` block's `content` in the layout file, such as `~/.config/herdr-app/layouts/space-patrol-lcars.json`.
+  For the mod's status bar, use `{ "mod": "space-patrol", "props": { "part": "status" } }`.
+  For Herdr's status bar, use `{ "mod": "workspace-status" }`.
+  A copy of the layout under a new name counts as a new layout for this one-time replacement.
   Each card has a title bar, and an open one has a footer bar too.
   The footer bar has buttons for a new tab and the space menu.
   For a GitHub or Gerrit remote, it also has buttons for the git line's links.
@@ -197,6 +209,10 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
 
 The agent probe in `mods/space-patrol/probe.js` comes from Jeff Arese's
 [herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar), under the MIT License.
+See `THIRD-PARTY-NOTICES`.
+
+The palette key text of the LCARS status bar comes from the `workspace-status` mod of
+[Herdr](https://herdr.dev), under the Apache License 2.0.
 See `THIRD-PARTY-NOTICES`.
 
 The LCARS look uses the [Antonio](https://github.com/googlefonts/antonioFont) font,

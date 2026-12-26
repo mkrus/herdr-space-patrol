@@ -84,10 +84,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     So do tab, pane and other profile names, branches, paths, commands, toggle texts and choice chips.
   - The sidebar, the home tab, and Space Patrol's own menus and dialogs get the look.
     So do the sidebar's tab rows, the top tab bar, the right sidebar's tab strip and the profile column.
+    So does the status bar.
   - An arm runs across the top of the window and one across the bottom, each ending in an elbow at the left.
     An elbow's outer corner is square, so the window's own rounding clips it.
   - Herdr's own parts keep their shapes and take the LCARS colors.
-    These are the status bar, Changes, Files, menus and confirm dialogs.
+    These are Changes, Files, menus and confirm dialogs.
+  - A Herdr status bar that a layout keeps also takes the LCARS colors.
   - "Frame" and "Frame header" describe the standard look's card.
     A space card has its own layout, shapes, colors and type, under "Space boxes" below.
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
@@ -206,10 +208,65 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
-  - An open tab or button is filled `accent`, and a closed one is outlined.
-    This holds for the top tabs and the Files and Changes buttons.
-    - A closed top tab has a `dim` outline.
-      Closed buttons have an `ansi5` outline.
+  - The top bar's tabs are an exact copy of the right sidebar's tab strip, below, on one tan `ansi11` bar.
+    - The bar is 26px high, with rounded ends and a tan cap before the first tab.
+      A tab dropped on the cap moves first.
+    - The shown tab has `ansi11` text on `background`, and no `accent` fill.
+      The other tabs have `accent_foreground` text.
+    - A 2px `background` line separates one tab from the next, and one also follows the last tab.
+    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text.
+      While a tab is dragged, no tab gets that fill.
+    - The drop line is that of the right strip, 4px, `accent` where it touches the shown tab, else `background`.
+    - A status mark on a tab sits on a `background` disc.
+    - Tab names stay 12.8px.
+    - All tab names are bold, not only the shown one.
+    - The close button and the zoom "Z" take the tab's text color.
+    - Full-color program icons, such as Claude's and Codex's, keep their own colors.
+      Tinted program icons take the tab's text color.
+    - The + button is on the same bar as the tabs, right after the last tab.
+      It has the tabs' `accent_foreground` text and `accent` hover fill.
+    - With few tabs, the bar fills the free width, with tan after +.
+      A drag on the tan after + moves the window.
+    - With more tabs than fit, the tabs scroll, and none collapses to its icon.
+      The cap, + and the bar's round end stay in place.
+    - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
+    - While a tab is dragged, + and the Files and Changes buttons get no `accent` fill.
+    - A drag onto the cap scrolls the tabs to the first one.
+    - The close button's hit area is 24 by 24, around its 12px icon.
+    - The 2px line before + stands outside the scroll, so it stays with +.
+      It is the line that follows the last tab, so there is only one.
+    - The + segment is 30px wide.
+      At least 13px of tan, with the bar's round end, follows it.
+  - The Files and Changes buttons form a second, small tan bar, apart from the tabs' bar.
+    - Like the tabs' bar, it is 26px high.
+    - A 13px tan cap with a round end sits at each of its ends, like the cap of the tabs' bar.
+      So it keeps its shape when its only button is open.
+    - A 2px `background` line separates the two buttons.
+    - When only one button shows, the bar has one segment.
+    - With no button to show, there is no second bar.
+    - An open button has `ansi11` text on `background`, like the shown tab.
+    - A closed button has `accent_foreground` text on tan, with the same hover as a tab not shown.
+    - Each button's icon takes the button's text color.
+    - Each segment keeps a 9px side padding, a 5px gap, a 13px icon and a 14px Antonio label.
+  - The window buttons stay outside both tan bars.
+  - The top bar has 8px side insets, and 6px between its bars and buttons.
+    The left inset is larger only where the macOS window buttons need the room.
+  - Space Patrol's status bar (see "LCARS status bar") is colored LCARS text on `background`.
+    - Its items are the machine, branch, agent count and "N need you", with the palette hint at the right.
+    - It has no bar, fill, caps, round ends or lines, and no item has a background.
+    - All its text is 18px bold Antonio in capitals, machine and branch names too.
+      This is an exception to "Labels are in Antonio", where branches keep their case.
+    - Names and the palette key can have letters that Antonio lacks.
+      A fallback font draws them.
+    - The machine is `ansi4`, the branch `ansi5`, the agent count `ansi11`, "N need you" `blocked` and the hint `accent`.
+    - Its items are 26px high, with 1px clear above and below in its block, and it has no top line.
+    - 18px separates the items.
+    - It has 8px clear at its left and right, and a 6px side inset inside that.
+      So the first item starts 14px from the status block's edge, 6px inside the pane's left edge.
+    - The machine and branch icons are 14px, in their item's color.
+    - A 5px gap separates an icon or the `blocked` mark from its text.
+    - "N need you" is its own item after the agent count, with the `blocked` mark before its text.
+    - The `blocked` mark is the 14px `blocked` tile of the LCARS status marks.
   - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button.
     - It replaces the underline of "Right sidebar tabs".
     - The bar has rounded ends and the strip's full width, with the tabs at its left.
@@ -576,7 +633,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The built-in table comes first.
   Drag a tab onto another to move it there.
   A 2px `accent` line shows where it lands, and the dragged tab dims to 0.5 opacity.
+  Both show only while the pointer is over another tab.
+  In the LCARS look, the cap and each separator between tabs count as part of a tab.
+  The line after the last tab does not.
+  In the standard look, each gap between tabs does.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
+  A screen reader gets each one as a tab, named by its title, and learns which one is shown.
 - **New space dialog** (`cmd-n`): machine, folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
   Spaces made elsewhere on this computer join the active profile too.
@@ -613,12 +675,20 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
 - **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
+  - The bar is 4px from the top, level with the right sidebar's tab strip.
   - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
   - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks".
   - A click selects a tab, a double-click renames it, and a drag moves it.
+    The drag looks and aims as in "Right sidebar tabs".
   - The active tab has a close button.
   - A right-click on a tab opens Herdr's tab menu.
   - A + button opens Herdr's new menu.
+  - + has the tooltip "New tab", and the close button "Close tab".
+    These are also the buttons' screen reader names.
+  - A screen reader gets each tab as a tab, and its status mark as an image named by the status.
+    It learns which tab is shown.
+    Files, Changes and the window buttons are buttons.
+    The window buttons are named "Minimize", "Maximize" and "Close".
   - The wheel or a swipe switches tabs, and the active tab scrolls into view.
   - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
     Each space keeps its own choice of open panel, as with Herdr's tab bar.
@@ -626,6 +696,63 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Minimize, maximize and close window buttons show when `window().buttons` is set.
   - The window drags by the bar, and no tab or button sits under the macOS window buttons.
     This holds with the left sidebar hidden too.
+- **LCARS status bar**: in an LCARS layout with Space Patrol's status block, Space Patrol draws the status bar, with the items of Herdr's `workspace-status` mod.
+  - It shows the shown space's machine, else "This computer", with the server or monitor icon.
+  - It shows the shown space's branch with the branch icon, only when the space has one.
+  - It shows the count of all agents in every space, as "1 agent" or "N agents".
+    While any agent is blocked, a separate item after the count reads "1 needs you" or "N need you".
+  - It shows the palette hint: the bound palette key and "commands", or "commands" with no key.
+    The hint reads as Herdr's `workspace-status` mod shows the same binding, such as "⇧⌘P" for the key on macOS.
+    A click on it opens the command palette.
+    Under the pointer, it is `foreground` with a 2px underline, and it gets no fill.
+  - In a narrow window, the bar gives way in these steps, each only when the one before is not enough:
+    1. The branch truncates, and then the machine.
+    2. The branch shows only its icon, and the machine takes back the freed room.
+       With still less room, the machine is cut again, and then shows only its icon.
+    3. The machine and branch items go together.
+    4. The hint shows only the key. With no key, it still reads "commands".
+    5. The gap between items goes from 18px to 8px, and the side inset from 6px to 0.
+       The 8px clear at the left and right goes to 4px, and the 5px gap in an item to 4px.
+    6. The hint goes.
+  - A cut machine or branch keeps at least 36px of text, the ellipsis included.
+    With less room, it shows only its icon.
+    A name of 4 characters or fewer is never cut.
+  - The agent count and "N need you" never shrink.
+    A bar too narrow for the count and "N need you" cuts "N need you" at its edge.
+  - The machine and the branch always have a tooltip with the full name in its own case.
+    A whole name has one too, since the bar shows capitals.
+  - Screen readers get "Machine: <name>" and "Branch: <name>" for these two items.
+    They get the agent count and "N need you" as their text.
+    The `blocked` mark is an image named "blocked".
+    The hint's name is "<key> commands, command palette", or "commands, command palette" with no key.
+    The hint is a button.
+  - The status bar keeps no keyboard focus.
+    A click on it gives the keyboard back to the focused pane.
+  - The standard look keeps Herdr's status bar.
+- **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's.
+  It checks every shown layout with the LCARS marker, copies included, by the layout's name.
+  - A check waits until `layout()` and `shared("layout")` have both stayed the same for 2 seconds.
+    `shared("layout")` changes after `layout()` does, so an earlier check can take one layout for another.
+  - No check runs while a "Look" change waits.
+  - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
+    It changes only the block's content, and keeps every other key.
+  - A name is done at its first check, unless a hold keeps its replacement back.
+    Space Patrol then checks it again.
+    Only two sends start a hold: a "Look" change's panels, and a status change.
+    The hold stops other sends from the same tree, for 2 seconds.
+    A check that finds no block to replace makes the name done too.
+    For a replacement, Space Patrol marks the name done in the same step that sends `layout.set`.
+    So a `layout.set` that is lost or refused leaves Herdr's status bar.
+  - A done name is never changed, so a Herdr status bar that the person puts back stays.
+    A copy has its own name, so it is checked on its own.
+  - To put Herdr's status bar back, the person sets the `status` block's `content` to `{ "mod": "workspace-status" }`.
+    They do it in the layout's file in Herdr's `layouts/` folder.
+    The layout must have had its first check, so it was shown for a few seconds.
+    Else that check replaces the hand edit.
+  - To get Space Patrol's status bar where Herdr's stays, the person edits the same block.
+    They set its `content` to `{ "mod": "space-patrol", "props": { "part": "status" } }`.
+  - Done names are kept in `shared("space-patrol.layout").status`, as `{ <layout name>: true }`.
+    A missing `status` or name means not done.
 - **LCARS clicks and keys**: clicks, drags and keys work as in the standard look.
   This holds for the sidebar, the profile column, the home tab, the menus, the dialogs and both tab strips.
   The keyboard outline, the drop lines and the tab strip's keyboard frame still show.
@@ -636,9 +763,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - **LCARS pane header clicks**: a click on the header focuses its pane, and its buttons act on that pane.
 - **LCARS pane headers in demo mode**: the headers show the real panes.
 - **LCARS demo mode**: demo mode shows its made-up data in the LCARS look.
-  This holds for the sidebar, the profile column, the home tab and the top tab bar.
+  This holds for the sidebar, the profile column, the home tab, the top tab bar and the status bar.
   The column shows the demo profiles, and the top bar demo tabs.
   There, the tabs with their close button and menu, the + button, the wheel and a swipe act on no real space or tab.
+  The status bar shows the demo's machine, branch and agents.
+  The demo's web-app space has the branch `feature/login`, so demo mode shows it.
 
 ## Built from
 
@@ -779,6 +908,15 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It compares each block's `content.pane` with the old shipped frame by value, not as JSON text.
   The sidebar tick runs it only while the LCARS marker shows.
   Its result goes in the same `layout.set` as the right sidebar's rearrangement, or as a "Look" change's panels.
+- `replaceStatus` in `panels.js` puts Space Patrol's status block in an installed LCARS layout.
+  It walks the layout's nodes as `reframe` does.
+  `syncLayout` runs it on the sidebar tick, and times the 2 seconds there.
+  Because of that wait, its result usually goes in its own `layout.set`, after the pane frame and the right sidebar's.
+  A change of those that is still to send when the check runs goes in the same set.
+  It does not run on the tick that sends a "Look" change's panels, or while that change still waits.
+  After its set, the tick holds other `layout.set`s back, as after a "Look" change's panels.
+  See "Panels in step".
+  The guard against a second send counts the layout's name, so a copy with the same tree gets its own send.
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
   The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
@@ -841,16 +979,26 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A click on "LCARS" records it at once.
 - Panels in step: `chooseLook` puts the left layout's panels in `shared("space-patrol.layout").carry`.
   The sidebar tick copies them into the shown layout with `layout.set`, within 10 seconds.
-  Until `layout()` changes from the tree that they were copied into, the tick sends no other `layout.set`.
+  After that set, the tick sends no other `layout.set` while `layout()` and the layout's name stay as they were.
+  `shared("layout")` can still give the old name then, so the target's name counts too.
+  The hold ends after 2 seconds, so a set that is lost or refused does not block later ones.
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
   `lcarsCard` in `main.js` fills them and adds the handlers.
+  `roundEnd`, `separator` and `dropLine` draw the ends and lines of the tan bars.
+- `tabDrag` in `panels.js` handles a tab drag, for the right strip and the top bar.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
+- `statusBar.js`: the LCARS status bar, the `part` role's `status`.
+- `focus.js`: how a focusable copy gives the keyboard back, to a named pane or the focused one.
+- `status.js`: the status bar's palette hint and agent count texts, sizes and narrow cuts, with no Herdr or gpui imports.
+  `statusBar.js` measures the bar and a hidden copy of each text.
+  `measuredWidth` in `main.js` divides the widths by the zoom.
+  `statusCuts` then says what each item shows.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
-  It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
+  It waits for `"focus"` alone, with `returnFocus` from `focus.js`.
   `on_size_change` gives the widths of the header and the folder box.
-  `paneHead.js` divides them by the zoom.
+  `measuredWidth` in `main.js` divides them by the zoom.
   `headCuts` in `head.js` then says which parts show.
   A hidden full-width copy of the title says when the title is cut.
   The title has a tooltip only then.
@@ -858,15 +1006,21 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
+  Each scroll child is a tab and the line after it, so `scroll_to_item` finds the shown tab.
+  The last tab's line is outside the scroll, before +.
+  The scroll box has no scrollbar, which would cover the tab names.
 - `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
 - `ui.js`: the status marks, program icons and tab names that both looks draw.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
+  The profile column, the top tab bar and the status bar draw it too.
   The home tab then shows the demo's web-app space, and its buttons start nothing.
 - Commands: `space.new`, `space.select`, `space.move`, `space.rename`, `space.close`,
   `tab.new`, `tab.select`, `tab.close`, `tab.rename`, `tab.move`, `tab.prev`, `tab.next`, `pane.focus`, `pane.go`, `terminal.peek`.
   `layout.resize {id: "sidebar", px}` for `»`.
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
+  `app.palette` for the status bar's palette hint.
+- The status bar writes the palette key as `formatShortcut` in Herdr's `workspace-status/main.js` does.
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `saucer.svg` and `saucer-icon.svg`.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
@@ -879,6 +1033,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     `top` is 29px high, `bottom` is 18px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
   - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
+  - The `status` block is Space Patrol too, with the `part` prop `status`, in place of Herdr's `workspace-status` mod.
+    The status bar fits in the block's 28px.
+  - Only the sidebar copy checks and updates the status block.
   - `sidebar-right` is 334px wide, as in the official layout.
   - `traffic_lights` is `[14, 6]`, so the macOS window buttons sit on the top elbow.
   - The sidebar has no brand row.
@@ -946,10 +1103,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
-- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
+- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm, the profile column or the status bar.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
   A pane header copy does the same, for its own pane.
   It guards a click on the header.
+  The status bar guards a click on itself the same way.
 - `pane.go` does not stop on a pane header: in a stacked or side by side pair, it moves to the other pane.
   Right after a split, the first move up or left can do nothing, with Herdr's own header too.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
@@ -985,6 +1143,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `text_right` keeps the blank away from the last "/" of a cut path, so the path's start can indent.
 - GPUI limits a corner radius to half the shorter side.
   Cut a thin part from a bigger shape, as `cutFrom` in `lcars.js` does.
+- `./install.sh` keeps an installed layout, so a change in a shipped layout does not reach it.
+- Antonio has no "⇧", "⌘", "⌃" or "⌥", so a fallback font draws them.
+- Herdr's `workspace-status` mod is not part of this repository.
+  A change that Herdr makes to its items does not reach Space Patrol's status bar.
 
 ## Done when
 
@@ -1108,7 +1270,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - On macOS, with the left sidebar a rail, no tab or button of the top bar sits under the window buttons.
 - A drag on an empty part of the top bar moves the window.
 - With "Files and Changes in the tabs" off, the top bar's buttons open and close each panel, and each space keeps its choice.
-- In the LCARS look, Herdr's status bar, Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, Herdr's Changes, Files, menus and confirm dialogs have the LCARS colors.
+- In the LCARS look, a Herdr status bar that a layout keeps has the LCARS colors.
 - With the LCARS look on, a theme picked in Herdr changes its colors.
 - With the default settings, the LCARS layout's right tabs read Changes, then Files, and the right sidebar shows.
 - In the LCARS look, one arm runs across the top of the window and one across the bottom, each with an elbow.
@@ -1170,7 +1333,6 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - With more profiles than the column holds, the column scrolls and ⋯ stays visible.
 - An open LCARS card has a left spine and a footer bar, no frame on the right, and its rows on black.
 - The open active card's spine is wider than the others'.
-- In the LCARS look, the open tab is filled and closed tabs are outlined, in the top tab bar.
 - `cmd-shift-e` in the LCARS look shows a ring with a gap around a header.
 - "LCARS" under "Look" does nothing on a copy of the LCARS layout.
 - With no `space-patrol-lcars` layout, `./install.sh` adds one; with one there, it leaves the file as it was.
@@ -1213,3 +1375,98 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the accents of "É" and "Å" and the tails of "Ç" and "Q" show whole, inside the title bar.
 - In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.
 - In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip.
+- In the LCARS look, the top tabs sit on one `ansi11` bar with round ends, as the right tab strip does.
+  2px `background` lines separate the tabs.
+- In the LCARS look, the shown top tab has `ansi11` text on `background`, with no `accent` fill.
+- In the LCARS look, a hovered top tab that is not shown has an `accent` fill, but not while a tab is dragged.
+- In the LCARS look, a top tab dropped on the bar's round start moves first.
+- In the LCARS look, the top bar's drop line is 4px, `accent` where it touches the shown tab, else `background`.
+- In the LCARS look, a working, blocked or done mark on a top tab sits on a `background` disc.
+- In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it.
+- In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer.
+- In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
+- On both tab strips, the drop line and the dimming go when the pointer is over no tab.
+- In the LCARS look, on both tab strips, a release on a separator that follows another tab moves the dragged tab there.
+- In the LCARS look, + and the Files and Changes buttons get no `accent` fill while a tab is dragged.
+- In the LCARS look, a drag onto the top bar's cap scrolls the tabs to the first one.
+- In the standard look, on the right tab strip, a release on the gap after another tab moves the dragged tab there.
+- In the LCARS look, on both tab strips, a release on the line after the last tab, before + on the top bar, moves nothing.
+- In the LCARS look, a drag on the `ansi11` fill after + moves the window.
+- In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar.
+- In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons.
+- In the LCARS look, each Files or Changes segment has 9px side padding, a 13px icon, 5px, then a 14px Antonio label.
+- In the LCARS look, with only one of Files and Changes shown and its panel open, round `ansi11` caps show at both ends of the `background` button.
+- In the LCARS look, with only one of Files and Changes shown, that bar has one segment.
+- In the LCARS look, with Files and Changes in the tabs, the top bar has no second `ansi11` bar.
+- In a wide window, in an LCARS layout with Space Patrol's status block, the status bar is colored text on `background`.
+  It has no tan bar, caps, round ends or lines, and no item has a background.
+  From the left it has machine, branch, agent count and any "N need you", with the palette hint at the right.
+- In the LCARS look, Space Patrol's status bar shows the machine, the branch, the agent count and the palette hint.
+- In the LCARS look, with a local space shown, Space Patrol's status bar reads "This computer", with the monitor icon.
+- In the LCARS look, with a space on another machine shown, Space Patrol's status bar shows that machine's name and the server icon.
+- In the LCARS look, with a space that has no branch shown, Space Patrol's status bar has no branch item.
+- In the LCARS look, with no palette key bound, the LCARS status bar's hint reads "commands".
+- In the LCARS look, on macOS, a palette key bound as `cmd-shift-p` reads "⇧⌘P" in the status bar.
+- In the LCARS look, the LCARS status bar's agent count covers the agents of every space, as "1 agent" or "N agents".
+- In the LCARS look, a blocked agent shows "1 needs you" after the agent count, and two show "2 need you".
+- In the LCARS look, a click on the LCARS status bar's palette hint opens the command palette.
+- An installed LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar.
+  It does so although `./install.sh` keeps that file.
+- An LCARS layout whose status block has another mod, any props or another height keeps that block.
+- The replaced status block keeps every key but its content.
+- In the LCARS look, the whole of Space Patrol's status bar fits in its 28px block.
+- After the update, a Herdr status bar that the person puts back stays, also after a restart.
+- A layout whose status block differs at its first check keeps a Herdr status bar that is put in later.
+- A copy of the LCARS layout with a `workspace-status` block of 28px and no props gets Space Patrol's status bar.
+  This holds also for a copy made after a put-back.
+- An LCARS layout with no status block stays without one.
+- In the standard look, the status bar is Herdr's.
+- In the LCARS look, all top tab names are 12.8px and bold, not only the shown one.
+- In the LCARS look, a top tab's close button and "Z" have the tab's text color.
+- In the LCARS look, the Claude and Codex icons on a top tab keep their own colors, and tinted icons take the text color.
+- In the LCARS look, with few tabs, + is right after the last tab, and the `ansi11` fill takes the free width.
+- In the LCARS look, with more tabs than fit, a scroll leaves the cap, + and the bar's round end in place.
+  No tab collapses to its icon.
+- In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`.
+  A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer.
+- In the LCARS look, the status bar's palette hint is `foreground` with a 2px underline under the pointer, with no fill.
+- In the LCARS look, as the window narrows, Space Patrol's status bar cuts the branch, then the machine.
+  Then the branch shows its icon only, and the machine takes back the freed room before it is cut again.
+  Then the machine shows its icon only, and then both items go.
+  Then the hint shows the key only.
+  Then the gap between items goes from 18px to 8px, and the side inset from 6px to 0.
+  The 8px clear at each side and the 5px gap in an item go to 4px.
+  Then the hint goes.
+- In demo mode, the LCARS status bar shows the demo's machine, branch and agents.
+  With the demo's web-app space shown, the branch is `feature/login`.
+- In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes.
+- In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut.
+- In the LCARS look, narrow the work column until the machine, branch and hint are gone.
+  Both count items still show whole in a column as wide as the two items plus 16px.
+- In the LCARS look, in a narrower work column, the status bar cuts "N need you" at its edge.
+  The agent count stays whole.
+- In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below.
+  It has 8px clear at each side and no top line.
+- In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too.
+- In the LCARS look, the machine is `ansi4`, the branch `ansi5`, the agent count `ansi11`, "N need you" `blocked` and the hint `accent`.
+- In a wide window in the LCARS look, the status bar has 18px between items.
+  Its first item starts 14px from the status block's edge, 6px inside the pane's left edge.
+- In the LCARS look, the machine and branch icons are 14px in their item's color, with 5px between an icon or mark and its text.
+- In the LCARS look, with a blocked agent, "1 needs you" is its own item, with the `blocked` mark before its text.
+  The mark is the 14px `blocked` tile of the LCARS status marks.
+- In the LCARS look, the machine and the branch show their full name in its own case in a tooltip, whole names too.
+- In the LCARS look, VoiceOver reads the status bar's "Machine: <name>", "Branch: <name>" and "<key> commands, command palette".
+  With no key bound, the last one is "commands, command palette".
+  It reads the `blocked` mark as an image named "blocked".
+  It reads the agent count and any "N need you" as their text.
+- In the LCARS look, VoiceOver reads the status bar's palette hint as a button.
+- In the LCARS look, after a click on an empty part of the status bar, typing goes to the focused pane.
+- In the LCARS look, after `pane.go` moves onto the status bar, typing goes to the focused pane.
+- In the LCARS look, after a click on the status bar's palette hint, the command palette keeps the keyboard.
+- In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab.
+- In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll.
+- In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab".
+  VoiceOver reads the same names for the two buttons.
+- In the LCARS look, the top bar has 8px at each side, 6px between bars and buttons, and a 30px wide + segment.
+  The left inset at the macOS window buttons is the exception.
+- In the LCARS look, at least 13px of `ansi11`, with the round end, follows +, also with more tabs than fit.

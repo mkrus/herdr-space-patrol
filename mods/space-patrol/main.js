@@ -15,7 +15,8 @@
 //   tabs          the right sidebar's tab strip (a stack's header)
 //   editorMenu    the editors for a pane's folder (popup, or dialog from the palette and E)
 //   pane          an LCARS pane's header (paneHead.js)
-//   part          the LCARS window frame: top, column or bottom (frame.js), and its top bar, tabs (bar.js)
+//   part          the LCARS window frame: top, column or bottom (frame.js), its top bar, tabs (bar.js),
+//                 and its status bar, status (statusBar.js)
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
@@ -905,6 +906,12 @@ export default class SpacesPlus extends View {
       const entry = widths.get(id);
       if (entry?.[key] !== size.width) { widths.set(id, { ...entry, [key]: size.width }); cx.notify(); }
     };
+  }
+
+  // A width that `keepWidth` kept, in the units of a style, or undefined before the first one.
+  measuredWidth(widths, id) {
+    const width = widths.get(id)?.width;
+    return width === undefined ? width : width / (settings().zoom || 1);
   }
 
   // The name in an LCARS title bar, on one line, with a tooltip when it is cut.
