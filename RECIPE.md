@@ -634,8 +634,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   A 2px `accent` line shows where it lands, and the dragged tab dims to 0.5 opacity.
   Both show only while the pointer is over another tab.
   In the LCARS look, the cap and each separator between tabs count as part of a tab.
-  In the standard look, each gap between tabs does.
   The line after the last tab does not.
+  In the standard look, each gap between tabs does.
   The LCARS top tab bar drags the same way.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
 - **New space dialog** (`cmd-n`): machine, folder (with Choose…), name, and "Pin" (on by default).
@@ -1340,7 +1340,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer.
 - In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
 - On both tab strips, the drop line and the dimming go when the pointer is over no tab.
-- In the LCARS look, on both tab strips, a release on a separator between tabs moves the dragged tab.
+- In the LCARS look, on both tab strips, a release on a separator that follows another tab moves the dragged tab there.
 - In the LCARS look, on both tab strips, a release on the line after the last tab, before + on the top bar, moves nothing.
 - In the LCARS look, a drag on the `ansi11` fill after + moves the window.
 - In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar.

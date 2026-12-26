@@ -113,8 +113,8 @@ export function barView(view, t) {
   const ids = tabs.map((tab) => tab.id);
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
   const dragged = ids.indexOf(view.pressed);
-  // No control takes the hover fill while a tab is dragged off its own place.
-  const dragging = view.pressed !== null && view.over !== view.pressed;
+  // + and the panel buttons take no hover fill while a tab is dragged.
+  const dragging = view.pressed !== null && (view.dragged || view.over !== view.pressed);
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
