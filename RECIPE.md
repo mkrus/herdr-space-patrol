@@ -230,6 +230,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With more tabs than fit, the tabs scroll, and none collapses to its icon.
       The cap, + and the bar's round end stay in place. **Not built**
     - A dragged tab dims to 0.5 opacity while the pointer is over another tab. **Not built**
+    - The close button's hit area is 24 by 24, around its 12px icon. **Not built**
+    - The 2px line before + stands outside the scroll, so it stays with +. **Not built**
+      It is the line that follows the last tab, so there is only one. **Not built**
+    - The + segment is 30px wide. **Not built**
+      At least 13px of tan, with the bar's round end, follows it. **Not built**
   - The Files and Changes buttons form a second, small tan bar, apart from the tabs' bar. **Not built**
     - Like the tabs' bar, it is 26px high. **Not built**
     - A 13px tan cap with a round end sits at each of its ends, like the cap of the tabs' bar. **Not built**
@@ -240,9 +245,25 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - An open button has `ansi11` text on `background`, like the shown tab. **Not built**
     - A closed button has `accent_foreground` text on tan, with the same hover as a tab not shown. **Not built**
     - Each button's icon takes the button's text color.
+    - Each segment keeps a 9px side padding, a 5px gap, a 13px icon and a 14px Antonio label.
   - The window buttons stay outside both tan bars. **Not built**
+  - The top bar has 8px side insets, and 6px between its bars and buttons. **Not built**
+    The left inset is larger only where the macOS window buttons need the room. **Not built**
   - Space Patrol's status bar (see "LCARS status bar") uses the same tan segmented style. **Not built**
-    TODO (design stage): the status bar's shape and the "N need you" color.
+    - It is one `ansi11` bar over the full width: machine, branch, agent count, free `ansi11` fill, then the palette hint. **Not built**
+    - It has a 13px cap with a round end at each end, and 2px `background` lines between segments. **Not built**
+    - It is 26px high, with 1px clear above and below in its block, and it has no top line. **Not built**
+    - It has 8px clear at its left and right, so it lines up with the panes. **Not built**
+    - Each segment has 10px of side padding. **Not built**
+    - Its text is 12px `accent_foreground`, bold for the machine, branch and count, and regular for the hint. **Not built**
+    - Its text is in the normal font, not Antonio, and keeps its case. **Not built**
+    - The 6px dot before the agent count is `accent_foreground` too. **Not built**
+    - The machine and branch icons are 13px. **Not built**
+    - A 6px gap separates the icon, dot, mark and text in a segment. **Not built**
+    - With a blocked agent, the count reads as the total, "·", the `blocked` mark, then "N need you". **Not built**
+      The mark sits on a `background` disc, the text is `accent_foreground`, and the dot stays before the total. **Not built**
+    - A free fill under 26px wide does not show. **Not built**
+      Then the hint follows the count after one 2px line, and the bar ends short of the right edge. **Not built**
   - The right sidebar's tabs sit on one tan `ansi11` bar, like a segmented button.
     - It replaces the underline of "Right sidebar tabs".
     - The bar has rounded ends and the strip's full width, with the tabs at its left.
@@ -652,6 +673,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The active tab has a close button.
   - A right-click on a tab opens Herdr's tab menu.
   - A + button opens Herdr's new menu.
+  - + has the tooltip "New tab", and the close button "Close tab". **Not built**
+    These are also the buttons' screen reader names. **Not built**
   - The wheel or a swipe switches tabs, and the active tab scrolls into view.
   - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
     Each space keeps its own choice of open panel, as with Herdr's tab bar.
@@ -667,9 +690,22 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - It shows the palette hint: the bound palette key and "commands", or "commands" with no key. **Not built**
     The hint reads as Herdr's `workspace-status` mod shows the same binding, such as "⇧⌘P" for the key on macOS. **Not built**
     A click on it opens the command palette. **Not built**
-    Under the pointer, it has an `accent` fill. **Not built**
-  - In a narrow window, the branch truncates first, and then the machine. **Not built**
-    The agent count and the palette hint stay. **Not built**
+    Under the pointer, it has an `accent` fill, which covers the bar's round right end. **Not built**
+  - In a narrow window, the bar gives way in these steps, each only when the one before is not enough: **Not built**
+    1. The branch truncates, and then the machine. **Not built**
+    2. The branch shows only its icon, then the machine does. **Not built**
+    3. The machine and branch segments go together. **Not built**
+    4. The hint shows only the key. With no key, it still reads "commands". **Not built**
+    5. The segment padding, the gap in a segment and the bar's side insets, left and right, go to 4px. **Not built**
+       The dot, the left cap and the round right end go. **Not built**
+    6. The hint goes. **Not built**
+  - A cut machine or branch keeps at least 36px of text, the ellipsis included. **Not built**
+    With less room, it shows only its icon. **Not built**
+    A name of 4 characters or fewer is never cut. **Not built**
+  - The agent count and "N need you" never shrink. **Not built**
+  - A cut or icon-only machine or branch has a tooltip with the full name. **Not built**
+  - Screen readers get "Machine: <name>" and "Branch: <name>" for these two segments. **Not built**
+    The hint's name is "<key> commands, command palette", or "commands, command palette" with no key. **Not built**
   - The standard look keeps Herdr's status bar.
 - **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
   It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
@@ -1294,10 +1330,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a drag on the `ansi11` fill after + moves the window. **Not built**
 - In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar. **Not built**
 - In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons. **Not built**
+- In the LCARS look, each Files or Changes segment has 9px side padding, a 13px icon, 5px, then a 14px Antonio label.
 - In the LCARS look, with only one of Files and Changes shown and its panel open, round `ansi11` caps show at both ends of the `background` button. **Not built**
 - In the LCARS look, with only one of Files and Changes shown, that bar has one segment. **Not built**
 - In the LCARS look, with Files and Changes in the tabs, the top bar has no second `ansi11` bar. **Not built**
-- In an LCARS layout with Space Patrol's status block, the status bar has `ansi11` segments. **Not built**
+- In a wide window, in an LCARS layout with Space Patrol's status block, the status bar is one full-width `ansi11` bar. **Not built**
+  From the left it has a round cap, machine, branch, agent count, free fill and hint, then a round cap. **Not built**
+  2px `background` lines separate the segments. **Not built**
 - In the LCARS look, Space Patrol's status bar shows the machine, the branch, the agent count and the palette hint. **Not built**
 - In the LCARS look, with a local space shown, Space Patrol's status bar reads "This computer", with the monitor icon. **Not built**
 - In the LCARS look, with a space on another machine shown, Space Patrol's status bar shows that machine's name and the server icon. **Not built**
@@ -1326,7 +1365,33 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   No tab collapses to its icon.
 - In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`. **Not built**
   A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer. **Not built**
-- In the LCARS look, the LCARS status bar's palette hint has an `accent` fill under the pointer. **Not built**
-- In the LCARS look, in a narrow window, Space Patrol's status bar cuts the branch before the machine, and keeps the count and hint. **Not built**
+- In the LCARS look, the LCARS status bar's palette hint has an `accent` fill under the pointer, its round end included. **Not built**
+- In the LCARS look, as the window narrows, Space Patrol's status bar cuts the branch, then the machine. **Not built**
+  Then the branch shows its icon only, then the machine, and then both segments go. **Not built**
+  Then the hint shows the key only. **Not built**
+  Then the padding, the gaps and both side insets go to 4px, and the dot and both round ends go. **Not built**
+  Then the hint goes. **Not built**
 - In demo mode, the LCARS status bar shows the demo's machine, branch and agents. **Not built**
   With the demo's web-app space shown, the branch is `feature/login`. **Not built**
+- In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes. **Not built**
+- In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut. **Not built**
+- In the LCARS look, with machine, branch and hint gone, a work column as wide as the count segment plus 8px shows it whole. **Not built**
+- In a wide window in the LCARS look, the status bar is 26px high, with 1px above and below. **Not built**
+  It has 8px clear at each side and no top line. **Not built**
+- In the LCARS look, the status bar's text is 12px `accent_foreground`, in the normal font, and keeps its case. **Not built**
+  The machine, branch and count are bold, and the hint is regular. **Not built**
+- In the LCARS look, the machine and branch icons are 13px, with 6px between an icon, dot or mark and its text. **Not built**
+- In the LCARS look, with a blocked agent, the status bar shows the `blocked` mark on a `background` disc before "1 needs you". **Not built**
+  The dot stays before the total. **Not built**
+- In the LCARS look, the status bar never shows a free fill narrower than 26px. **Not built**
+  Without the fill, the hint follows the count after one 2px line, and the bar ends short of the right edge. **Not built**
+- In the LCARS look, a cut or icon-only machine or branch shows its full name in a tooltip. **Not built**
+- In the LCARS look, VoiceOver reads the status bar's "Machine: <name>", "Branch: <name>" and "<key> commands, command palette". **Not built**
+  With no key bound, the last one is "commands, command palette". **Not built**
+- In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab. **Not built**
+- In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll. **Not built**
+- In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab". **Not built**
+  VoiceOver reads the same names for the two buttons. **Not built**
+- In the LCARS look, the top bar has 8px at each side, 6px between bars and buttons, and a 30px wide + segment. **Not built**
+  The left inset at the macOS window buttons is the exception. **Not built**
+- In the LCARS look, at least 13px of `ansi11`, with the round end, follows +, also with more tabs than fit. **Not built**
