@@ -720,6 +720,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Screen readers get "Machine: <name>" and "Branch: <name>" for these two items. **Not built**
     The `blocked` mark is an image named "blocked". **Not built**
     The hint's name is "<key> commands, command palette", or "commands, command palette" with no key. **Not built**
+    The hint is a button. **Not built**
   - The standard look keeps Herdr's status bar.
 - **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
   It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
@@ -1402,12 +1403,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   With the demo's web-app space shown, the branch is `feature/login`. **Not built**
 - In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes. **Not built**
 - In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut. **Not built**
-- In the LCARS look, with machine, branch and hint gone, a work column as wide as the two count items plus 16px shows both whole. **Not built**
+- In the LCARS look, with machine, branch and hint gone, both count items can still show whole. **Not built**
+  They do so in a work column as wide as the two items plus 16px. **Not built**
 - In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below. **Not built**
   It has 8px clear at each side and no top line. **Not built**
 - In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too. **Not built**
 - In the LCARS look, the machine is `ansi4`, the branch `ansi5`, the agent count `ansi11`, "N need you" `blocked` and the hint `accent`. **Not built**
-- In a wide window in the LCARS look, the status bar has 18px between items, and its first item starts 14px from the status block's edge, 6px inside the pane's left edge. **Not built**
+- In a wide window in the LCARS look, the status bar has 18px between items. **Not built**
+  Its first item starts 14px from the status block's edge, 6px inside the pane's left edge. **Not built**
 - In the LCARS look, the machine and branch icons are 14px in their item's color, with 5px between an icon or mark and its text. **Not built**
 - In the LCARS look, with a blocked agent, "1 needs you" is its own item, with the `blocked` mark before its text. **Not built**
   The mark is a 13px tile with a 4px radius and a 10px "!". **Not built**
