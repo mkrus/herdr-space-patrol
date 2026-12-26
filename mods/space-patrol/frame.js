@@ -4,13 +4,14 @@
 
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, focused, run, layout, checking, nextCommand } from "herdr";
+import { spaces, run, layout, checking, nextCommand } from "herdr";
 import { data } from "./store.js";
 import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
 import { switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { initBar, barView } from "./bar.js";
 import { statusView } from "./statusBar.js";
+import { focusTarget } from "./focus.js";
 import { label } from "./lcars.js";
 
 // The column's blocks are plain while the shown sidebar is a rail.
@@ -26,13 +27,6 @@ export function returnFocus(cx, target) {
       if (args) run("pane.focus", args);
     }
   });
-}
-
-// The pane or terminal that has the focus, as `pane.focus` takes it.
-export function focusTarget() {
-  const f = focused();
-  if (f?.pane) return { pane: f.pane };
-  return f?.terminal ? { terminal: f.terminal } : null;
 }
 
 export function initPart(view, part, cx) {

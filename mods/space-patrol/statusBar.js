@@ -7,7 +7,7 @@ import { LIVE } from "./agents.js";
 import { icon, mark } from "./ui.js";
 import { label } from "./lcars.js";
 import { paletteHint, agentCounts } from "./status.js";
-import { focusTarget } from "./frame.js";
+import { focusTarget } from "./focus.js";
 
 // The mod is focusable, so a click on the bar may give it the keyboard.
 function giveBackFocus() {

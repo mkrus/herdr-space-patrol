@@ -966,6 +966,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `tabDrag` in `panels.js` handles a tab drag, for the right strip and the top bar.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `statusBar.js`: the LCARS status bar, the `part` role's `status`.
+- `focus.js`: the focused pane or terminal, which a focusable copy gives the keyboard back to.
 - `status.js`: the status bar's palette hint and agent count texts, with no Herdr or gpui imports.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
   It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
@@ -1431,6 +1432,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It reads the `blocked` mark as an image named "blocked".
   It reads the agent count and any "N need you" as their text.
 - In the LCARS look, VoiceOver reads the status bar's palette hint as a button.
+- In the LCARS look, after a click on an empty part of the status bar, typing goes to the focused pane.
+- In the LCARS look, after `pane.go` moves onto the status bar, typing goes to the focused pane.
+- In the LCARS look, after a click on the status bar's palette hint, the command palette keeps the keyboard.
 - In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab.
 - In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll.
 - In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab".
