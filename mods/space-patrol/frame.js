@@ -28,15 +28,18 @@ export function returnFocus(cx, target) {
   });
 }
 
+// The pane or terminal that has the focus, as `pane.focus` takes it.
+export function focusTarget() {
+  const f = focused();
+  if (f?.pane) return { pane: f.pane };
+  return f?.terminal ? { terminal: f.terminal } : null;
+}
+
 export function initPart(view, part, cx) {
   view.role = "part";
   view.part = part;
   if (checking()) return;
-  returnFocus(cx, () => {
-    const f = focused();
-    if (f?.pane) return { pane: f.pane };
-    return f?.terminal ? { terminal: f.terminal } : null;
-  });
+  returnFocus(cx, focusTarget);
   if (!["column", "tabs", "status"].includes(part)) return;
   cx.spawn(async (cx) => {
     for (;;) {

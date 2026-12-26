@@ -725,6 +725,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The hint's name is "<key> commands, command palette", or "commands, command palette" with no key.
     The hint is a button.
   - The status bar keeps no keyboard focus.
+    A click on it gives the keyboard back to the focused pane.
   - The standard look keeps Herdr's status bar.
 - **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
   It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
@@ -1078,6 +1079,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
   A pane header copy does the same, for its own pane.
   It guards a click on the header.
+  The status bar guards a click on itself the same way.
 - `pane.go` does not stop on a pane header: in a stacked or side by side pair, it moves to the other pane.
   Right after a split, the first move up or left can do nothing, with Herdr's own header too.
 - In gpui, a number for `line_height` is a multiple of the text size, not pixels.
@@ -1410,8 +1412,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   With the demo's web-app space shown, the branch is `feature/login`.
 - In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes. **Not built**
 - In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut. **Not built**
-- In the LCARS look, take away the machine, branch and hint. **Not built**
-  In a work column as wide as the two count items plus 16px, both show whole. **Not built**
+- In the LCARS look, narrow the work column until the machine, branch and hint are gone. **Not built**
+  Both count items still show whole in a column as wide as the two items plus 16px. **Not built**
 - In the LCARS look, in a narrower work column, the status bar cuts "N need you" at its edge. **Not built**
   The agent count stays whole. **Not built**
 - In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below.
