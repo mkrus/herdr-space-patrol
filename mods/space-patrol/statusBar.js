@@ -7,13 +7,10 @@ import { LIVE } from "./agents.js";
 import { icon, mark } from "./ui.js";
 import { label } from "./lcars.js";
 import { paletteHint, agentCounts } from "./status.js";
-import { focusTarget } from "./focus.js";
+import { focusTarget, focusPane } from "./focus.js";
 
 // The mod is focusable, so a click on the bar may give it the keyboard.
-function giveBackFocus() {
-  const target = focusTarget();
-  if (target) run("pane.focus", target);
-}
+const giveBackFocus = () => focusPane(focusTarget());
 
 export function statusView(_view, t) {
   const demo = LIVE.demo;
@@ -30,6 +27,8 @@ export function statusView(_view, t) {
 
   return h_flex().id("status-bar").size_full().overflow_hidden().px(14).gap(18).items_center().bg(t.background)
     .on_click(giveBackFocus)
+    .on_mouse_up("right", giveBackFocus)
+    .on_mouse_up("middle", giveBackFocus)
     .child(named("status-machine", space?.machine ? "server" : "monitor", t.ansi4, "Machine", space?.machine ?? "This computer"))
     .when(Boolean(space?.branch), (el) => el.child(named("status-branch", "branch", t.ansi5, "Branch", space.branch)))
     .child(read("status-agents", t.ansi11, counts.agents).child(text(counts.agents)))

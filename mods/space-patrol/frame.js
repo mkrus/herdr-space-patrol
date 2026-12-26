@@ -4,30 +4,18 @@
 
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, run, layout, checking, nextCommand } from "herdr";
+import { spaces, layout, checking } from "herdr";
 import { data } from "./store.js";
 import { LIVE, demoChanged } from "./agents.js";
 import { find, onRail } from "./panels.js";
 import { switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { initBar, barView } from "./bar.js";
 import { statusView } from "./statusBar.js";
-import { focusTarget } from "./focus.js";
+import { focusTarget, returnFocus } from "./focus.js";
 import { label } from "./lcars.js";
 
 // The column's blocks are plain while the shown sidebar is a rail.
 const plain = () => onRail() && !find(layout(), "sidebar")?.hidden;
-
-// A focusable copy of this mod can get "focus", as from pane.go on an arm:
-// the keyboard goes back to the pane that `target` names.
-export function returnFocus(cx, target) {
-  cx.spawn(async () => {
-    for (;;) {
-      if (String(await nextCommand()).split(".").pop() !== "focus") continue;
-      const args = target();
-      if (args) run("pane.focus", args);
-    }
-  });
-}
 
 export function initPart(view, part, cx) {
   view.role = "part";

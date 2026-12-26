@@ -966,10 +966,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `tabDrag` in `panels.js` handles a tab drag, for the right strip and the top bar.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `statusBar.js`: the LCARS status bar, the `part` role's `status`.
-- `focus.js`: the focused pane or terminal, which a focusable copy gives the keyboard back to.
+- `focus.js`: how a focusable copy gives the keyboard back, to a named pane or the focused one.
 - `status.js`: the status bar's palette hint and agent count texts, with no Herdr or gpui imports.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
-  It waits for `"focus"` alone, with `returnFocus` from `frame.js`.
+  It waits for `"focus"` alone, with `returnFocus` from `focus.js`.
   `on_size_change` gives the widths of the header and the folder box.
   `paneHead.js` divides them by the zoom.
   `headCuts` in `head.js` then says which parts show.
