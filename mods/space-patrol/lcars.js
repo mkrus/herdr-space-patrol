@@ -11,7 +11,7 @@ export const label = (text, size) =>
 // A rail's bar ends square, so their right corners are square there too.
 export function rings(t, folded, rail) {
   return [[0, t.foreground], [2, t.background]].map(([inset, color]) => {
-    const ring = div().absolute().left(inset).right(inset).top(inset).h((folded ? 24 : 28) - 2 * inset).border_2().border_color(color);
+    const ring = div().absolute().left(inset).right(inset).top(inset).h((folded ? 26 : 30) - 2 * inset).border_2().border_color(color);
     const round = (folded ? 12 : 14) - inset, end = rail ? 0 : round;
     ring.rounded_tl(round).rounded_tr(end);
     return folded ? ring.rounded_bl(round).rounded_br(end) : ring;
@@ -48,19 +48,19 @@ export function cardHead(t, { id, color, folded, active, fold, title, cap, narro
   if (narrow) {
     // The shape is at least 28px wide, so a narrow part keeps its radius.
     const shape = div().top(0).left(0).min_w(28).bg(color);
-    return h_flex().id(`head-${id}`).relative().h(24)
-      .child(cutFrom(div().flex_1().min_w(narrow).h(24), folded ? shape.h(24).rounded_l(12) : shape.h(28).rounded_tl(14)))
-      .when(items.length > 0, (el) => el.child(h_flex().min_w(0).h(24).pl(2).gap(2).bg(t.background).children(items)))
+    return h_flex().id(`head-${id}`).relative().h(26)
+      .child(cutFrom(div().flex_1().min_w(narrow).h(26), folded ? shape.h(26).rounded_l(12) : shape.h(30).rounded_tl(14)))
+      .when(items.length > 0, (el) => el.child(h_flex().min_w(0).h(26).pl(2).gap(2).bg(t.background).children(items)))
       // Last, so its 24px area takes the pointer over a narrower part's gap.
       .child(div().absolute().top(0).left(0).child(fold));
   }
-  const part = () => div().flex_1().min_w(28).h(24);
+  const part = () => div().flex_1().min_w(28).h(26);
   const left = folded ? part().bg(color).rounded_l(12)
-    : cutFrom(part(), div().top(0).left(0).h(28).bg(color).rounded_tl(14));
-  return h_flex().id(`head-${id}`).relative().h(24)
+    : cutFrom(part(), div().top(0).left(0).h(30).bg(color).rounded_tl(14));
+  return h_flex().id(`head-${id}`).relative().h(26)
     .child(left.child(div().absolute().top(0).left(active && !folded ? 4 : 2).child(fold)))
-    .child(h_flex().min_w(0).h(24).px(4).gap(5).bg(t.background).children(items))
-    .child(cap ?? cutFrom(div().w(14).h(24).flex_none(), div().top(0).w(28).bg(color).rounded_r(12)));
+    .child(h_flex().min_w(0).h(26).px(4).gap(5).bg(t.background).children(items))
+    .child(cap ?? cutFrom(div().w(14).h(26).flex_none(), div().top(0).w(28).bg(color).rounded_r(12)));
 }
 
 // An open card's rows on the background, inside the elbow's spine, then its footer bar.

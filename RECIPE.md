@@ -95,10 +95,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Space boxes: a title bar, the rows, a footer line and a footer bar.
     - The rules here are for space cards only, "Other spaces" cards too.
       The one exception is the list padding on a rail, below.
-    - The title bar is 24px high, in the card color.
+    - The title bar is 26px high, as the top tab bar is, in the card color.
       It has a fold triangle at its left, then a gap on `background` with the title, then a rounded end.
       The title is in Antonio at 16.4px.
-      The name's baseline is 19px below the top of the bar.
+      The name's baseline is 20px below the top of the bar.
       At that size, the accents, cedillas and tails of Antonio's letters stay inside the bar.
       The rounded end is 14px wide with a 12px radius.
       The parts of the title bar are 4px apart.
@@ -118,7 +118,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       The globe of a space on another machine comes between the mark and the name.
       Its tooltip is "On <machine>".
     - A folded card is its title bar only, rounded at the left.
-      Its right end is a ⋯ button, 30 by 24px and round at the right, for the space menu.
+      Its right end is a ⋯ button, 30 by 26px and round at the right, for the space menu.
       It has no footer, + button or pin mark.
     - An open card's spine runs from the title bar down into the footer bar.
       The spine stays 10px wide on the active card and 5px on the others.
@@ -1039,7 +1039,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The sidebar has no brand row.
     The `top` arm shows Herdr's logo and "HERDR" at its right end, in Antonio on `background`.
     The top arm is 21px high, as high as the logo and the capitals.
-    The "Spaces" header has the search and sidebar buttons right of +.
+    The "Spaces" header is below the list, 28px high, level with the status bar.
+    +, search and the sidebar button follow the title, with no space between.
+    The list has 4px above the first card, which puts that card level with the top tab bar.
     On a rail it shows only +, and `»` unfolds.
   - The `top` arm and the top tab bar drag the window.
     The `bottom` arm does not.

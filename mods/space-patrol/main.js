@@ -878,7 +878,7 @@ export default class SpacesPlus extends View {
     const globe = s.machine && !thin && !(rail && folded && status)
       ? div().id(`machine-${s.id}`).flex_none().when(rail, (el) => el.mr(3)).text_color(t.foreground).tooltip(`On ${s.machine}`).child(svg(`mods/${MOD}/globe.svg`).size(12).flex_none())
       : null;
-    const cap = folded && !rail ? div().w(30).h(24).flex_none().bg(color).rounded_r(12).child(more(`more-${s.id}`, 15).rounded_r(12)) : null;
+    const cap = folded && !rail ? div().w(30).h(26).flex_none().bg(color).rounded_r(12).child(more(`more-${s.id}`, 15).rounded_r(12)) : null;
     const outline = this.cursorOn(`s:${s.id}`) ? rings(t, folded, rail) : [];
     const header = this.spaceTarget(cardHead(t, { id: s.id, color, folded, active: s.active, fold, cap,
       title: [status, globe, thin ? null : this.cardName(t, s)], narrow: rail ? (thin ? 20 : 24) : null }), s);
@@ -1180,24 +1180,26 @@ export default class SpacesPlus extends View {
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
       ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
     ];
+    const head = h_flex().h(look ? 28 : 31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
+        .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
+        .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
+        .when(!look, (el) => el.child(div().flex_1()))
+        .child(headButton("space-new", "plus", 14, "New space", () => this.openNewSpace()))
+        // The LCARS layout has no brand row to hold these.
+        .when(look && !this.rail, (el) => el
+          .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
+          .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar)));
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .on_scroll_wheel((e) => swipe(e))
       .on_size_change((_size, cx) => cx.notify())
       .size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().h(31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
-        .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
-        .when(this.hovering && this.sort?.live && !this.demo, (el) => el.child(this.pausedMark(t)))
-        .child(div().flex_1())
-        .child(headButton("space-new", "plus", 14, "New space", () => this.openNewSpace()))
-        // The LCARS layout has no brand row to hold these.
-        .when(look && !this.rail, (el) => el
-          .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
-          .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar))))
-      .child(v_flex().id("list").flex_1().min_h(0).px(tight ? 4 : 8).pt(2).pb(8).overflow_y_scrollbar()
+      .when(!look, (el) => el.child(head))
+      .child(v_flex().id("list").flex_1().min_h(0).px(tight ? 4 : 8).pt(look ? 4 : 2).pb(8).overflow_y_scrollbar()
         .on_hover((hovered, cx) => { this.hovering = hovered; cx.notify(); })
         .on_mouse_up("left", (_e, cx) => { if (this.pressed) { this.pressed = null; this.over = null; cx.notify(); } })
         .children(list))
+      .when(look, (el) => el.child(head))
       .when(this.rail, (el) => el.child(h_flex().h(28).flex_none().items_center().justify_center()
         .child(div().id("unfold").text_size(13).text_color(t.dim).hover((st) => st.text_color(t.foreground))
           .on_click(unfoldSidebar).child("»"))))
