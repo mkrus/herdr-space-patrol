@@ -112,7 +112,8 @@ A pinned space stays when its last terminal closes.
   `./install.sh` keeps an LCARS layout that you have.
   The mod gives that layout the new pane frame when it shows, unless you changed the frame.
   An LCARS layout that you have also gets the mod's status bar, in place of Herdr's.
-  The mod replaces Herdr's status bar only once in each layout, and only in a block with the id `status`, no props and a height of 28px.
+  The mod replaces Herdr's status bar only once in each layout.
+  It does so only in a block with the id `status`, no props and a height of 28px.
   It checks the block when the layout first shows with the mod's sidebar, after a few seconds.
   A block that does not match then is never replaced under that layout name.
   If Herdr loses or refuses the change, Herdr's status bar stays, and the mod does not try again.
