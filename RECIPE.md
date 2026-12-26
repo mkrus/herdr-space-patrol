@@ -735,8 +735,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - No check runs while a "Look" change waits.
   - It replaces only a block with the id `status`, mod `workspace-status`, no props and a height of 28px.
     It changes only the block's content, and keeps every other key.
-  - A name is done at its first check, unless another `layout.set` holds its replacement back.
+  - A name is done at its first check, unless a hold keeps its replacement back.
     Space Patrol then checks it again.
+    Only two sends start a hold: a "Look" change's panels, and a status change.
+    The hold stops other sends from the same tree, for 2 seconds.
     A check that finds no block to replace makes the name done too.
     For a replacement, Space Patrol marks the name done in the same step that sends `layout.set`.
     So a `layout.set` that is lost or refused leaves Herdr's status bar.
