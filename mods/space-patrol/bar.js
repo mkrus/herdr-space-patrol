@@ -7,14 +7,16 @@ import { spaces, panes, run, openOverlay, window, shared, layout, settings } fro
 import { LIVE } from "./agents.js";
 import { find, readPaneIcons, paneProgram } from "./panels.js";
 import { mark, programIcon, leadPane, tabLabel } from "./ui.js";
-import { label as caps, disc } from "./lcars.js";
+import { label as caps, disc, roundEnd } from "./lcars.js";
 import { MOD } from "./store.js";
 
 // Which panel each space has open, apart from the choice in Herdr's `tabs` mod.
 const CHOICES = "bar.panels";
 
 export function initBar(view, cx) {
-  view.pressed = null; // the tab held down (a drag)
+  view.pressed = null; // the index of the tab held down (a drag)
+  view.over = null; // the index of the tab it is over
+  view.dragged = false; // it has been over another tab
   view.scroll = ScrollHandle.new();
   view.wheel = { acc: 0, steps: 0, at: 0, last: 0 };
   try { view.choices = JSON.parse(localStorage.getItem(CHOICES) ?? "{}") ?? {}; } catch { view.choices = {}; }
@@ -36,9 +38,9 @@ function around() {
 // The profile column and the sidebar are left of the bar.
 function leftPadding(root) {
   const w = window();
-  if (w?.platform !== "macos" || w.titlebar !== "none" || w.fullscreen || !root?.traffic_lights) return 10;
+  if (w?.platform !== "macos" || w.titlebar !== "none" || w.fullscreen || !root?.traffic_lights) return 8;
   const width = (id) => { const node = find(root, id); return node?.hidden ? 0 : node?.size?.px ?? 0; };
-  return Math.max(10, (root.traffic_lights[0] + 64) / settings().zoom - width("column") - width("sidebar"));
+  return Math.max(8, (root.traffic_lights[0] + 64) / settings().zoom - width("column") - width("sidebar"));
 }
 
 function showPanel(id) {
@@ -107,9 +109,27 @@ export function barView(view, t) {
   // A press on a control does not drag the window. In demo mode, tabs act on nothing.
   const stop = (_e, cx) => cx.stop_propagation();
   const act = (fn) => (_e, cx) => { cx.stop_propagation(); if (!LIVE.demo) fn(); };
-  const button = (id, child, action) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(13)
-    .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
-    .on_mouse_down("left", stop).on_click(action).child(child);
+
+  // A drag of a tab: over, and dropped on, the tab at `i`. The cap stands for the first one.
+  const dragEnd = (cx) => {
+    if (view.pressed === null) return;
+    view.pressed = null;
+    view.over = null;
+    cx.notify();
+  };
+  const dragOver = (i) => (e, cx) => {
+    if (view.pressed === null) return;
+    // Released outside the bar: the drag is over.
+    if (e.pressed_button !== "left") dragEnd(cx);
+    else if (view.over !== i) { view.over = i; view.dragged ||= i !== view.pressed; cx.notify(); }
+  };
+  const drop = (i) => (_e, cx) => {
+    const from = view.pressed;
+    dragEnd(cx);
+    if (!LIVE.demo && from !== null && from !== i && tabs[from]) run("tab.move", { id: tabs[from].id, index: i + 1 });
+  };
+
+  const line = () => div().w(2).h(26).flex_none().bg(t.background);
 
   const ps = demo ? demo.panes() : panes();
   const item = (tab, i) => {
@@ -118,59 +138,96 @@ export function barView(view, t) {
     const program = lead?.mod === MOD ? null : paneProgram(lead);
     const name = tabLabel(tab, lead);
     const on = tab.active;
-    const ink = on ? t.accent_foreground : t.muted;
+    const ink = on ? t.ansi11 : t.accent_foreground;
     const status = ["working", "blocked", "done"].includes(tab.status) ? mark(t, tab.status, `tab-${tab.id}`) : null;
-    return h_flex().id(`tab-${tab.id}`).h(29).px(13).gap(7).flex_none().items_center().rounded(15).text_size(12.8)
+    // Dragged over: a line where it would land, on the left when it moves left.
+    const aimed = view.pressed !== null && view.pressed !== i && view.over === i;
+    const left = aimed && view.pressed > i;
+    // The line is accent only where it touches the shown tab.
+    const touches = on || (active >= 0 && i === active + (left ? 1 : -1));
+    const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
+      .text_size(12.8).font_bold()
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
-      .border_1().border_color(on ? t.accent : t.dim).text_color(ink)
-      .when(on, (el) => el.bg(t.accent).font_bold())
-      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+      .bg(on ? t.background : t.ansi11).text_color(ink)
+      .when(!on && !(view.pressed !== null && view.dragged), (el) => el.hover((s) => s.bg(t.accent)))
+      .when(view.pressed === i && view.over !== null && view.over !== i, (el) => el.opacity(0.5))
+      .when(aimed, (el) => el.child(div().absolute().top(2).bottom(2).w(4).bg(touches ? t.accent : t.background)
+        .when(left, (el) => el.left(0)).when(!left, (el) => el.right(0))))
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
         view.pressed = i;
+        view.over = i;
+        view.dragged = false;
         if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
       })
-      .on_mouse_up("left", act(() => {
-        const from = view.pressed;
-        view.pressed = null;
-        if (from !== null && from !== i) run("tab.move", { id: tabs[from].id, index: i + 1 });
-        else run("tab.select", { id: tab.id });
-      }))
+      .on_mouse_move(dragOver(i))
+      .on_mouse_up("left", (e, cx) => {
+        if (view.pressed !== null && view.pressed !== i) return drop(i)(e, cx);
+        dragEnd(cx);
+        if (!LIVE.demo) run("tab.select", { id: tab.id });
+      })
       .on_mouse_down("right", act(() => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } })))
       .when(Boolean(program?.icon), (el) => el.child(programIcon({ ...t, foreground: ink }, program, 14)))
       .child(div().max_w(170).truncate().child(tab.zoomed ? `${name} Z` : name))
-      .when(Boolean(status), (el) => el.child(on ? disc(t, status) : status))
-      .when(on, (el) => el.child(div().id(`close-${tab.id}`).flex_none().on_mouse_down("left", stop)
+      .when(Boolean(status), (el) => el.child(disc(t, status)))
+      // A 24px hit area that takes the room of 16px.
+      .when(on, (el) => el.child(h_flex().id(`close-${tab.id}`).size(24).mx(-4).flex_none().items_center().justify_center()
+        .role("button").accessibility_label("Close tab").tooltip("Close tab")
+        .on_mouse_down("left", stop)
         .on_click(act(() => run("tab.close", { id: tab.id })))
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
+    // One scroll child per tab, for scroll_to_item. The last tab's line is outside the scroll.
+    return h_flex().flex_none().child(el).when(i < tabs.length - 1, (row) => row.child(line()));
   };
 
-  const panelButton = (id, title, art) => {
+  const tabBar = h_flex().flex_1().min_w(0).h(26)
+    .child(roundEnd(t, "left", div().id("tab-cap").on_mouse_move(dragOver(0)).on_mouse_up("left", drop(0))))
+    // As wide as its tabs, and narrower when they don't fit. A scrollbar would cover the names.
+    .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
+      .on_size_change((_size, cx) => { reveal(); cx.notify(); })
+      .children(tabs.map(item)))
+    .when(tabs.length > 0, (el) => el.child(line()))
+    .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
+      .bg(t.ansi11).text_color(t.accent_foreground).font_bold().hover((s) => s.bg(t.accent))
+      .role("button").accessibility_label("New tab").tooltip("New tab")
+      .on_mouse_down("left", stop)
+      .on_click(act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+      .child("+"))
+    // The rest of the bar, which drags the window.
+    .child(h_flex().flex_1().min_w(13)
+      .child(div().flex_1().h(26).bg(t.ansi11))
+      .child(roundEnd(t, "right")));
+
+  const panelButton = ([id, title, art]) => {
     const on = state.open === id;
-    return h_flex().id(`panel-${id}`).h(26).px(9).gap(5).flex_none().items_center().rounded(13)
-      .border_2().border_color(on ? t.accent : t.ansi5).text_color(on ? t.accent_foreground : t.foreground)
-      .when(on, (el) => el.bg(t.accent))
-      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+    return h_flex().id(`panel-${id}`).h(26).px(9).gap(5).flex_none().items_center()
+      .bg(on ? t.background : t.ansi11).text_color(on ? t.ansi11 : t.accent_foreground)
+      .when(!on, (el) => el.hover((s) => s.bg(t.accent)))
       .on_mouse_down("left", stop)
       .on_click(() => showPanel(on ? null : id))
       .child(svg(art).size(13).flex_none())
       .child(caps(title, 14));
   };
+  const panelButtons = [["files", "Files", "mods/files/file.svg"], ["changes", "Changes", "mods/changes/changes.svg"]]
+    .filter(([id]) => state.enabled.includes(id));
+  const panelBar = () => h_flex().flex_none().h(26)
+    .child(roundEnd(t, "left"))
+    .children(panelButtons.flatMap((b, i) => (i ? [line(), panelButton(b)] : [panelButton(b)])))
+    .child(roundEnd(t, "right"));
 
   const w = window(), windows = w?.platform === "windows";
-  const windowButton = (id, art, text, command) =>
-    button(id, windows ? svg(`mods/tabs/${art}.svg`).size(16) : text, () => run(command));
+  const windowButton = (id, art, text, command) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(13)
+    .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
+    .on_mouse_down("left", stop).on_click(() => run(command))
+    .child(windows ? svg(`mods/tabs/${art}.svg`).size(16) : text);
 
-  return h_flex().size_full().min_w(0).px(10).pl(state.left).gap(6).items_center().bg(t.chrome)
-    .on_mouse_up("left", () => { view.pressed = null; })
+  return h_flex().size_full().min_w(0).px(8).pl(state.left).gap(6).items_center().bg(t.chrome)
+    .on_mouse_move((e, cx) => { if (e.pressed_button !== "left") dragEnd(cx); })
+    .on_mouse_up("left", (_e, cx) => dragEnd(cx))
     .on_scroll_wheel((e) => wheel(view, e))
-    .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(4).overflow_x_scrollbar().track_scroll(view.scroll)
-      .on_size_change((_size, cx) => { reveal(); cx.notify(); })
-      .children(tabs.map(item)))
-    .child(button("tab-new", "+", act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))))
-    .when(state.enabled.includes("files"), (el) => el.child(panelButton("files", "Files", "mods/files/file.svg")))
-    .when(state.enabled.includes("changes"), (el) => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
+    .child(tabBar)
+    .when(panelButtons.length > 0, (el) => el.child(panelBar()))
     .when(Boolean(w?.buttons), (el) => el
       .child(windowButton("minimize", "win-min", "−", "window.minimize"))
       .child(windowButton("maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))

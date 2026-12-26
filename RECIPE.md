@@ -208,47 +208,47 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - While the left sidebar is a rail, the column draws plain color blocks, with no profiles and no ⋯ button.
     - With the left sidebar hidden, the column stays.
     - A two-finger horizontal swipe over the column switches profiles, as over the sidebar.
-  - The top bar's tabs are an exact copy of the right sidebar's tab strip, below, on one tan `ansi11` bar. **Not built**
-    - The bar is 26px high, with rounded ends and a tan cap before the first tab. **Not built**
-      A tab dropped on the cap moves first. **Not built**
-    - The shown tab has `ansi11` text on `background`, and no `accent` fill. **Not built**
-      The other tabs have `accent_foreground` text. **Not built**
-    - A 2px `background` line separates one tab from the next, and one also follows the last tab. **Not built**
-    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text. **Not built**
-      While a tab is dragged, no tab gets that fill. **Not built**
-    - The drop line is that of the right strip, 4px, `accent` where it touches the shown tab, else `background`. **Not built**
-    - A status mark on a tab sits on a `background` disc. **Not built**
+  - The top bar's tabs are an exact copy of the right sidebar's tab strip, below, on one tan `ansi11` bar.
+    - The bar is 26px high, with rounded ends and a tan cap before the first tab.
+      A tab dropped on the cap moves first.
+    - The shown tab has `ansi11` text on `background`, and no `accent` fill.
+      The other tabs have `accent_foreground` text.
+    - A 2px `background` line separates one tab from the next, and one also follows the last tab.
+    - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text.
+      While a tab is dragged, no tab gets that fill.
+    - The drop line is that of the right strip, 4px, `accent` where it touches the shown tab, else `background`.
+    - A status mark on a tab sits on a `background` disc.
     - Tab names stay 12.8px.
-    - All tab names are bold, not only the shown one. **Not built**
+    - All tab names are bold, not only the shown one.
     - The close button and the zoom "Z" take the tab's text color.
     - Full-color program icons, such as Claude's and Codex's, keep their own colors.
       Tinted program icons take the tab's text color.
-    - The + button is on the same bar as the tabs, right after the last tab. **Not built**
-      It has the tabs' `accent_foreground` text and `accent` hover fill. **Not built**
-    - With few tabs, the bar fills the free width, with tan after +. **Not built**
-      A drag on the tan after + moves the window. **Not built**
+    - The + button is on the same bar as the tabs, right after the last tab.
+      It has the tabs' `accent_foreground` text and `accent` hover fill.
+    - With few tabs, the bar fills the free width, with tan after +.
+      A drag on the tan after + moves the window.
     - With more tabs than fit, the tabs scroll, and none collapses to its icon.
-      The cap, + and the bar's round end stay in place. **Not built**
-    - A dragged tab dims to 0.5 opacity while the pointer is over another tab. **Not built**
-    - The close button's hit area is 24 by 24, around its 12px icon. **Not built**
-    - The 2px line before + stands outside the scroll, so it stays with +. **Not built**
-      It is the line that follows the last tab, so there is only one. **Not built**
-    - The + segment is 30px wide. **Not built**
-      At least 13px of tan, with the bar's round end, follows it. **Not built**
-  - The Files and Changes buttons form a second, small tan bar, apart from the tabs' bar. **Not built**
-    - Like the tabs' bar, it is 26px high. **Not built**
-    - A 13px tan cap with a round end sits at each of its ends, like the cap of the tabs' bar. **Not built**
-      So it keeps its shape when its only button is open. **Not built**
-    - A 2px `background` line separates the two buttons. **Not built**
-    - When only one button shows, the bar has one segment. **Not built**
-    - With no button to show, there is no second bar. **Not built**
-    - An open button has `ansi11` text on `background`, like the shown tab. **Not built**
-    - A closed button has `accent_foreground` text on tan, with the same hover as a tab not shown. **Not built**
+      The cap, + and the bar's round end stay in place.
+    - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
+    - The close button's hit area is 24 by 24, around its 12px icon.
+    - The 2px line before + stands outside the scroll, so it stays with +.
+      It is the line that follows the last tab, so there is only one.
+    - The + segment is 30px wide.
+      At least 13px of tan, with the bar's round end, follows it.
+  - The Files and Changes buttons form a second, small tan bar, apart from the tabs' bar.
+    - Like the tabs' bar, it is 26px high.
+    - A 13px tan cap with a round end sits at each of its ends, like the cap of the tabs' bar.
+      So it keeps its shape when its only button is open.
+    - A 2px `background` line separates the two buttons.
+    - When only one button shows, the bar has one segment.
+    - With no button to show, there is no second bar.
+    - An open button has `ansi11` text on `background`, like the shown tab.
+    - A closed button has `accent_foreground` text on tan, with the same hover as a tab not shown.
     - Each button's icon takes the button's text color.
     - Each segment keeps a 9px side padding, a 5px gap, a 13px icon and a 14px Antonio label.
-  - The window buttons stay outside both tan bars. **Not built**
-  - The top bar has 8px side insets, and 6px between its bars and buttons. **Not built**
-    The left inset is larger only where the macOS window buttons need the room. **Not built**
+  - The window buttons stay outside both tan bars.
+  - The top bar has 8px side insets, and 6px between its bars and buttons.
+    The left inset is larger only where the macOS window buttons need the room.
   - Space Patrol's status bar (see "LCARS status bar") uses the same tan segmented style. **Not built**
     - It is one `ansi11` bar over the full width: machine, branch, agent count, free `ansi11` fill, then the palette hint. **Not built**
     - It has a 13px cap with a round end at each end, and 2px `background` lines between segments. **Not built**
@@ -673,8 +673,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - The active tab has a close button.
   - A right-click on a tab opens Herdr's tab menu.
   - A + button opens Herdr's new menu.
-  - + has the tooltip "New tab", and the close button "Close tab". **Not built**
-    These are also the buttons' screen reader names. **Not built**
+  - + has the tooltip "New tab", and the close button "Close tab".
+    These are also the buttons' screen reader names.
   - The wheel or a swipe switches tabs, and the active tab scrolls into view.
   - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
     Each space keeps its own choice of open panel, as with Herdr's tab bar.
@@ -941,6 +941,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `mirrored`, in the same store, says that the LCARS look has had a copy.
 - `lcars.js`: the shapes and type of the LCARS look.
   `cardHead`, `cardBody` and `footBar` draw a space box's shapes.
+  `roundEnd` draws the round end of the tan bars.
   `lcarsCard` in `main.js` fills them and adds the handlers.
 - `frame.js`: the `part` role, which draws the LCARS arms and profile column.
 - `paneHead.js`: the `pane` role, an LCARS pane's header, with Herdr's `pane` props.
@@ -954,6 +955,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
+  Each scroll child is a tab and the line after it, so `scroll_to_item` finds the shown tab.
+  The last tab's line is outside the scroll, before +.
+  The scroll box has no scrollbar, which would cover the tab names.
 - `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
 - `ui.js`: the status marks, program icons and tab names that both looks draw.
 - `demo.js`: made-up data drawn while `space-patrol.demo` is on, in the sidebar and in the home tab.
@@ -1317,23 +1321,23 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the accents of "É" and "Å" and the tails of "Ç" and "Q" show whole, inside the title bar.
 - In the LCARS look, a right-click on each footer button, and on a folded card's ⋯, opens the space menu.
 - In the LCARS look on a 76px rail, the pointer on a branch or folder line shows its tooltip.
-- In the LCARS look, the top tabs sit on one `ansi11` bar with round ends, as the right tab strip does. **Not built**
-  2px `background` lines separate the tabs. **Not built**
-- In the LCARS look, the shown top tab has `ansi11` text on `background`, with no `accent` fill. **Not built**
-- In the LCARS look, a hovered top tab that is not shown has an `accent` fill, but not while a tab is dragged. **Not built**
-- In the LCARS look, a top tab dropped on the bar's round start moves first. **Not built**
-- In the LCARS look, the top bar's drop line is 4px, `accent` where it touches the shown tab, else `background`. **Not built**
-- In the LCARS look, a working, blocked or done mark on a top tab sits on a `background` disc. **Not built**
-- In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it. **Not built**
-- In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer. **Not built**
-- In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab. **Not built**
-- In the LCARS look, a drag on the `ansi11` fill after + moves the window. **Not built**
-- In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar. **Not built**
-- In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons. **Not built**
+- In the LCARS look, the top tabs sit on one `ansi11` bar with round ends, as the right tab strip does.
+  2px `background` lines separate the tabs.
+- In the LCARS look, the shown top tab has `ansi11` text on `background`, with no `accent` fill.
+- In the LCARS look, a hovered top tab that is not shown has an `accent` fill, but not while a tab is dragged.
+- In the LCARS look, a top tab dropped on the bar's round start moves first.
+- In the LCARS look, the top bar's drop line is 4px, `accent` where it touches the shown tab, else `background`.
+- In the LCARS look, a working, blocked or done mark on a top tab sits on a `background` disc.
+- In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it.
+- In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer.
+- In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
+- In the LCARS look, a drag on the `ansi11` fill after + moves the window.
+- In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar.
+- In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons.
 - In the LCARS look, each Files or Changes segment has 9px side padding, a 13px icon, 5px, then a 14px Antonio label.
-- In the LCARS look, with only one of Files and Changes shown and its panel open, round `ansi11` caps show at both ends of the `background` button. **Not built**
-- In the LCARS look, with only one of Files and Changes shown, that bar has one segment. **Not built**
-- In the LCARS look, with Files and Changes in the tabs, the top bar has no second `ansi11` bar. **Not built**
+- In the LCARS look, with only one of Files and Changes shown and its panel open, round `ansi11` caps show at both ends of the `background` button.
+- In the LCARS look, with only one of Files and Changes shown, that bar has one segment.
+- In the LCARS look, with Files and Changes in the tabs, the top bar has no second `ansi11` bar.
 - In a wide window, in an LCARS layout with Space Patrol's status block, the status bar is one full-width `ansi11` bar. **Not built**
   From the left it has a round cap, machine, branch, agent count, free fill and hint, then a round cap. **Not built**
   2px `background` lines separate the segments. **Not built**
@@ -1357,14 +1361,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   This holds also for a copy made after a put-back. **Not built**
 - An LCARS layout with no status block stays without one. **Not built**
 - In the standard look, the status bar is Herdr's.
-- In the LCARS look, all top tab names are 12.8px and bold, not only the shown one. **Not built**
+- In the LCARS look, all top tab names are 12.8px and bold, not only the shown one.
 - In the LCARS look, a top tab's close button and "Z" have the tab's text color.
 - In the LCARS look, the Claude and Codex icons on a top tab keep their own colors, and tinted icons take the text color.
-- In the LCARS look, with few tabs, + is right after the last tab, and the `ansi11` fill takes the free width. **Not built**
-- In the LCARS look, with more tabs than fit, a scroll leaves the cap, + and the bar's round end in place. **Not built**
+- In the LCARS look, with few tabs, + is right after the last tab, and the `ansi11` fill takes the free width.
+- In the LCARS look, with more tabs than fit, a scroll leaves the cap, + and the bar's round end in place.
   No tab collapses to its icon.
-- In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`. **Not built**
-  A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer. **Not built**
+- In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`.
+  A closed one has `accent_foreground` text and icon on `ansi11`, and an `accent` fill under the pointer.
 - In the LCARS look, the LCARS status bar's palette hint has an `accent` fill under the pointer, its round end included. **Not built**
 - In the LCARS look, as the window narrows, Space Patrol's status bar cuts the branch, then the machine. **Not built**
   Then the branch shows its icon only, then the machine, and then both segments go. **Not built**
@@ -1388,10 +1392,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a cut or icon-only machine or branch shows its full name in a tooltip. **Not built**
 - In the LCARS look, VoiceOver reads the status bar's "Machine: <name>", "Branch: <name>" and "<key> commands, command palette". **Not built**
   With no key bound, the last one is "commands, command palette". **Not built**
-- In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab. **Not built**
-- In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll. **Not built**
-- In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab". **Not built**
-  VoiceOver reads the same names for the two buttons. **Not built**
-- In the LCARS look, the top bar has 8px at each side, 6px between bars and buttons, and a 30px wide + segment. **Not built**
-  The left inset at the macOS window buttons is the exception. **Not built**
-- In the LCARS look, at least 13px of `ansi11`, with the round end, follows +, also with more tabs than fit. **Not built**
+- In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab.
+- In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll.
+- In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab".
+  VoiceOver reads the same names for the two buttons.
+- In the LCARS look, the top bar has 8px at each side, 6px between bars and buttons, and a 30px wide + segment.
+  The left inset at the macOS window buttons is the exception.
+- In the LCARS look, at least 13px of `ansi11`, with the round end, follows +, also with more tabs than fit.

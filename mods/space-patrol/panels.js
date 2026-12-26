@@ -8,7 +8,7 @@ import { h_flex } from "gpui-base";
 import { layout, panes, run, shared, setShared, settings, readTextFile, appHome } from "herdr";
 import { MOD } from "./store.js";
 import { lcars, KEPT } from "./look.js";
-import { label as caps, cutFrom } from "./lcars.js";
+import { label as caps, roundEnd } from "./lcars.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
@@ -409,11 +409,9 @@ export function tabStrip(t, view) {
   // The LCARS padding gives way to the keyboard frame, so the tabs don't move.
   if (look) strip.pl(keyed ? 2 : 4).pr(keyed ? 6 : 8).items_center();
   else strip.px(4).gap(2).items_end();
-  // The bar's round left end, 13px wide.
-  const cap = look && cutFrom(
-    div().id("tab-cap").w(13).h(26).flex_none()
-      .on_mouse_move(dragOver(children[0]?.id)).on_mouse_up("left", drop(children[0]?.id)),
-    div().left(0).w(26).h(26).rounded_l(13).bg(t.ansi11));
+  // The bar's round left end.
+  const cap = look && roundEnd(t, "left", div().id("tab-cap")
+    .on_mouse_move(dragOver(children[0]?.id)).on_mouse_up("left", drop(children[0]?.id)));
   return strip
     .when(!keyed, (el) => el.bg(t.chrome).when(!look, (el) => el.border_b(1).border_color(t.border)))
     // With the keyboard: framed and tinted in the accent color.

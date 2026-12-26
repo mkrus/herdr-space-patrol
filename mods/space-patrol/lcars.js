@@ -21,6 +21,12 @@ export function rings(t, folded, rail) {
 // GPUI limits a corner radius to half the shorter side, so a thin part is cut from a bigger shape.
 export const cutFrom = (box, shape) => box.relative().overflow_hidden().child(shape.absolute().right(0).bottom(0));
 
+// The 13px round end of a tan segmented bar, cut from `box`. `side` is "left" or "right".
+export function roundEnd(t, side, box = div()) {
+  const shape = div().w(26).h(26).bg(t.ansi11);
+  return cutFrom(box.w(13).h(26).flex_none(), side === "left" ? shape.left(0).rounded_l(13) : shape.rounded_r(13));
+}
+
 // A card's title bar: `fold` in its left part, `title` in the gap, then `cap` or a rounded end.
 // An open card's left part starts the elbow.
 // On a rail, `narrow` is the left part's least width, and the bar has no end.
