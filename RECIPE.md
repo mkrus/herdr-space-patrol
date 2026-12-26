@@ -724,7 +724,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The `blocked` mark is an image named "blocked".
     The hint's name is "<key> commands, command palette", or "commands, command palette" with no key.
     The hint is a button.
-  - The status bar takes no keyboard focus.
+  - The status bar keeps no keyboard focus.
   - The standard look keeps Herdr's status bar.
 - **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
   It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
@@ -1074,7 +1074,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
 - A `<mod>.<command>` reaches every copy that waits on `nextCommand()`, so only the sidebar acts on commands.
   The sidebar wakes the strip through a promise in `panels.js`, which the copies share; `focus()` can't run in `render`.
-- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm or the profile column.
+- `focusable` in `mod.json` covers every copy, so `pane.go` can stop on an arm, the profile column or the status bar.
   Each of those copies waits for `"focus"` alone, and gives the keyboard back to the pane with `pane.focus`.
   A pane header copy does the same, for its own pane.
   It guards a click on the header.
