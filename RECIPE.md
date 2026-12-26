@@ -256,6 +256,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - It has no bar, fill, caps, round ends or lines, and no item has a background.
     - All its text is 18px bold Antonio in capitals, machine and branch names too.
       This is an exception to "Labels are in Antonio", where branches keep their case.
+    - Names and the palette key can have letters that Antonio lacks.
+      A fallback font draws them.
     - The machine is `ansi4`, the branch `ansi5`, the agent count `ansi11`, "N need you" `blocked` and the hint `accent`.
     - Its items are 26px high, with 1px clear above and below in its block, and it has no top line.
     - 18px separates the items.
@@ -721,6 +723,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The `blocked` mark is an image named "blocked".
     The hint's name is "<key> commands, command palette", or "commands, command palette" with no key.
     The hint is a button.
+  - The status bar takes no keyboard focus.
   - The standard look keeps Herdr's status bar.
 - **LCARS status bar update**: in installed LCARS layouts, Space Patrol puts its status block in place of Herdr's. **Not built**
   It checks every shown layout with the LCARS marker, copies included, by the layout's name. **Not built**
@@ -1406,8 +1409,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   With the demo's web-app space shown, the branch is `feature/login`.
 - In the LCARS look, with no palette key bound, the narrow status bar's hint still reads "commands" until it goes. **Not built**
 - In the LCARS look, a cut branch or machine never has less than 36px of text, and `main` is never cut. **Not built**
-- In the LCARS look, with machine, branch and hint gone, both count items can still show whole. **Not built**
-  They do so in a work column as wide as the two items plus 16px. **Not built**
+- In the LCARS look, take away the machine, branch and hint. **Not built**
+  In a work column as wide as the two count items plus 16px, both show whole. **Not built**
+- In the LCARS look, in a narrower work column, the status bar cuts "N need you" at its edge. **Not built**
+  The agent count stays whole. **Not built**
 - In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below.
   It has 8px clear at each side and no top line.
 - In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too.
@@ -1421,6 +1426,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, VoiceOver reads the status bar's "Machine: <name>", "Branch: <name>" and "<key> commands, command palette".
   With no key bound, the last one is "commands, command palette".
   It reads the `blocked` mark as an image named "blocked".
+- In the LCARS look, VoiceOver reads the status bar's palette hint as a button.
 - In the LCARS look, a click up to 11px above, below or beside the center of a tab's close icon closes the tab.
 - In the LCARS look, with more tabs than fit, one 2px `background` line stays before + while the tabs scroll.
 - In the LCARS look, + shows the tooltip "New tab", and a tab's close button "Close tab".
