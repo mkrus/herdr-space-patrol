@@ -415,7 +415,8 @@ export function tabStrip(t, view) {
     const short = compact && !on && Boolean(art);
     // Dragged over: a line where it would land, on the left when it moves left.
     const aim = drag.aim(c.id), left = aim === "left";
-    const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none();
+    const el = h_flex().id(`tab-${c.id}`).relative().gap(6).items_center().flex_none()
+      .role("tab").accessibility_label(title(c));
     if (look) el.h(26).px(short ? 6 : 12).bg(on ? t.background : t.ansi11)
       .text_color(on ? t.ansi11 : t.accent_foreground)
       .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)));

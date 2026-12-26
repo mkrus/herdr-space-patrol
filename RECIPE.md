@@ -636,8 +636,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   In the LCARS look, the cap and each separator between tabs count as part of a tab.
   The line after the last tab does not.
   In the standard look, each gap between tabs does.
-  The LCARS top tab bar drags the same way.
   The new order is saved in the layout with `layout.set`, so a shipped layout keeps its order.
+  A screen reader gets each one as a tab, named by its title.
 - **New space dialog** (`cmd-n`): machine, folder (with Choose…), name, and "Pin" (on by default).
   The new space joins the active profile.
   Spaces made elsewhere on this computer join the active profile too.
@@ -677,11 +677,15 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
   - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks".
   - A click selects a tab, a double-click renames it, and a drag moves it.
+    The drag looks and aims as in "Right sidebar tabs".
   - The active tab has a close button.
   - A right-click on a tab opens Herdr's tab menu.
   - A + button opens Herdr's new menu.
   - + has the tooltip "New tab", and the close button "Close tab".
     These are also the buttons' screen reader names.
+  - A screen reader gets each tab as a tab, and its status mark as an image named by the status.
+    Files, Changes and the window buttons are buttons.
+    The window buttons are named "Minimize", "Maximize" and "Close".
   - The wheel or a swipe switches tabs, and the active tab scrolls into view.
   - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
     Each space keeps its own choice of open panel, as with Herdr's tab bar.

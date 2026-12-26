@@ -126,6 +126,7 @@ export function barView(view, t) {
     const aim = drag.aim(tab.id);
     const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
       .text_size(12.8).font_bold()
+      .role("tab").accessibility_label(tab.zoomed ? `${name} Z` : name)
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
@@ -146,7 +147,7 @@ export function barView(view, t) {
       .on_mouse_down("right", act(() => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } })))
       .when(Boolean(program?.icon), (el) => el.child(programIcon({ ...t, foreground: ink }, program, 14)))
       .child(div().max_w(170).truncate().child(tab.zoomed ? `${name} Z` : name))
-      .when(Boolean(status), (el) => el.child(disc(t, status)))
+      .when(Boolean(status), (el) => el.child(disc(t, status).id(`tab-status-${tab.id}`).role("image").accessibility_label(tab.status)))
       // A 24px hit area that takes the room of 16px.
       .when(on, (el) => el.child(h_flex().id(`close-${tab.id}`).size(24).mx(-4).flex_none().items_center().justify_center()
         .role("button").accessibility_label("Close tab").tooltip("Close tab")
@@ -184,6 +185,7 @@ export function barView(view, t) {
     const on = state.open === id;
     return h_flex().id(`panel-${id}`).h(26).px(9).gap(5).flex_none().items_center()
       .bg(on ? t.background : t.ansi11).text_color(on ? t.ansi11 : t.accent_foreground)
+      .role("button").accessibility_label(title)
       .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .on_mouse_down("left", stop)
       .on_click(() => showPanel(on ? null : id))
@@ -198,9 +200,10 @@ export function barView(view, t) {
     .child(roundEnd(t, "right"));
 
   const w = window(), windows = w?.platform === "windows";
-  const windowButton = (id, art, text, command) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(13)
+  const windowButton = (id, name, art, text, command) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(13)
     .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
     .on_mouse_down("left", stop).on_click(() => run(command))
+    .role("button").accessibility_label(name)
     .child(windows ? svg(`mods/tabs/${art}.svg`).size(16) : text);
 
   return h_flex().size_full().min_w(0).px(8).pl(state.left).gap(6).items_center().bg(t.chrome)
@@ -210,7 +213,7 @@ export function barView(view, t) {
     .child(tabBar)
     .when(panelButtons.length > 0, (el) => el.child(panelBar()))
     .when(Boolean(w?.buttons), (el) => el
-      .child(windowButton("minimize", "win-min", "−", "window.minimize"))
-      .child(windowButton("maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))
-      .child(windowButton("close-window", "win-close", svg("mods/pane/close.svg").size(13), "window.close")));
+      .child(windowButton("minimize", "Minimize", "win-min", "−", "window.minimize"))
+      .child(windowButton("maximize", "Maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))
+      .child(windowButton("close-window", "Close", "win-close", svg("mods/pane/close.svg").size(13), "window.close")));
 }
