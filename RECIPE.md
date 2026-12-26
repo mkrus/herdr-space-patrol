@@ -1030,7 +1030,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - `top`, `column` and `bottom` are three more Space Patrol blocks, each with a `part` prop.
     `top` is 29px high, `bottom` is 18px high, and `column` is 72px wide.
   - The arms and the column use `accent`, `ansi4`, `ansi5`, `ansi6`, `ansi9`, `ansi11` and `ansi12`.
-  - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 42px high, in place of Herdr's `tabs` mod.
+  - The `tabs` block is Space Patrol too, with the `part` prop `tabs`, 30px high, in place of Herdr's `tabs` mod.
   - The `status` block is Space Patrol too, with the `part` prop `status`, in place of Herdr's `workspace-status` mod.
     The status bar fits in the block's 28px.
   - Only the sidebar copy checks and updates the status block.
