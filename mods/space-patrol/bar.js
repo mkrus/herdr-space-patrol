@@ -120,7 +120,7 @@ export function barView(view, t) {
   // A drop on the home tab lands just before it, so it aims at the last other tab.
   const last = rest[rest.length - 1]?.id;
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); },
-    last ?? pinned?.id);
+    last);
 
   // `i` is the tab's index in `rest`, or `rest.length` for the home tab.
   const tabElement = (tab, i) => {
@@ -140,7 +140,7 @@ export function barView(view, t) {
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
-      .when(!on && !drag.dragging && !(fixed && view.pressed !== null), (el) => el.hover((s) => s.bg(t.accent)))
+      .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .when(drag.dims(tab.id), (el) => el.opacity(0.5))
       .when(Boolean(aim), (el) => el.child(dropLine(t, aim === "left", i, active)))
       .on_mouse_down("left", (e, cx) => {

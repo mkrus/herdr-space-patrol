@@ -249,6 +249,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The home tab is inside the tan bar, just before its round end, with a 2px `background` line on its left.
     - With more tabs than fit, the home tab stays fixed, and only the other tabs scroll.
     - The home tab cannot be dragged.
+      A press on it, then a release on another tab, selects that tab.
     - A tab dropped on the home tab lands just before it in tab order.
     - With more tabs than fit, a drag over the home tab scrolls to the last other tab, if the dragged tab would move.
     - While a tab is over the home tab, the drop line shows where it lands, after the last other tab and before +.
