@@ -103,6 +103,11 @@ A pinned space stays when its last terminal closes.
   This applies to the LCARS top bar too.
   The column hides when its last panel goes, and shows again when a panel comes back.
   A column that you hid stays hidden.
+- **Top tab bar.**
+  In the shipped layout, the mod draws the top bar in Herdr's style.
+  The **+** button follows the last tab, and a pinned space's home tab sits at the far right.
+  `./install.sh` keeps a layout that you have.
+  To get this bar there, set the `tabs` block's `content` to `{ "mod": "space-patrol", "props": { "part": "tabs" } }`.
 - **LCARS look.**
   A second look, inspired by the computer screens of Star Trek.
   It has its own colors on black, the same in light and dark mode, for panels and terminals.

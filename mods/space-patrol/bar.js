@@ -1,4 +1,4 @@
-// The LCARS top bar, in place of Herdr's `tabs` mod and with its behavior:
+// The top bar of both looks, in place of Herdr's `tabs` mod and with its behavior:
 // the shown space's tabs, +, the Files and Changes buttons and the window buttons.
 // A pinned space's home tab stands apart, after +.
 
@@ -11,9 +11,11 @@ import { homeTab } from "./launch.js";
 import { icon, mark, programIcon, leadPane, tabLabel } from "./ui.js";
 import { label as caps, disc, roundEnd, separator, dropLine } from "./lcars.js";
 import { MOD } from "./store.js";
+import { lcars } from "./look.js";
 
 // Which panel each space has open, apart from the choice in Herdr's `tabs` mod.
 const CHOICES = "bar.panels";
+const PANELS = [["files", "Files", "mods/files/file.svg"], ["changes", "Changes", "mods/changes/changes.svg"]];
 
 export function initBar(view, cx) {
   view.pressed = null; // the id of the tab held down (a drag)
@@ -122,58 +124,68 @@ export function barView(view, t) {
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); },
     last);
 
-  // `i` is the tab's index in `rest`, or `rest.length` for the home tab.
-  const tabElement = (tab, i) => {
-    const fixed = tab.id === pinned?.id;
+  // What a tab shows and does, in both looks.
+  const describe = (tab) => {
     const lead = leadPane(ps.filter((p) => p.tab === tab.id));
     // The home tab's saucer is for its pane header only.
     const program = lead?.mod === MOD ? null : paneProgram(lead);
     const name = tabLabel(tab, lead);
+    const status = ["working", "blocked", "done"].includes(tab.status) ? mark(t, tab.status, `tab-${tab.id}`) : null;
+    return { program, name, status, shownName: tab.zoomed ? `${name} Z` : name };
+  };
+  const wire = (el, tab, i, shownName) => el
+    .role("tab").accessibility_label(shownName).aria_selected(tab.active)
+    // A rename or a mark on this or an earlier tab can push the active one out.
+    .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
+    .when(drag.dims(tab.id), (el) => el.opacity(0.5))
+    .on_mouse_down("left", (e, cx) => {
+      cx.stop_propagation();
+      if (tab.id !== pinned?.id) drag.press(tab.id);
+      if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
+    })
+    .on_mouse_up("left", (_e, cx) => {
+      // Another tab's drag ends on this one's slot.
+      if (view.pressed !== null && view.pressed !== tab.id) return;
+      drag.end(cx);
+      if (!LIVE.demo) run("tab.select", { id: tab.id });
+    })
+    .on_mouse_down("right", act(() => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } })));
+  const closeButton = (tab, color) => h_flex().id(`close-${tab.id}`).size(24).mx(-4).flex_none().items_center().justify_center()
+    .role("button").accessibility_label("Close tab").tooltip("Close tab")
+    .on_mouse_down("left", stop)
+    .on_click(act(() => run("tab.close", { id: tab.id })))
+    .child(svg("mods/pane/close.svg").size(12).text_color(color));
+  // Show where the tab will land, if it would move.
+  const aimHome = () => { if (last && view.pressed !== last) view.scroll.scroll_to_item(rest.length - 1); };
+  const newMenu = () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
+  if (!lcars()) return standardBar(view, t, { tabs, rest, pinned, active, reveal, state, drag, stop, act, describe, wire, closeButton, aimHome, newMenu });
+
+  // `i` is the tab's index in `rest`, or `rest.length` for the home tab.
+  const tabElement = (tab, i) => {
+    const fixed = tab.id === pinned?.id;
+    const { program, status, shownName } = describe(tab);
     const on = tab.active;
     const ink = on ? t.ansi11 : t.accent_foreground;
-    const status = ["working", "blocked", "done"].includes(tab.status) ? mark(t, tab.status, `tab-${tab.id}`) : null;
     // Dragged over: a line where it would land, on the left when it moves left.
     const aim = drag.aim(tab.id);
     const el = h_flex().id(`tab-${tab.id}`).relative().h(26).px(12).gap(6).flex_none().items_center()
       .text_size(12.8).font_bold()
-      .role("tab").accessibility_label(tab.zoomed ? `${name} Z` : name).aria_selected(tab.active)
-      // A rename or a mark on this or an earlier tab can push the active one out.
-      .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
       .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
-      .when(drag.dims(tab.id), (el) => el.opacity(0.5))
-      .when(Boolean(aim), (el) => el.child(dropLine(t, aim === "left", i, active)))
-      .on_mouse_down("left", (e, cx) => {
-        cx.stop_propagation();
-        if (!fixed) drag.press(tab.id);
-        if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
-      })
-      .on_mouse_up("left", (_e, cx) => {
-        // Another tab's drag ends on this one's slot.
-        if (view.pressed !== null && view.pressed !== tab.id) return;
-        drag.end(cx);
-        if (!LIVE.demo) run("tab.select", { id: tab.id });
-      })
-      .on_mouse_down("right", act(() => openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } })))
+      .when(Boolean(aim), (el) => el.child(dropLine(t, aim === "left", i, active)));
+    return wire(el, tab, i, shownName)
       .when(Boolean(program?.icon), (el) => el.child(programIcon({ ...t, foreground: ink }, program, 14)))
-      .child(div().max_w(170).truncate().child(tab.zoomed ? `${name} Z` : name))
+      .child(div().max_w(170).truncate().child(shownName))
       .when(Boolean(status), (el) => el.child(disc(t, status).id(`tab-status-${tab.id}`).role("image").accessibility_label(tab.status)))
       // A 24px hit area that takes the room of 16px.
-      .when(on, (el) => el.child(h_flex().id(`close-${tab.id}`).size(24).mx(-4).flex_none().items_center().justify_center()
-        .role("button").accessibility_label("Close tab").tooltip("Close tab")
-        .on_mouse_down("left", stop)
-        .on_click(act(() => run("tab.close", { id: tab.id })))
-        .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
-    return el;
+      .when(on, (el) => el.child(closeButton(tab, ink)));
   };
   // One scroll child per tab, for scroll_to_item.
   // The last scrolling tab's line is outside the scroll.
   // The slot is the drag target, so the line after a tab counts as that tab.
   const item = (tab, i) => drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
     .child(tabElement(tab, i)).when(i < rest.length - 1, (row) => row.child(separator(t)));
-  const homeSlot = () => drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), "home",
-    // Show where the tab will land, if it would move.
-    () => { if (last && view.pressed !== last) view.scroll.scroll_to_item(rest.length - 1); })
+  const homeSlot = () => drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), "home", aimHome)
     .child(separator(t)).child(tabElement(pinned, rest.length));
 
   const tabBar = h_flex().flex_1().min_w(0).h(26)
@@ -189,7 +201,7 @@ export function barView(view, t) {
       .bg(t.ansi11).when(!drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .role("button").accessibility_label("New tab").tooltip("New tab")
       .on_mouse_down("left", stop)
-      .on_click(act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+      .on_click(act(newMenu))
       .child(icon("plus", 13).text_color(t.accent_foreground)))
     // The tan after +, which drags the window.
     .child(div().flex_1().h(26).bg(t.ansi11).when(Boolean(pinned), (el) => el.min_w(13)))
@@ -207,8 +219,7 @@ export function barView(view, t) {
       .child(svg(art).size(13).flex_none())
       .child(caps(title, 14));
   };
-  const panelButtons = [["files", "Files", "mods/files/file.svg"], ["changes", "Changes", "mods/changes/changes.svg"]]
-    .filter(([id]) => state.enabled.includes(id));
+  const panelButtons = PANELS.filter(([id]) => state.enabled.includes(id));
   const panelBar = () => h_flex().flex_none().h(26)
     .child(roundEnd(t, "left"))
     .children(panelButtons.flatMap((b, i) => (i ? [separator(t), panelButton(b)] : [panelButton(b)])))
@@ -226,6 +237,63 @@ export function barView(view, t) {
     .on_scroll_wheel((e) => wheel(view, e))
     .child(tabBar)
     .when(panelButtons.length > 0, (el) => el.child(panelBar()))
+    .when(Boolean(w?.buttons), (el) => el
+      .child(windowButton("minimize", "Minimize", "win-min", "−", "window.minimize"))
+      .child(windowButton("maximize", "Maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))
+      .child(windowButton("close-window", "Close", "win-close", svg("mods/pane/close.svg").size(13), "window.close")));
+}
+
+// The standard look, drawn as Herdr's `tabs` mod draws its bar.
+function standardBar(view, t, { tabs, rest, pinned, active, reveal, state, drag, stop, act, describe, wire, closeButton, aimHome, newMenu }) {
+  const tabElement = (tab, i) => {
+    const { program, status, shownName } = describe(tab);
+    const on = tab.active;
+    const aim = drag.aim(tab.id);
+    const el = h_flex().id(`tab-${tab.id}`).relative().h(29).px(10).gap(7).rounded(7).flex_none().items_center().text_size(12.8)
+      .border(1).border_color(on ? t.border : t.chrome).bg(on ? t.raised : t.chrome).text_color(on ? t.foreground : t.muted)
+      .when(!drag.dragging, (el) => el.hover((s) => s.bg(t.hover)))
+      // The drop line sits in the gap beside the tab.
+      .when(Boolean(aim), (el) => el.child(div().absolute().top(4).bottom(4).w(2).bg(t.accent)
+        .when(aim === "left", (el) => el.left(-3)).when(aim !== "left", (el) => el.right(-3))));
+    return wire(el, tab, i, shownName)
+      .when(Boolean(program?.icon), (el) => el.child(programIcon({ ...t, foreground: t.muted }, program, 14)))
+      .child(div().max_w(170).truncate().child(shownName))
+      .when(Boolean(status), (el) => el.child(status.id(`tab-status-${tab.id}`).role("image").accessibility_label(tab.status)))
+      .when(on, (el) => el.child(closeButton(tab, t.dim)));
+  };
+  const button = (id, name, art, action) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(6)
+    .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
+    .on_mouse_down("left", stop).on_click(action)
+    .role("button").accessibility_label(name)
+    .child(art);
+  const panelButton = ([id, title, art]) => {
+    const on = state.open === id;
+    return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12)
+      .bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
+      .role("button").accessibility_label(title)
+      .hover((s) => s.bg(t.hover))
+      .on_mouse_down("left", stop)
+      .on_click(() => showPanel(on ? null : id))
+      .child(svg(art).size(14).flex_none())
+      .child(title);
+  };
+  const w = window(), windows = w?.platform === "windows";
+  const windowButton = (id, name, art, text, command) =>
+    button(id, name, windows ? svg(`mods/tabs/${art}.svg`).size(16) : text, () => run(command));
+
+  return drag.root(h_flex().size_full().min_w(0).px(10).pl(Math.max(10, state.left)).gap(3).items_center()
+    .bg(t.chrome).border_b(1).border_color(t.border))
+    .on_scroll_wheel((e) => wheel(view, e))
+    // As wide as its tabs, and narrower when they don't fit.
+    .child(h_flex().id("tab-scroll").min_w(0).h_full().items_center().gap(3).overflow_x_scroll().track_scroll(view.scroll)
+      .on_size_change((_size, cx) => { reveal(); cx.notify(); })
+      .children(rest.map((tab, i) => drag.target(tabElement(tab, i), tab.id))))
+    .child(button("tab-new", "New tab", "+", act(newMenu)).tooltip("New tab"))
+    // The room after +, which drags the window.
+    .child(div().flex_1().min_w(13).h_full())
+    .when(Boolean(pinned), (el) => el.child(drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), "home", aimHome)
+      .child(tabElement(pinned, rest.length))))
+    .children(PANELS.filter(([id]) => state.enabled.includes(id)).map(panelButton))
     .when(Boolean(w?.buttons), (el) => el
       .child(windowButton("minimize", "Minimize", "win-min", "−", "window.minimize"))
       .child(windowButton("maximize", "Maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))
