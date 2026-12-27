@@ -252,15 +252,17 @@ function standardBar(view, t, { tabs, rest, pinned, active, reveal, state, drag,
     const el = h_flex().id(`tab-${tab.id}`).relative().h(29).px(10).gap(7).rounded(7).flex_none().items_center().text_size(12.8)
       .border(1).border_color(on ? t.border : t.chrome).bg(on ? t.raised : t.chrome).text_color(on ? t.foreground : t.muted)
       .when(!drag.dragging, (el) => el.hover((s) => s.bg(t.hover)))
-      // The drop line sits in the gap beside the tab.
+      // The scroll box would clip a drop line outside the tab.
       .when(Boolean(aim), (el) => el.child(div().absolute().top(4).bottom(4).w(2).bg(t.accent)
-        .when(aim === "left", (el) => el.left(-3)).when(aim !== "left", (el) => el.right(-3))));
+        .when(aim === "left", (el) => el.left(0)).when(aim !== "left", (el) => el.right(0))));
     return wire(el, tab, i, shownName)
       .when(Boolean(program?.icon), (el) => el.child(programIcon({ ...t, foreground: t.muted }, program, 14)))
       .child(div().max_w(170).truncate().child(shownName))
       .when(Boolean(status), (el) => el.child(status.id(`tab-status-${tab.id}`).role("image").accessibility_label(tab.status)))
       .when(on, (el) => el.child(closeButton(tab, t.dim)));
   };
+  const slot = (tab, i, key, aimed) => drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), key, aimed)
+    .child(tabElement(tab, i));
   const button = (id, name, art, action) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(6)
     .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
     .on_mouse_down("left", stop).on_click(action)
@@ -287,12 +289,11 @@ function standardBar(view, t, { tabs, rest, pinned, active, reveal, state, drag,
     // As wide as its tabs, and narrower when they don't fit.
     .child(h_flex().id("tab-scroll").min_w(0).h_full().items_center().gap(3).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
-      .children(rest.map((tab, i) => drag.target(tabElement(tab, i), tab.id))))
+      .children(rest.map((tab, i) => slot(tab, i, tab.id))))
     .child(button("tab-new", "New tab", "+", act(newMenu)).tooltip("New tab"))
     // The room after +, which drags the window.
     .child(div().flex_1().min_w(13).h_full())
-    .when(Boolean(pinned), (el) => el.child(drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), "home", aimHome)
-      .child(tabElement(pinned, rest.length))))
+    .when(Boolean(pinned), (el) => el.child(slot(pinned, rest.length, "home", aimHome)))
     .children(PANELS.filter(([id]) => state.enabled.includes(id)).map(panelButton))
     .when(Boolean(w?.buttons), (el) => el
       .child(windowButton("minimize", "Minimize", "win-min", "−", "window.minimize"))
