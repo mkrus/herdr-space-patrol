@@ -216,6 +216,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The shown tab has `ansi11` text on `background`, and no `accent` fill.
       The other tabs have `accent_foreground` text.
     - A 2px `background` line separates one tab from the next, and one also follows the last tab.
+      With a home tab, that line follows the last other tab, and none follows the home tab.
     - A tab not shown, under the pointer, has an `accent` fill and `accent_foreground` text.
       While a tab is dragged, no tab gets that fill.
     - The drop line is that of the right strip, 4px, `accent` where it touches the shown tab, else `background`.
@@ -225,20 +226,38 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - The close button and the zoom "Z" take the tab's text color.
     - Full-color program icons, such as Claude's and Codex's, keep their own colors.
       Tinted program icons take the tab's text color.
-    - The + button is on the same bar as the tabs, right after the last tab.
+    - The + button is on the same bar as the tabs, right after the last tab that is not the home tab.
       It has the tabs' `accent_foreground` text and `accent` hover fill.
     - With few tabs, the bar fills the free width, with tan after +.
       A drag on the tan after + moves the window.
     - With more tabs than fit, the tabs scroll, and none collapses to its icon.
       The cap, + and the bar's round end stay in place.
     - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
+      Over the home tab, a tab already last before it does not dim.
     - While a tab is dragged, + and the Files and Changes buttons get no `accent` fill.
     - A drag onto the cap scrolls the tabs to the first one.
     - The close button's hit area is 24 by 24, around its 12px icon.
     - The 2px line before + stands outside the scroll, so it stays with +.
-      It is the line that follows the last tab, so there is only one.
+      It is the line that follows the last tab that is not the home tab.
+      The home tab has its own line, on its left.
     - The + segment is 30px wide.
-      At least 13px of tan, with the bar's round end, follows it.
+      With no home tab, at least 13px of tan, with the bar's round end, follows it.
+      With a home tab, at least 13px of tan stays between + and the home tab's line, and a drag there moves the window.
+      The round end then follows the home tab.
+    - A pinned space's home tab sits at the far right end of the tabs' bar, set apart from the other tabs.
+    - It comes after + and the empty tan, and before the Files, Changes and window buttons.
+    - The home tab is inside the tan bar, just before its round end, with a 2px `background` line on its left.
+    - With more tabs than fit, the home tab stays fixed, and only the other tabs scroll.
+    - The home tab cannot be dragged.
+      A press on it, then a release on another tab, selects that tab.
+    - A tab dropped on the home tab lands just before it in tab order.
+    - With more tabs than fit, a drag over the home tab scrolls to the last other tab, if the dragged tab would move.
+    - While a tab is over the home tab, the drop line shows where it lands, after the last other tab and before +.
+    - Over the home tab, a tab that is already last before it does not move, so it shows no drop line.
+    - A release on the home tab's 2px line counts as a release on the home tab.
+    - The round end after the home tab is not a drop target.
+    - Click, status mark, close button, right-click menu and double-click rename work on the home tab as on the others.
+    - A space with only the home tab still shows it at the far right.
   - The Files and Changes buttons form a second, small tan bar, apart from the tabs' bar.
     - Like the tabs' bar, it is 26px high.
     - A 13px tan cap with a round end sits at each of its ends, like the cap of the tabs' bar.
@@ -739,7 +758,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
   - A tab shows a status mark when working, blocked or done, with the shapes of "Status marks".
   - A click selects a tab, a double-click renames it, and a drag moves it.
-    The drag looks and aims as in "Right sidebar tabs".
+    The drag looks and aims as in "Right sidebar tabs", but the home tab cannot be dragged.
   - The active tab has a close button.
   - A right-click on a tab opens Herdr's tab menu.
   - A + button opens Herdr's new menu.
@@ -750,6 +769,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     Files, Changes and the window buttons are buttons.
     The window buttons are named "Minimize", "Maximize" and "Close".
   - The wheel or a swipe switches tabs, and the active tab scrolls into view.
+    The home tab is always in view, since it does not scroll.
   - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
     Each space keeps its own choice of open panel, as with Herdr's tab bar.
     This choice is apart from the one in Herdr's tab bar, so each look has its own.
@@ -1141,6 +1161,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
   Each scroll child is a tab and the line after it, so `scroll_to_item` finds the shown tab.
   The last tab's line is outside the scroll, before +.
+  With a home tab, this is the last other tab's line.
+  The home tab is not a scroll child.
   The scroll box has no scrollbar, which would cover the tab names.
 - `profiles.js`: the profile switch, swipe, counts and visit history that the profile bar and column share.
 - `ui.js`: the status marks, program icons and tab names that both looks draw.
@@ -1408,6 +1430,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, section headers and buttons are in Antonio capitals, and a tab named `web-app` reads `web-app`.
 - In the LCARS look, working, blocked and done marks differ by shape in the cards and the top bar.
 - In the LCARS top bar, a double-click renames a tab, a drag moves it, and the close button closes the active tab.
+  A drag on the home tab moves no tab.
 - In the LCARS top bar, a right-click on a tab opens Herdr's tab menu, and + opens its new menu.
 - With more tabs than fit, the wheel or a swipe switches tabs, and the active tab stays in view.
 - A tab with a zoomed pane reads "Z" after its name.
@@ -1530,12 +1553,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it.
 - In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer.
 - In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
+  It does not dim when it is already last before the home tab and the pointer is over the home tab.
 - On both tab strips, the drop line and the dimming go when the pointer is over no tab.
 - In the LCARS look, on both tab strips, a release on a separator that follows another tab moves the dragged tab there.
 - In the LCARS look, + and the Files and Changes buttons get no `accent` fill while a tab is dragged.
 - In the LCARS look, a drag onto the top bar's cap scrolls the tabs to the first one.
 - In the standard look, on the right tab strip, a release on the gap after another tab moves the dragged tab there.
 - In the LCARS look, on both tab strips, a release on the line after the last tab, before + on the top bar, moves nothing.
+  In a pinned space's top bar, this is the line after the last tab that is not the home tab.
 - In the LCARS look, a drag on the `ansi11` fill after + moves the window.
 - In the LCARS look, the Files and Changes buttons, when shown, sit on a second small `ansi11` bar.
 - In the LCARS look, that bar is 26px high with round ends, and a 2px `background` line separates its two buttons.
@@ -1570,7 +1595,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, all top tab names are 12.8px and bold, not only the shown one.
 - In the LCARS look, a top tab's close button and "Z" have the tab's text color.
 - In the LCARS look, the Claude and Codex icons on a top tab keep their own colors, and tinted icons take the text color.
-- In the LCARS look, with few tabs, + is right after the last tab, and the `ansi11` fill takes the free width.
+- In the LCARS look, with few tabs, + is right after the last tab that is not the home tab.
+  The `ansi11` fill takes the free width, and a pinned space's home tab follows the fill.
 - In the LCARS look, with more tabs than fit, a scroll leaves the cap, + and the bar's round end in place.
   No tab collapses to its icon.
 - In the LCARS look, an open Files or Changes button has `ansi11` text and icon on `background`.
@@ -1615,4 +1641,21 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   VoiceOver reads the same names for the two buttons.
 - In the LCARS look, the top bar has 8px at each side, 6px between bars and buttons, and a 30px wide + segment.
   The left inset at the macOS window buttons is the exception.
-- In the LCARS look, at least 13px of `ansi11`, with the round end, follows +, also with more tabs than fit.
+- In the LCARS look, with no home tab, at least 13px of `ansi11`, with the round end, follows +,
+  also with more tabs than fit.
+- In the LCARS look, in a pinned space, at least 13px of `ansi11` is between + and the home tab's line,
+  also with more tabs than fit.
+  The round end follows the home tab.
+- In the LCARS look, a pinned space's home tab is at the right end of the tabs' bar, after + and the empty `ansi11`.
+- In the LCARS look, the Files, Changes and window buttons that show are right of the home tab.
+- In the LCARS look, the home tab is inside the tabs' `ansi11` bar, between a 2px `background` line and the round end.
+- In the LCARS look, with more tabs than fit, the other tabs scroll and the home tab stays fixed.
+- In the LCARS look, a tab dropped on the home tab lands just before it in tab order.
+- In the LCARS look, a tab over the home tab shows the drop line before +, or none if it would not move.
+- In the LCARS look, with more tabs than fit, a drag over the home tab scrolls to the end and shows the drop line.
+  This is for a dragged tab that would move.
+- In the LCARS look, a release on the home tab's line acts as one on the home tab.
+- In the LCARS look, a release on the round end after the home tab moves no tab.
+- In the LCARS look, the home tab takes a click, right-click and double-click as other tabs do.
+- In the LCARS look, the home tab shows its status mark, and its close button when shown, as other tabs do.
+- In the LCARS look, a space with only the home tab shows it at the far right.

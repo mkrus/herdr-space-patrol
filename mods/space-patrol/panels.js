@@ -390,9 +390,10 @@ function moveTab(stackId, from, to) {
 
 // A tab drag, for both tab strips.
 // `ids` are the tabs in order, and `move(from, to)` puts one in another's place.
-// A drag target is a tab id, or "cap" for the first tab.
-export function tabDrag(view, ids, move) {
-  const idOf = (key) => (key === "cap" ? ids[0] : key);
+// A drag target is a tab id, "cap" for the first tab, or "home" for `beforeHome`,
+// the tab that a drop on the home tab aims at.
+export function tabDrag(view, ids, move, beforeHome) {
+  const idOf = (key) => (key === "cap" ? ids[0] : key === "home" ? beforeHome : key);
   const end = (cx) => {
     if (view.pressed === null) return;
     view.pressed = null;

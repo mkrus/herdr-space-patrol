@@ -108,6 +108,7 @@ A pinned space stays when its last terminal closes.
   It has its own colors on black, the same in light and dark mode, for panels and terminals.
   Arms frame the window, spaces show as colored cards, and the profiles are blocks in a left column.
   The mod draws its own top tab bar there, with the tabs and + on a tan bar.
+  A pinned space's home tab sits at the far right of that bar.
   With "Files and Changes in the tabs" off, their buttons are on a second small tan bar.
   It draws its own status bar too, in colored capitals on black.
   That bar shows the machine, the branch and the number of agents, and how many need you.
