@@ -18,11 +18,16 @@ export const PENDING = "space-patrol.pending";
 // { id, kind: "newTab" | "programTab", space, argv?, name? },
 // or { id, kind: "openEditor", space, editor, folder, path }.
 export const REQUEST = "space-patrol.request";
-// Claude sessions that ended, newest first, per space: { spaceId: [{ session, title, cwd, dir, at }] }.
+// Claude and Vibe sessions that ended, newest first, per space: { spaceId: [{ app?, session, title, cwd, dir, at }] }.
 export const CLOSED = "space-patrol.closed";
-export const CLOSED_MAX = 5;
+const CLOSED_MAX = 5;
 export const closedAll = () => shared(CLOSED) ?? {};
 export const closedIn = (spaceId) => closedAll()[spaceId] ?? [];
+export function addClosed(spaceId, entry) {
+  const all = { ...closedAll() };
+  all[spaceId] = [{ ...entry, at: Date.now() }, ...(all[spaceId] ?? []).filter((e) => e.session !== entry.session)].slice(0, CLOSED_MAX);
+  setShared(CLOSED, all);
+}
 export function forgetClosed(spaceId, session) {
   const all = { ...closedAll() };
   all[spaceId] = (all[spaceId] ?? []).filter((e) => e.session !== session);

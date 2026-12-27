@@ -3,6 +3,7 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { lcars } from "./look.js";
+import { isAgent } from "./kinds.js";
 
 export const icon = (name, size = 12) => svg(`mods/workspace-chrome/${name}.svg`).size(size).flex_none();
 
@@ -38,11 +39,11 @@ export function programIcon(t, p, size = 14) {
 // A tab's name as Herdr's tab bar shows it (from the shipped tabs mod): a name
 // the person gave, else its lead pane's live agent title, else its program.
 export const clean = (text) => (text ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
-export const leadPane = (mine) => mine.find((p) => p.program?.agent) ?? mine[0];
+export const leadPane = (mine) => mine.find(isAgent) ?? mine[0];
 export function tabLabel(tab, lead, own = null) {
   const prog = lead?.program?.name;
   const base = tab.named ? tab.name : prog ?? "Terminal";
-  if (!lead?.program?.agent) return base;
+  if (!isAgent(lead)) return base;
   if (own && (tab.name === prog || !tab.named)) return own;
   const live = clean(lead.title);
   const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));

@@ -3,6 +3,7 @@
 import { home, run, panes, exec, hc, notify } from "herdr";
 import { MOD, prefs } from "./store.js";
 import { BUILTINS, customEditors, customArgv } from "./editors.js";
+import { VIBE_CLOSED, vibeClosed } from "./vibeProbe.js";
 
 export const expand = (p) => (typeof p === "string" && p.startsWith("~") ? home() + p.slice(1) : p);
 export const shortPath = (p) => {
@@ -73,16 +74,26 @@ export async function openEditor(editorId, folder, path) {
   notify({ title: `${editor.name} did not start`, ...(body ? { body } : {}), level: "error" });
 }
 
-// A missing folder makes Herdr fail with a confusing "cannot start /bin/zsh",
-// so it is checked first.
-// Claude resumes a session by its id, from the config folder it was found in,
+// Vibe runs a resumed session's tools in the folder that the session saved.
+// Herdr's pane and Vibe's footer show the folder where Vibe started, so --workdir names the session's.
+// This sh script adds the flag when that folder, $1, is there.
+const IN_FOLDER = `d=$1; shift; [ -d "$d" ] && set -- "$@" --workdir "$d"; exec "$@"`;
+
+// An agent resumes a session by its id, from the folder it was found in,
 // with the rest of the profile's environment.
+// An entry without `app` is Claude Code's.
 export function resumeArgv(profile, entry) {
+  const vibe = entry.app === "vibe";
   const env = { ...(profile?.agent?.env ?? {}) };
-  if (entry.dir) env.CLAUDE_CONFIG_DIR = entry.dir; else delete env.CLAUDE_CONFIG_DIR;
-  return agentArgv({ agent: { env } }, ["claude", "--resume", entry.session]);
+  const key = vibe ? "VIBE_HOME" : "CLAUDE_CONFIG_DIR";
+  // Vibe's default folder needs no variable.
+  if (entry.dir && !(vibe && entry.dir === expand("~/.vibe"))) env[key] = entry.dir; else delete env[key];
+  const argv = agentArgv({ agent: { env } }, [vibe ? "vibe" : "claude", "--resume", entry.session]);
+  return vibe ? ["sh", "-c", IN_FOLDER, "sh", expand(entry.cwd ?? ""), ...argv] : argv;
 }
 
+// A missing folder makes Herdr fail with a confusing "cannot start /bin/zsh",
+// so it is checked first.
 export async function newTab(space, argv = null, name = null) {
   if (!space) return;
   if (space.folder && !space.machine && !(await folderExists(space.folder))) {
@@ -129,6 +140,31 @@ export async function sessionTitle(dir, id) {
     } catch {}
   }
   return found["custom-title"] || found["agent-name"] || found["ai-title"] || null;
+}
+
+// A Claude Code session holds a conversation once its transcript has an assistant turn.
+// After /clear, a transcript with no prompt has only command records.
+const ANSWERED = `for f in "$1"/projects/*/"$2".jsonl; do grep -qs '"type":"assistant"' "$f" && exit 0; done
+exit 1`;
+const hasConversation = ({ dir, session }) => exec("sh", ["-c", ANSWERED, "sh", dir || expand("~/.claude"), session]).then((r) => r.code === 0, () => false);
+
+// The "Recently closed" entry of a closed terminal, or null.
+// `seen` holds its sessions in the order they were last seen: the last that the mod counts as resumable wins.
+// With Claude's sessions alone, the last is listed and no transcript is read.
+// When the mod counts no session as resumable, the last Claude one is listed.
+export async function closedEntry(seen) {
+  let empty = null; // the last Claude entry with no conversation
+  for (const { space, ...entry } of [...seen].reverse()) {
+    if (entry.app !== "vibe") {
+      if (!seen.some((e) => e.app) || (await hasConversation(entry))) return entry;
+      empty ??= entry;
+      continue;
+    }
+    const r = await exec("sh", ["-c", VIBE_CLOSED, "sh", entry.dir, entry.session]).catch(() => null);
+    const saved = vibeClosed(r?.stdout);
+    if (saved) return { ...entry, title: saved.title, cwd: saved.cwd ?? entry.cwd, titled: true };
+  }
+  return empty;
 }
 
 // The tab that keeps a space open: one pane, this mod, never a terminal.
