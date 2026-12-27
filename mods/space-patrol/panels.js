@@ -89,6 +89,26 @@ const SLOTS = ["files", "changes"];
 const official = (n) => n?.type === "block" && (SLOTS.includes(n.content?.mod) || SLOTS.includes(n.id));
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
+// run() refuses arguments nested deeper than this, so a deeper layout.set does nothing.
+const MAX_DEPTH = 16;
+const depth = (x) => (x && typeof x === "object" ? 1 + Math.max(0, ...Object.values(x).map(depth)) : 0);
+
+// Puts `panel` right after the main block, or else after the nearest row around it that isn't too deep.
+function addPanel(root, panel) {
+  const isMain = (c) => c.id === "main" || c.content?.tab === "active";
+  const holdsMain = (c) => isMain(c) || (c.children ?? []).some(holdsMain);
+  const rows = [];
+  for (let node = root; node; node = node.children?.find(holdsMain))
+    if (node.type === "row") rows.unshift(node);
+  for (const row of rows) {
+    const at = row.children.findIndex(holdsMain) + 1;
+    row.children.splice(at, 0, panel);
+    if (depth({ layout: root }) <= MAX_DEPTH) return true;
+    row.children.splice(at, 1);
+  }
+  return false;
+}
+
 // A column left with an empty stack goes; returns it, to put back.
 function dropPanel(root) {
   const panel = find(root, PANEL), body = find(root, BODY);
@@ -160,19 +180,17 @@ export function arrange(current, prefs, kept) {
     body.children = body.children.filter((c) => !official(c));
     removed = dropPanel(root);
   } else if (!inTabs && panels.length) {
-    let home = find(root, BODY);
+    let home = find(root, BODY), added = null;
     if (!home) {
-      const panel = kept ? copy(kept)
+      added = kept ? copy(kept)
         : { id: PANEL, type: "column", size: { px: 368 }, min: 280, max: 900, children: [{ id: BODY, type: "stack", children: [] }] };
-      panel.hidden = true;
-      home = find(panel, BODY);
-      const isMain = (c) => c.id === "main" || c.content?.tab === "active";
-      const row = parentOf(root, isMain);
-      if (!row || !home) return null;
-      row.children.splice(row.children.findIndex(isMain) + 1, 0, panel);
+      added.hidden = true;
+      home = find(added, BODY);
+      if (!home) return null;
     }
     home.children = [...(home.children ?? []).filter((c) => !official(c)), ...panels];
     if (!home.children.some((c) => c.id === home.active)) home.active = panels[0].id;
+    if (added && !addPanel(root, added)) return null;
   }
   return JSON.stringify(root) === JSON.stringify(current) ? null : { root, removed };
 }
