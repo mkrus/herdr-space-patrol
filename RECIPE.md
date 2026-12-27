@@ -241,7 +241,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       It is the line that follows the last tab that is not the home tab.
       The home tab has its own line, on its left.
     - The + segment is 30px wide.
-      At least 13px of tan, with the bar's round end, follows it.
+      With no home tab, at least 13px of tan, with the bar's round end, follows it.
       With a home tab, at least 13px of tan stays between + and the home tab's line, and a drag there moves the window.
       The round end then follows the home tab.
     - A pinned space's home tab sits at the far right end of the tabs' bar, set apart from the other tabs.
@@ -1640,8 +1640,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   VoiceOver reads the same names for the two buttons.
 - In the LCARS look, the top bar has 8px at each side, 6px between bars and buttons, and a 30px wide + segment.
   The left inset at the macOS window buttons is the exception.
-- In the LCARS look, at least 13px of `ansi11` follows +, also with more tabs than fit.
-  The round end follows those 13px, or the home tab in a pinned space.
+- In the LCARS look, with no home tab, at least 13px of `ansi11`, with the round end, follows +,
+  also with more tabs than fit.
+- In the LCARS look, in a pinned space, at least 13px of `ansi11` is between + and the home tab's line,
+  also with more tabs than fit.
+  The round end follows the home tab.
 - In the LCARS look, a pinned space's home tab is at the right end of the tabs' bar, after + and the empty `ansi11`.
 - In the LCARS look, the Files, Changes and window buttons that show are right of the home tab.
 - In the LCARS look, the home tab is inside the tabs' `ansi11` bar, between a 2px `background` line and the round end.

@@ -117,7 +117,10 @@ export function barView(view, t) {
   const act = (fn) => (_e, cx) => { cx.stop_propagation(); if (!LIVE.demo) fn(); };
 
   const ids = tabs.map((tab) => tab.id);
-  const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
+  // A drop on the home tab lands just before it, so it aims at the last other tab.
+  const last = rest[rest.length - 1]?.id;
+  const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); },
+    last ?? pinned?.id);
 
   // `i` is the tab's index in `rest`, or `rest.length` for the home tab.
   const tabElement = (tab, i) => {
@@ -164,18 +167,14 @@ export function barView(view, t) {
     return el;
   };
   // One scroll child per tab, for scroll_to_item.
-  // The last tab's line is outside the scroll.
+  // The last scrolling tab's line is outside the scroll.
   // The slot is the drag target, so the line after a tab counts as that tab.
   const item = (tab, i) => drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
     .child(tabElement(tab, i)).when(i < rest.length - 1, (row) => row.child(separator(t)));
-  // A drop on the home tab lands just before it, so its slot aims as the last other tab.
-  const last = rest[rest.length - 1]?.id;
-  const homeSlot = () => drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), last ?? pinned.id,
+  const homeSlot = () => drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), "home",
     // Show where the tab will land, if it would move.
     () => { if (last && view.pressed !== last) view.scroll.scroll_to_item(rest.length - 1); })
     .child(separator(t)).child(tabElement(pinned, rest.length));
-  // The rest of the bar, which drags the window.
-  const fill = () => div().flex_1().h(26).bg(t.ansi11);
 
   const tabBar = h_flex().flex_1().min_w(0).h(26)
     // A drag onto the cap shows the first tab, where the drop goes.
@@ -192,8 +191,10 @@ export function barView(view, t) {
       .on_mouse_down("left", stop)
       .on_click(act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .child(icon("plus", 13).text_color(t.accent_foreground)))
-    .when(!pinned, (el) => el.child(h_flex().flex_1().min_w(13).child(fill()).child(roundEnd(t, "right"))))
-    .when(Boolean(pinned), (el) => el.child(fill().min_w(13)).child(homeSlot()).child(roundEnd(t, "right")));
+    // The tan after +, which drags the window.
+    .child(div().flex_1().h(26).bg(t.ansi11).when(Boolean(pinned), (el) => el.min_w(13)))
+    .when(Boolean(pinned), (el) => el.child(homeSlot()))
+    .child(roundEnd(t, "right"));
 
   const panelButton = ([id, title, art]) => {
     const on = state.open === id;
