@@ -1,11 +1,13 @@
 // The LCARS top bar, in place of Herdr's `tabs` mod and with its behavior:
 // the shown space's tabs, +, the Files and Changes buttons and the window buttons.
+// A pinned space's home tab stands apart, after +.
 
 import { div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, window, shared, layout, settings } from "herdr";
 import { LIVE } from "./agents.js";
 import { find, readPaneIcons, paneProgram, tabDrag } from "./panels.js";
+import { homeTab } from "./launch.js";
 import { icon, mark, programIcon, leadPane, tabLabel } from "./ui.js";
 import { label as caps, disc, roundEnd, separator, dropLine } from "./lcars.js";
 import { MOD } from "./store.js";
@@ -96,9 +98,13 @@ export function barView(view, t) {
   const demo = LIVE.demo;
   const space = (demo ? demo.spaces() : spaces()).find((s) => s.active);
   const tabs = space?.tabs ?? [];
-  const active = tabs.findIndex((tab) => tab.active);
+  const ps = demo ? demo.panes() : panes();
+  const pinned = homeTab(space, ps);
+  // The tabs that scroll.
+  const rest = tabs.filter((tab) => tab.id !== pinned?.id);
+  const active = rest.findIndex((tab) => tab.active);
   const reveal = () => { if (active >= 0) view.scroll.scroll_to_item(active); };
-  const shown = `${tabs[active]?.id} ${active}`;
+  const shown = `${rest[active]?.id} ${active}`;
   if (shown !== view.shown) { view.shown = shown; reveal(); }
 
   const state = around();
@@ -113,8 +119,9 @@ export function barView(view, t) {
   const ids = tabs.map((tab) => tab.id);
   const drag = tabDrag(view, ids, (from, to) => { if (!LIVE.demo) run("tab.move", { id: from, index: ids.indexOf(to) + 1 }); });
 
-  const ps = demo ? demo.panes() : panes();
-  const item = (tab, i) => {
+  // `i` is the tab's index in `rest`, or `rest.length` for the home tab.
+  const tabElement = (tab, i) => {
+    const fixed = tab.id === pinned?.id;
     const lead = leadPane(ps.filter((p) => p.tab === tab.id));
     // The home tab's saucer is for its pane header only.
     const program = lead?.mod === MOD ? null : paneProgram(lead);
@@ -130,12 +137,12 @@ export function barView(view, t) {
       // A rename or a mark on this or an earlier tab can push the active one out.
       .when(i <= active, (el) => el.on_size_change((_size, cx) => { reveal(); cx.notify(); }))
       .bg(on ? t.background : t.ansi11).text_color(ink)
-      .when(!on && !drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
+      .when(!on && !drag.dragging && !(fixed && view.pressed !== null), (el) => el.hover((s) => s.bg(t.accent)))
       .when(drag.dims(tab.id), (el) => el.opacity(0.5))
       .when(Boolean(aim), (el) => el.child(dropLine(t, aim === "left", i, active)))
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
-        drag.press(tab.id);
+        if (!fixed) drag.press(tab.id);
         if (e.click_count === 2 && !LIVE.demo) run("tab.rename", { id: tab.id });
       })
       .on_mouse_up("left", (_e, cx) => {
@@ -154,12 +161,21 @@ export function barView(view, t) {
         .on_mouse_down("left", stop)
         .on_click(act(() => run("tab.close", { id: tab.id })))
         .child(svg("mods/pane/close.svg").size(12).text_color(ink))));
-    // One scroll child per tab, for scroll_to_item.
-    // The last tab's line is outside the scroll.
-    // The slot is the drag target, so the line after a tab counts as that tab.
-    return drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
-      .child(el).when(i < tabs.length - 1, (row) => row.child(separator(t)));
+    return el;
   };
+  // One scroll child per tab, for scroll_to_item.
+  // The last tab's line is outside the scroll.
+  // The slot is the drag target, so the line after a tab counts as that tab.
+  const item = (tab, i) => drag.target(h_flex().id(`slot-${tab.id}`).flex_none(), tab.id)
+    .child(tabElement(tab, i)).when(i < rest.length - 1, (row) => row.child(separator(t)));
+  // A drop on the home tab lands just before it, so its slot aims as the last other tab.
+  const last = rest[rest.length - 1]?.id;
+  const homeSlot = () => drag.target(h_flex().id(`slot-${pinned.id}`).flex_none(), last ?? pinned.id,
+    // Show where the tab will land, if it would move.
+    () => { if (last && view.pressed !== last) view.scroll.scroll_to_item(rest.length - 1); })
+    .child(separator(t)).child(tabElement(pinned, rest.length));
+  // The rest of the bar, which drags the window.
+  const fill = () => div().flex_1().h(26).bg(t.ansi11);
 
   const tabBar = h_flex().flex_1().min_w(0).h(26)
     // A drag onto the cap shows the first tab, where the drop goes.
@@ -168,18 +184,16 @@ export function barView(view, t) {
     // A scrollbar would cover the names.
     .child(h_flex().id("tab-scroll").min_w(0).h(26).overflow_x_scroll().track_scroll(view.scroll)
       .on_size_change((_size, cx) => { reveal(); cx.notify(); })
-      .children(tabs.map(item)))
-    .when(tabs.length > 0, (el) => el.child(separator(t)))
+      .children(rest.map(item)))
+    .when(rest.length > 0, (el) => el.child(separator(t)))
     .child(h_flex().id("tab-new").w(30).h(26).flex_none().items_center().justify_center()
       .bg(t.ansi11).when(!drag.dragging, (el) => el.hover((s) => s.bg(t.accent)))
       .role("button").accessibility_label("New tab").tooltip("New tab")
       .on_mouse_down("left", stop)
       .on_click(act(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .child(icon("plus", 13).text_color(t.accent_foreground)))
-    // The rest of the bar, which drags the window.
-    .child(h_flex().flex_1().min_w(13)
-      .child(div().flex_1().h(26).bg(t.ansi11))
-      .child(roundEnd(t, "right")));
+    .when(!pinned, (el) => el.child(h_flex().flex_1().min_w(13).child(fill()).child(roundEnd(t, "right"))))
+    .when(Boolean(pinned), (el) => el.child(fill().min_w(13)).child(homeSlot()).child(roundEnd(t, "right")));
 
   const panelButton = ([id, title, art]) => {
     const on = state.open === id;
