@@ -11,6 +11,12 @@ A pinned space stays when its last terminal closes.
 - **Persistent spaces.**
   Pinning a space adds a small 🛸 home tab, so Herdr never closes the space.
   The home tab stays after the space's other tabs.
+- **Mistral Vibe.**
+  For a Vibe agent on this computer, rows show Vibe's session title.
+  The row's tooltip and the home card show the model, reasoning effort and context.
+  The card also shows tokens in and out, and cache hits.
+  It shows no cost, since the mod has no Mistral prices.
+  The mod looks for Vibe's session files in `~/.vibe` and in each profile's `VIBE_HOME`.
 - **Home tab.**
   On the left: the space, buttons for a terminal and the profile's agent,
   each Claude account's 5-hour and 7-day limits, Codex's limits,
@@ -55,9 +61,11 @@ A pinned space stays when its last terminal closes.
   While the pointer is over the list, nothing moves.
   Spaces in no profile keep their order.
 - **Agents in detail.**
-  Each agent shows its status, its last tool call, running sub-agents and background shells.
+  Each agent shows its status.
+  A Claude Code agent also shows its last tool call, running sub-agents and background shells.
   Its tooltip gives the model, effort and context size,
   and how long it has had its status, such as "Working for 3m".
+  A Vibe agent on this computer also shows its last tool call, but not while it is blocked.
   A program in a plain terminal shows its command line.
 - **Git line.**
   Branch, changed and untracked files, ahead and behind, and conflicts.
@@ -79,7 +87,9 @@ A pinned space stays when its last terminal closes.
   You can add your own editors there too, such as `subl {path}`.
   A custom command must return once the editor opens, like `code` or `open -a`.
 - **Recently closed sessions.**
-  A Claude session that ends can be resumed from the space's + menu or its home tab.
+  A terminal on this computer that closes adds at most one of its Claude or Vibe sessions to the list.
+  That is usually the last one, and a Vibe session is listed only if Vibe saved it.
+  Resume it from the space's + menu or its home tab.
 - **git loom.**
   In a git repo with [git-loom](https://github.com/narnaud/git-loom) installed,
   the + menu opens `git-loom tui` in a tab that closes when it quits.
@@ -189,6 +199,16 @@ A pinned space stays when its last terminal closes.
    { "programs": { "git-loom": { "name": "git loom", "icon": "mods/workspace-chrome/git-branch.svg", "tint": true } } }
    ```
 
+5. Optional: for [Mistral Vibe](https://github.com/mistralai/mistral-vibe),
+   add the `vibe` entry inside `programs` in `~/.config/herdr-app/programs.json`:
+
+   ```json
+   { "programs": { "vibe": { "name": "Vibe", "icon": "mods/space-patrol/vibe.svg", "tint": true, "run": ["vibe"] } } }
+   ```
+
+   Vibe tabs then show the name "Vibe" and the mod's glyph, and the + menu can start Vibe.
+   `./install.sh` does not change `programs.json`.
+
 If you used the `space-folders` mod, its folder groups become profiles on the first start.
 
 ## Notes
@@ -199,6 +219,9 @@ If you used the `space-folders` mod, its folder groups become profiles on the fi
   **Space settings…** in the space menu corrects it, and renames the space.
 - Agent details, the git line and folder checks work for spaces on this computer only.
   The new space dialog is the exception: it checks a remote folder before it makes the space.
+- The Vibe details come from Vibe's session files, so a Vibe update can break them.
+  With a custom `save_dir` or with session logging off, they do not show,
+  and closed Vibe sessions are not listed.
 - The mod rearranges the shown layout's `sidebar-right` column to match its settings,
   and hides the column while it has no panels.
   While Files and Changes are tabs there, Herdr's tab bar hides its buttons for them, in every layout.

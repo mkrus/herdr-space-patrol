@@ -21,7 +21,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
-import { MOD, PENDING, REQUEST, CLOSED, CLOSED_MAX, closedAll, closedIn, forgetClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
+import { MOD, PENDING, REQUEST, CLOSED, closedAll, closedIn, forgetClosed, addClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
 import { find, widthTier, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
 import { Git } from "./git.js";
@@ -34,8 +34,9 @@ import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./
 import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, KEPT, standardLayout, noteStandard } from "./look.js";
 import { label as caps, cardHead, cardBody, footBar, rings, shell } from "./lcars.js";
 import { icon, WORDS, mark, programIcon, clean, leadPane, tabLabel } from "./ui.js";
+import { isAgent } from "./kinds.js";
 import { USAGE } from "./usage.js";
-import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, newTab, newProgramTab, folderExists, remoteFolder, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
+import { expand, shortPath, splitArgs, joinArgs, parseEnv, formatEnv, agentRun, agentArgv, spaceRun, resumeArgv, closedEntry, newTab, newProgramTab, folderExists, remoteFolder, homeTab, addHome, HOME_NAME, OLD_HOME_NAMES, sessionTitle, openEditor } from "./launch.js";
 import { BUILTINS, INSTALLED_SCRIPT, installedIds, projectFiles, menuRows, baseName, customEditors, editorOf, worktreeChoices, editorGroups } from "./editors.js";
 
 const HISTORY_MAX = 50;
@@ -91,7 +92,7 @@ function statusTip(status, since) {
 function paneLabel(p, own = null) {
   if (p.name) return p.name;
   const prog = p.program?.name ?? "";
-  if (p.program?.agent) return own || p.title || prog;
+  if (isAgent(p)) return own || p.title || prog;
   return p.title && p.title !== prog ? `${prog} · ${p.title}` : prog || p.title || "terminal";
 }
 
@@ -264,7 +265,11 @@ export default class SpacesPlus extends View {
     this.nav = [];
     this.cursor = null;
     this.back = null; // where Esc returns: { pane, terminal } from focused()
-    this.sessions = new Map(); // address -> a live Claude session: { session, space, title, cwd, dir }
+    // address -> the terminal's sessions, in the order they were last seen: { app?, session, space, title?, cwd, dir }.
+    // A Claude entry has a title and no app.
+    // A Vibe entry has app and no title.
+    // A session moves to the end each time it is seen.
+    this.sessions = new Map();
     this.pruned = 0;
     this.switching = null; // while alt is held: { list, at, stay, last }
     this.pressed = null; // a space whose header is held down (a drag)
@@ -272,7 +277,7 @@ export default class SpacesPlus extends View {
     try { this.otherFolded = localStorage.getItem("other.folded") === "1"; } catch { this.otherFolded = false; }
     // Where the sidebar reads what it draws: Herdr and the mod's readings, or the demo's.
     this.live = { spaces, panes, terminals, agents, data, git: (f) => this.git.get(f), work: (a) => this.agents.get(a), command: (a) => this.agents.command(a),
-      title: (a) => { const id = this.agents.get(a)?.id; return id ? USAGE.claude.of(id)?.title ?? null : null; } };
+      title: (a) => { const w = this.agents.get(a); return w?.app === "vibe" ? w.title : w?.id ? USAGE.claude.of(w.id)?.title ?? null : null; } };
     this.demo = LIVE.demo;
     this.src = this.demo ?? this.live;
     if (checking()) return;
@@ -332,34 +337,40 @@ export default class SpacesPlus extends View {
     if (pi.length) cx.spawn(async (cx) => { if (await USAGE.pi.refresh(pi)) cx.notify(); });
   }
 
-  // Claude sessions that end go to their space's "Recently closed", to resume.
-  trackSessions() {
+  // Sessions of closed terminals go to their space's "Recently closed", to resume.
+  trackSessions(cx) {
     if (!machines().some((m) => m.name === null && m.layout === "ready")) return;
     const sp = herdrSpaces(), spaceOfTab = new Map(sp.flatMap((s) => s.tabs.map((tab) => [tab.id, s.id])));
     for (const p of panes()) {
-      if (!p.terminal || p.terminal.includes("/") || p.program?.key !== "claude") continue;
+      if (!p.terminal || p.terminal.includes("/")) continue;
       const w = this.agents.get(p.terminal);
-      if (!w?.id) continue;
-      // While Claude exits, the pane's title is the terminal's address: keep the last real one.
-      const title = clean(p.title), before = this.sessions.get(p.terminal);
-      const real = title && title !== p.terminal ? title : before?.session === w.id ? before.title : "Claude session";
-      this.sessions.set(p.terminal, { session: w.id, space: spaceOfTab.get(p.tab), title: real, cwd: p.cwd, dir: w.dir ?? "" });
+      const vibe = w?.app === "vibe";
+      if (!w?.id || !(vibe || p.program?.key === "claude")) continue;
+      const seen = this.sessions.get(p.terminal) ?? [];
+      const entry = { session: w.id, space: spaceOfTab.get(p.tab), cwd: p.cwd, dir: w.dir ?? "" };
+      if (vibe) entry.app = "vibe";
+      else {
+        // While Claude exits, the pane's title is the terminal's address: keep the last real one.
+        const title = clean(p.title), before = seen.at(-1);
+        entry.title = title && title !== p.terminal ? title : before?.session === w.id ? before.title : "Claude session";
+      }
+      // The ones before stay: closedEntry picks among them.
+      this.sessions.set(p.terminal, [...seen.filter((e) => e.session !== w.id), entry]);
     }
     const live = new Set(terminals().filter((t) => t.state === "live").map((t) => t.address));
-    const all = { ...closedAll() };
-    let changed = false;
     for (const [address, seen] of this.sessions) {
       if (live.has(address)) continue;
       this.sessions.delete(address);
-      if (!seen.space || !sp.some((s) => s.id === seen.space)) continue;
-      const { space, ...entry } = seen;
-      all[space] = [{ ...entry, at: Date.now() }, ...(all[space] ?? []).filter((e) => e.session !== seen.session)].slice(0, CLOSED_MAX);
-      changed = true;
+      const { space } = seen.at(-1);
+      if (!space || !sp.some((s) => s.id === space)) continue;
+      cx.spawn(async () => {
+        const entry = await closedEntry(seen);
+        if (entry) addClosed(space, entry);
+      });
     }
-    if (changed) setShared(CLOSED, all);
   }
 
-  // Closed sessions take Claude Code's own title, read once from each transcript.
+  // Closed Claude sessions take Claude Code's own title, read once from each transcript.
   titleClosed(cx) {
     if (this.titling) return;
     const todo = Object.values(closedAll()).flat().filter((e) => !e.titled);
@@ -401,6 +412,12 @@ export default class SpacesPlus extends View {
       if (dir && dir.replace(/\/+$/, "") !== expand("~/.claude")) dirs.add(dir);
     }
     return [...dirs];
+  }
+
+  // Vibe's folders: the default, and each profile's VIBE_HOME.
+  vibeDirs() {
+    const dirs = [expand("~/.vibe"), ...data().profiles.map((p) => expand(p.agent?.env?.VIBE_HOME ?? ""))];
+    return [...new Set(dirs.map((dir) => dir.replace(/\/+$/, "")).filter(Boolean))];
   }
 
   // A terminal can sit in a folder that was removed since, so it must exist.
@@ -588,9 +605,9 @@ export default class SpacesPlus extends View {
     // In case the sidebar's size changes before layout() has the new width.
     if (widthTier() !== this.tier) cx.notify();
     this.recordFolders(cx);
-    this.agents.tick(cx, this.configDirs());
+    this.agents.tick(cx, this.configDirs(), this.vibeDirs(), window()?.visible);
     this.readTitles(cx);
-    this.trackSessions();
+    this.trackSessions(cx);
     this.titleClosed(cx);
     this.prune();
     const sp = spaces();
@@ -1010,7 +1027,7 @@ export default class SpacesPlus extends View {
 
   // A pane's label: an agent's title, the command line of a program, or the shell and its title.
   label(p) {
-    if (!p.name && !p.program?.agent && !p.program?.shell && p.terminal) return this.src.command(p.terminal) ?? paneLabel(p);
+    if (!p.name && !isAgent(p) && !p.program?.shell && p.terminal) return this.src.command(p.terminal) ?? paneLabel(p);
     return paneLabel(p, p.terminal ? this.src.title(p.terminal) : null);
   }
 
@@ -1028,7 +1045,7 @@ export default class SpacesPlus extends View {
 
   // Under an agent: what it is doing, its running sub-agents, and the shells it left running.
   details(t, s, tab, p, pad) {
-    if (!p.terminal || !(p.status || p.program?.agent)) return [];
+    if (!p.terminal || !(p.status || isAgent(p))) return [];
     const w = this.src.work(p.terminal);
     // Terminals it started that have no pane (hc run): peeked at on a click.
     const kids = this.terms.filter((k) => k.parent === p.terminal && k.state === "live" && !this.inPane.has(k.address));

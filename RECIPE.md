@@ -494,7 +494,65 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Resume is not changed.
 - **+ menu**: Terminal, the space's default agent (its command, with "Space" or the profile's name at the right),
   other installed agents (`knownAgents()`),
-  git loom (in a repo with `git-loom` installed), and Resume for recently closed Claude sessions.
+  git loom (in a repo with `git-loom` installed), and Resume for recently closed Claude and Vibe sessions.
+- **Mistral Vibe**: what the mod adds for a Vibe agent, beyond the status that Herdr reports.
+  - With the `programs.json` entry that `README.md` documents, it has the name "Vibe" and the mod's glyph.
+    The glyph is tinted, on Herdr's default tile color.
+    It is then an installed agent that the + menu offers, as under "+ menu".
+  - The glyph is the mod's own one-color drawing, not the Mistral logo.
+  - `install.sh` does not change `programs.json`; the person adds the entry by hand.
+  - The mod reads Vibe's session files for agents on this computer only.
+    A Vibe agent on another machine shows no session data; it keeps its name and glyph.
+  - Vibe's session folders are `~/.vibe` and each profile's `VIBE_HOME`.
+  - Vibe's session title shows in sidebar rows, unnamed tabs' rows and home cards, where Claude Code's title shows.
+    A pane's own name comes first.
+  - A Vibe agent's home card shows its model, reasoning effort and context.
+  - The card also shows its tokens in and out, and cache hits.
+  - A Vibe agent's sidebar row tooltip gives the model, effort and context size.
+  - The card's context shows a bar and "/ window".
+    The window is the compaction threshold in Vibe's session files, as Vibe's own footer shows.
+    It is not the model's context window.
+    When no threshold was read for the session, the card shows the context tokens only, with no bar.
+  - The card's cost reads "no price", as for Codex; the mod has no Mistral price table.
+    A Vibe agent's tokens count in the "Agents" total, and a cost shown there then ends in "+".
+  - A Vibe agent shows its last tool call, read from Vibe's journal,
+    on the `›` line under its row and on its home card.
+    It reads as the tool's name without its group, then its detail, such as "bash · npm test".
+    The detail is the command, the file name of `path` or `file_path`, or the `query`.
+    A call with none of these shows the name only.
+    While Herdr reports the agent as blocked, no tool call shows, and no "Wants …".
+    Vibe starts calls in parallel, so the last one is often not the one that waits for approval.
+    Its home card then reads "Needs you".
+  - A Vibe agent has no Steps section and no `$` background shell lines.
+  - A Vibe agent has no sub-agent rows, and a `vibe -p` run that it starts has no `↳` row.
+  - A Vibe session joins its space's "Recently closed" when its terminal closes, as a Claude session does.
+    It takes Vibe's session title, else "Vibe session".
+    When `vibe` exits and the terminal stays open, the session is not listed until the terminal closes.
+    A terminal can run Claude Code and Vibe in turn, and lists one session when it closes.
+    Only a session that the mod identified can be listed.
+    Its sessions rank by when the mod last saw them there.
+    With Claude Code alone, the session seen last is listed, with or without a prompt.
+    With both apps, the terminal lists the session seen last among those that the mod counts as resumable.
+    So a session with no prompt, of either app, does not hide one seen before it that the mod counts as resumable.
+    The mod counts a Claude Code session as resumable once it holds a conversation.
+    It counts a Vibe session as resumable once Vibe saved it.
+    A Claude Code conversation is a transcript with an assistant turn.
+    With both apps, a Claude Code session closed before its first reply ranks behind those that count as resumable.
+    The same holds for one after `/clear` with no prompt.
+    A second Vibe session that Vibe saved replaces the first, which is then not listed.
+    When the mod counts none as resumable, the Claude Code session seen last is listed.
+    The sidebar keeps these sessions in memory, so after a mod reload or a Herdr restart it knows only those seen since.
+  - A session that Vibe never saved does not join "Recently closed".
+    Vibe saves a session at its first message, or for a scheduled loop.
+  - The + menu and the home tab resume it with `vibe --resume <id>`, with the profile's environment.
+    `VIBE_HOME` is the folder where the session was found.
+    For `~/.vibe`, the command sets no `VIBE_HOME`.
+  - Vibe runs a resumed session's tools in the folder that the session saved.
+    The command also passes `--workdir <folder>`, so that Herdr's pane and Vibe's footer show that folder.
+    "Open in editor" on that pane then starts from it.
+    The folder is `environment.working_directory` in the session's `meta.json`, else the pane's folder.
+    With no folder to pass, or one that is gone, the command has no `--workdir`, and Vibe resumes as usual.
+    With the session's folder gone, its shell commands fail.
 - **Profiles**: switching shows that profile's spaces and selects one of them if the shown space is elsewhere.
   A swipe selects the space last visited in that profile, else its first space.
   When the shown space changes (keys, picker, clicks), the active profile follows it.
@@ -841,8 +899,10 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   An older store without it means no space has its own agents.
   Like `of`, `folded` and `folders`, it loses the spaces that are gone.
   Closed sessions in `shared("space-patrol.closed")`.
-  A closed session takes Claude Code's own title from its transcript, read once:
+  A closed Claude Code session takes its own title from its transcript, read once:
   `custom-title` (the person's rename), else `agent-name`, else `ai-title`.
+  A closed Vibe session takes Vibe's session title, else "Vibe session".
+  Its entry has `app: "vibe"`; an entry without `app` is Claude Code's.
   On first start it imports `~/.config/herdr-space-folders.json` groups as profiles, read only.
 - Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs, autoSort }`.
   `autoSort` is a boolean.
@@ -935,6 +995,76 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `agents.js` + `probe.js`: the agent probe from herdr-agents-sidebar,
   run every 10s and within 1s of a status change, once per Claude config folder
   (the default and each profile's `CLAUDE_CONFIG_DIR`); `ps` every 5s for programs in plain terminals.
+- Mistral Vibe:
+  - `README.md` "Install" documents a `programs.json` entry `vibe`,
+    with a name, the glyph as a tinted `icon`, and `run: ["vibe"]`.
+  - The glyph is an SVG in `mods/space-patrol`, so `install.sh` copies it with the mod.
+  - The Vibe folders are `~/.vibe`, and each profile's `VIBE_HOME`.
+    The mod reads only `logs/session` under each.
+    With a custom `save_dir` or with session logging off, no session data shows,
+    and no closed Vibe session is listed.
+  - `logs/session/active/<id>.lock.json` names a live session and the PID of its `vibe-app-server`.
+    That process is a child of the pane's `vibe` process.
+    The pane's foreground process can be a wrapper that stays in front, such as `uv run vibe`.
+    So the mod accepts a server up to 4 levels below that process, only in a pane that runs Vibe.
+    A server below `claude` or another `vibe-app-server` is a run that an agent started, and does not count.
+    The server with the fewest levels wins.
+    When one pane has two locks, the newest `acquired_at` wins among the sessions with no `parent_session_id`.
+  - `logs/session/unified/<id>/meta.json` holds `title`, `config.model_name`, `context_tokens`,
+    and `parent_session_id`.
+    While the session is live, this file is one turn behind.
+  - `logs/session/unified/<id>/listing-summary.json` holds `reasoning_effort`, under `entry.metadata`.
+    Its `entry.session` has the current `title` and `contextUsage.totalTokens`.
+    These come before the values in `meta.json`.
+  - The token totals are `token_usage` in `meta.json`, and `entry.session.tokenUsage` in `listing-summary.json`.
+    The listing's totals come first.
+    Input includes cached input, so cache hits are cached input over input.
+  - `logs/session/unified/<id>/CURRENT` is JSON, and its `generation` names the latest checkpoint's folder.
+    `generations/<generation>/runtime-state.json` there holds the window size that the mod shows,
+    at `core_settings.context.model_facts.compaction_threshold`.
+    The `context_window` beside it is the model's own size, which the mod does not use.
+    A file with no `compaction_threshold` changes nothing, so the window size read before stays.
+    When none was read for the session, there is no window size, and the card shows tokens only.
+  - Before the first checkpoint, the threshold can be only in the journal, in a `core_input` record,
+    at `payload.checkpoint_settings.context.model_facts.compaction_threshold`.
+    The window size in `runtime-state.json` comes before this one.
+  - The journal in `logs/session/unified/<id>/journal/` holds the tool calls,
+    in `action_intent` records of kind `tool`, at `payload.request.call`.
+    A builtin call has `name`, such as `file_system.bash`, and `arguments`.
+    A `provided` call has no `name`, but `tool_name`, `group_name` and `arguments`.
+  - Journal segments rotate: Vibe drops old ones at a checkpoint, and the newest can be empty.
+    The last tool call comes from the newest segment that has one.
+    A journal line can be several MB, and `exec` output stops at 8 MiB.
+    So a look prints only the last new tool call of a journal.
+    It prints at most one line over 100 kB, and leaves any other for the next look.
+    A call whose line is over 7 MB shows no tool call.
+    The mod keeps the call it read while the session is live.
+  - While a lock file is caught mid-write, a pane that showed its session keeps that reading.
+    While the window shows, a newer readable lock of a session with no `parent_session_id` still takes over.
+  - These files are Vibe's internal format, so a Vibe update can change them.
+  - `vibeProbe.js` holds the shell script that reads these files, and its parser, with no Herdr calls.
+    The script is for macOS: it uses its `stat` and `plutil`.
+    `agents.js` runs it and keeps what it read beside the Claude probe's readings.
+    Each of the two probes has its own timing, so a slow one does not hold the other.
+    `kinds.js` holds the tests for a Vibe pane and for an agent's pane, which the readers and views share.
+    Herdr keeps `app: "vibe"` on a pane after Vibe exits, with no status, so the app name counts only with a status.
+    A Vibe pane is not in the Claude probe, so it never shows a `claude` run's reading as its own.
+  - The mod reads them every 10s, and within 1s of a status change or of a change in whether the window shows.
+    The sidebar finds live sessions from the lock files whether or not the window shows.
+    It reads the other files of a live session, such as for its title, only while the window shows.
+    While the window is hidden, it reads `meta.json` only to choose between two locks of one pane.
+    It reads a file other than a lock file again only when its modification time or size changes.
+  - A session that starts while the window is hidden still joins "Recently closed" when its terminal closes.
+    A closed session's title is read once, whether or not the window shows.
+  - At close, the mod reads a Vibe session's `meta.json` and `listing-summary.json` once.
+    The mod counts a session with a readable `meta.json` as resumable, even with no title or token totals.
+    With no readable `meta.json`, the mod takes the terminal's last session seen before it that the mod counts as resumable.
+    That can be a Claude Code session.
+  - When a terminal ran both apps, the mod looks for `"type":"assistant"` in a Claude Code session's transcript.
+    The transcript is `projects/*/<id>.jsonl` in the config folder where the session was found.
+  - The Vibe resume command runs through `sh`, which adds `--workdir` if the folder exists at that moment.
+  - The mod reads a journal segment only from where the last read ended.
+    A segment can be several MB.
 - `home.js`: the home tab. It reads only while its tab shows, on a 3s timer,
   and redraws when what its cards show changes.
   It uses the sidebar's probe and git readings through `LIVE` in `agents.js`, which the copies share.
@@ -1022,7 +1152,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `app.palette` for the status bar's palette hint.
 - The status bar writes the palette key as `formatShortcut` in Herdr's `workspace-status/main.js` does.
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
-  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `saucer.svg` and `saucer-icon.svg`.
+  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `saucer.svg`, `saucer-icon.svg` and `vibe.svg`.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
   - Its root `title` is "Space Patrol LCARS".
   - Its `theme` is one name, `space-patrol-lcars`, not a light and dark pair.
@@ -1117,7 +1247,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - A layout that refuses `layout.set` (a shipped one) is asked once per change, not again.
 - `git status` without `--no-optional-locks` rewrites the index, which the folder watch sees: a loop.
 - A mod reached through a symlink is not reloaded when its files change: copy it in (`install.sh`).
-- Resume only works for Claude Code sessions the probe identified.
+- Resume needs a session that the mod identified.
+  A Vibe session must also be one that Vibe saved.
 - Agent details, the git line and folder checks are for this computer only.
   The new space dialog is the one exception: it checks a folder on another machine.
 - `expand` and the local shell turn `~` into this computer's home.
@@ -1157,6 +1288,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - After a restart, pinned spaces, profiles, folds and the active profile are as they were.
 - `cmd-alt-]` walks the active profile's spaces in sidebar order, then the next profile's, and the selector follows.
 - An agent row shows its last tool call, and a running sub-agent shows as a `↳` row.
+- With the `programs.json` entry from `README.md`, a Vibe tab shows the mod's glyph, and the + menu starts Vibe.
+- After a first prompt, a Vibe agent's sidebar row and home card read Vibe's session title.
+- A Vibe agent's home card shows its model, effort, context and tokens, and "no price".
+- While a Vibe agent works, a `›` line shows its last tool call, such as "bash · npm test".
+- A blocked Vibe agent shows no tool call.
+- A closed Vibe session shows under "Recently closed", and a click resumes it in the session's folder.
+- A Vibe session of a profile with its own `VIBE_HOME` shows its title, and resumes with that `VIBE_HOME`.
 - In a GitHub repo, the git line's icons open its pull requests and issues in the browser.
 - A new or dragged tab in a pinned space ends up before its home tab.
 - Quitting git loom (`q`) closes its tab.

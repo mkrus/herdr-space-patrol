@@ -8,6 +8,7 @@ import { MOD, closedIn, forgetClosed, data, withFolders } from "./store.js";
 import { activityText, tokens, LIVE } from "./agents.js";
 import { expand, shortPath, spaceRun, agentArgv, resumeArgv, newTab, homeTab } from "./launch.js";
 import { USAGE, contextWindow } from "./usage.js";
+import { isVibe } from "./kinds.js";
 import { lcars, noteStandard } from "./look.js";
 import { label as caps, panel, spineCard } from "./lcars.js";
 import { mark } from "./ui.js";
@@ -108,7 +109,7 @@ function homeTick(view, cx) {
   if (!s || focused()?.tab !== homeTab(s)?.id || window()?.visible === false) return;
   noteStandard(view);
   const mine = spaceAgents(s);
-  const sessions = mine.map((a) => LIVE.work?.get(a.address)).filter((w) => w?.id).map((w) => ({ dir: w.dir || "", id: w.id }));
+  const sessions = mine.map((a) => LIVE.work?.get(a.address)).filter((w) => w?.id && w.app !== "vibe").map((w) => ({ dir: w.dir || "", id: w.id }));
   const codexFolders = mine.filter(isCodex).map((a) => expand(panes().find((p) => p.pane === a.pane)?.cwd)).filter(Boolean);
   cx.spawn(async (cx) => { if (await USAGE.claude.refresh(sessions)) cx.notify(); });
   cx.spawn(async (cx) => { if (await USAGE.codex.refresh(codexFolders)) cx.notify(); });
@@ -314,6 +315,10 @@ function agentsSection(t, s, view) {
         use: u ? { input: u.input, read: u.read, output: u.output, cost: u.cost > 0 ? u.cost : null } : null };
     }
     const w = src.work(a.address);
+    if (isVibe(a)) {
+      return { a, p, w, model: w?.model ?? null, title: w?.title ?? null, effort: w?.effort ?? null, context: w?.context ?? null,
+        window: w?.window ?? null, use: w?.use ? { ...w.use, cost: null } : null };
+    }
     const used = w?.id ? src.tokens(w.id) : null;
     // The transcript's last turn wins: it follows a conversation moved to a background job.
     const model = used?.model ?? w?.model ?? null;
@@ -324,7 +329,7 @@ function agentsSection(t, s, view) {
   const sum = rows.reduce((acc, r) => {
     if (!r.use) return acc;
     acc.input += r.use.input; acc.output += r.use.output;
-    if (r.use.cost !== null) acc.cost += r.use.cost; else acc.unpriced = true;
+    if (r.use.cost !== null) acc.cost += r.use.cost; else if (r.use.input || r.use.output) acc.unpriced = true;
     return acc;
   }, { input: 0, output: 0, cost: 0, unpriced: false });
   const totals = sum.input ? `${sum.cost > 0 ? `≈ ${dollars(sum.cost)}${sum.unpriced ? "+" : ""} · ` : ""}${tokens(sum.input)} in · ${tokens(sum.output) || "0"} out` : "";
@@ -367,12 +372,12 @@ function agentCard(t, s, r, view) {
     h_flex().gap(12).items_end()
       .child(v_flex().w(200).flex_none().mr(12).gap(6)
         .child(h_flex().text_size(11).child(div().flex_1().text_color(t.dim).child("Context")).child(div().child(ctxText)))
-        .child(bar(t, r.context && r.window ? (100 * r.context) / r.window : 0)))
+        .when(!(isVibe(a) && !r.window), (el) => el.child(bar(t, r.context && r.window ? (100 * r.context) / r.window : 0))))
       .child(stat(`in-${a.address}`, u ? tokens(u.input) : "", "tokens in", "Input tokens, cache reads and writes included"))
       .child(stat(`out-${a.address}`, u ? tokens(u.output) || "0" : "", "tokens out"))
       .child(stat(`hit-${a.address}`, u && u.input ? percent((100 * u.read) / u.input) : "", "cache hits", "Share of input read from the prompt cache"))
       .when(isPi(a), (el) => el.child(stat(`speed-${a.address}`, r.speed ? `${r.speed.toFixed(r.speed < 10 ? 1 : 0)}/s` : "", "last reply", "Output tokens a second in the last reply")))
-      .child(stat(`cost-${a.address}`, cost, isCodex(a) ? "no price" : isPi(a) ? "cost" : "at API price", isPi(a) ? "What the provider charged" : "What these tokens would cost on the API, at list prices")),
+      .child(stat(`cost-${a.address}`, cost, isCodex(a) || isVibe(a) ? "no price" : isPi(a) ? "cost" : "at API price", isPi(a) ? "What the provider charged" : "What these tokens would cost on the API, at list prices")),
     r.tasks?.length > 0 && steps(t, view, a.address, r.tasks),
     w?.subagents?.length > 0 && subagents(t, a.address, w.subagents, r.subUse ?? {}),
     h_flex().gap(12).pt(10).border_t_1().border_color(t.border).text_size(12)
