@@ -234,6 +234,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With more tabs than fit, the tabs scroll, and none collapses to its icon.
       The cap, + and the bar's round end stay in place.
     - A dragged tab dims to 0.5 opacity while the pointer is over another tab.
+      Over the home tab, a tab already last before it does not dim. **Not built**
     - While a tab is dragged, + and the Files and Changes buttons get no `accent` fill.
     - A drag onto the cap scrolls the tabs to the first one.
     - The close button's hit area is 24 by 24, around its 12px icon.
@@ -249,6 +250,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - With more tabs than fit, the home tab stays fixed, and only the other tabs scroll. **Not built**
     - The home tab cannot be dragged. **Not built**
     - A tab dropped on the home tab lands just before it in tab order. **Not built**
+    - With more tabs than fit, a drag over the home tab scrolls to the last other tab, if the dragged tab would move. **Not built**
     - While a tab is over the home tab, the drop line shows where it lands, after the last other tab and before +. **Not built**
     - Over the home tab, a tab that is already last before it does not move, so it shows no drop line. **Not built**
     - A release on the home tab's 2px line counts as a release on the home tab. **Not built**
@@ -1550,6 +1552,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, + is on the tabs' `ansi11` bar, and the window buttons are outside it.
 - In the LCARS look, + has `accent_foreground` text, and an `accent` fill under the pointer.
 - In the LCARS look, a dragged top tab dims to half opacity while the pointer is over another tab.
+  Over the home tab, a tab already last before it does not dim. **Not built**
 - On both tab strips, the drop line and the dimming go when the pointer is over no tab.
 - In the LCARS look, on both tab strips, a release on a separator that follows another tab moves the dragged tab there.
 - In the LCARS look, + and the Files and Changes buttons get no `accent` fill while a tab is dragged.
@@ -1645,6 +1648,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, with more tabs than fit, the other tabs scroll and the home tab stays fixed. **Not built**
 - In the LCARS look, a tab dropped on the home tab lands just before it in tab order. **Not built**
 - In the LCARS look, a tab over the home tab shows the drop line before +, or none if it would not move. **Not built**
+- In the LCARS look, with more tabs than fit, a drag over the home tab scrolls to the end and shows the drop line.
+  This is for a dragged tab that would move. **Not built**
+- In the LCARS look, the last tab before the home tab, dragged over the home tab, does not dim. **Not built**
 - In the LCARS look, a release on the home tab's line acts as one on the home tab. **Not built**
 - In the LCARS look, a release on the round end after the home tab moves no tab. **Not built**
 - In the LCARS look, the home tab takes a click, right-click and double-click as other tabs do. **Not built**
