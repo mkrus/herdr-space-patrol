@@ -34,7 +34,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     or one pull-request icon for Gerrit remotes.
 - **Tab rows**, 26px: tab index, program icon, label, status mark.
   A mod pane shows the `icon` of its `mod.json`, here and in the tab bar.
-  While the home tab has one pane, its LCARS top bar tab shows no icon.
+  While the home tab has one pane, its top bar tab shows no icon.
   That tab never shows the saucer.
   This is an exception to the rule that a mod pane shows its `mod.json` icon.
   The home tab's saucer shows in its LCARS pane header.
@@ -755,7 +755,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The switch also ends 3s after the last press when `alt` up was not seen.
 - **Standard top tab bar**: in the shipped `space-patrol` layout, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
   - It looks like Herdr's bar, and its tabs, buttons and drags behave as in "LCARS top tab bar".
-  - A status mark has the shapes of "Status marks", and a drop line shows in the gap beside a tab.
+  - A status mark has the shapes of "Status marks", and a drop line shows just inside a tab's side.
   - + is right after the last tab that is not the home tab.
   - The home tab is at the right end, apart from the other tabs, before the Files, Changes and window buttons.
 - **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
@@ -777,7 +777,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The home tab is always in view, since it does not scroll.
   - Files and Changes buttons open and close the `panel` column, unless `shared("workspace.panels")` leaves them out.
     Each space keeps its own choice of open panel, as with Herdr's tab bar.
-    This choice is apart from the one in Herdr's tab bar, so each look has its own.
+    This choice is apart from the one in Herdr's tab bar.
   - Minimize, maximize and close window buttons show when `window().buttons` is set.
   - The window drags by the bar, and no tab or button sits under the macOS window buttons.
     This holds with the left sidebar hidden too.
@@ -864,11 +864,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     - `root`, a `row`: `background: "canvas"`, `theme: { light: "paper", dark: "graphite" }`, `terminal_padding: [14, 12]`.
       The root also has `titlebar: "none"`, `traffic_lights: [12, 16]` and a 1px `border` `divider`.
       - `sidebar`, a `column`: 294px, `min` 44, `max` 480, `background: "chrome"`, `resizable: false`.
-        `workspace-chrome` resizes this id, and `tabs` reads its width.
+        `workspace-chrome` resizes this id, and the top bar reads its width.
         - `brand`: mod `workspace-chrome`, 46px, `window_drag: true`.
         - `space-patrol`: mod `space-patrol`, `min` 90.
       - `work`, a `column`: `resizable: false`.
-        - `tabs`: mod `tabs`, 42px, `window_drag: true`.
+        - `tabs`: mod `space-patrol` with the `part` prop `tabs`, 42px, `window_drag: true`.
         - `work-body`, a `row`: `padding: 8`, `gap: 8`.
           - `main`: `content.tab: "active"`, with these `content.pane` properties.
             `header`: mod `pane`, `height: 30`, `position: "top"`, `reveal: "always"`.
@@ -1164,8 +1164,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
 - `bar.js`: the top tab bar of both looks, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
-  Each scroll child is a tab and the line after it, so `scroll_to_item` finds the shown tab.
-  The last tab's line is outside the scroll, before +.
+  Each scroll child is one tab, with the line after it in LCARS, so `scroll_to_item` finds the shown tab.
+  In LCARS, the last tab's line is outside the scroll, before +.
   With a home tab, this is the last other tab's line.
   The home tab is not a scroll child.
   The scroll box has no scrollbar, which would cover the tab names.
@@ -1472,7 +1472,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, a cut title shows a tooltip.
 - In the LCARS look, a mod pane's header shows the icon that its `mod.json` names, else the terminal icon.
 - In the LCARS look, the home tab's header shows a small saucer.
-- While the home tab has one pane, its LCARS top bar tab shows no icon.
+- While the home tab has one pane, its top bar tab shows no icon.
   That tab never shows the saucer.
 - In a narrow LCARS pane, the folder hides before the title truncates, and the hovered buttons still show.
 - In a tiny LCARS pane with the pointer on the header, the buttons stay.
