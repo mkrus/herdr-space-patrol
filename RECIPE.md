@@ -960,6 +960,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   When Files and Changes leave the tabs and no `panel` column was kept, they go to a new hidden one.
   It is added right after the `main` block.
   It is 368px, `min` 280, `max` 900, with the stack `panel-body`.
+  A mod's `run()` refuses a tree nested more than 16 levels, and `layout.set` then does nothing.
+  So a column that would nest too deep goes after the nearest row around `main` that has room.
+  In the LCARS layout with gitview in place of Changes, it goes beside the work column, at full height.
   The strip reads `<appHome>/mods/<mod>/mod.json` once per tab's mod that `ICONS` lacks, and redraws when an icon comes.
   It looks for new tabs every 2s.
   A missing file, bad JSON or a non-string `icon` gives no icon.
@@ -1373,6 +1376,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   "Right sidebar panels in tabs" off and on does the same.
 - With the right sidebar hidden by the person, "Files and Changes in the tabs" off and then on leaves it hidden.
 - `layout.show {id: "sidebar-right"}` on the column that Space Patrol hid as empty leaves it shown after the next tick.
+- In the LCARS look, "Files and Changes in the tabs" off moves both into a hidden column, and the top bar's buttons open it.
 - With the official layout, turn "Files and Changes in the tabs" off, restart Herdr, and turn it on: the right sidebar shows again.
 - In the official layout, turn "Files and Changes in the tabs" off, so Space Patrol hides the right sidebar.
   Show it with `layout.show {id: "sidebar-right"}`, and after the next tick hide it with `layout.hide`.
