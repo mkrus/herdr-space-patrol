@@ -753,6 +753,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Spaces passed during a switch don't count as visits; closed spaces are skipped.
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
+- **Standard top tab bar**: in the shipped `space-patrol` layout, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
+  - It looks like Herdr's bar, and its tabs, buttons and drags behave as in "LCARS top tab bar".
+  - A status mark has the shapes of "Status marks", and a drop line shows in the gap beside a tab.
+  - + is right after the last tab that is not the home tab.
+  - The home tab is at the right end, apart from the other tabs, before the Files, Changes and window buttons.
 - **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
   - The bar is 4px from the top, level with the right sidebar's tab strip.
   - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
@@ -1157,7 +1162,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The title has a tooltip only then.
 - `head.js`: a pane header's title text, sizes, buttons and narrow cuts, with no Herdr or gpui imports.
 - `panels.js` reads a mod's `mod.json` once, for its `icon` and its `title`.
-- `bar.js`: the LCARS top tab bar, the `part` role's `tabs`.
+- `bar.js`: the top tab bar of both looks, the `part` role's `tabs`.
   It keeps each space's open panel in the mod's `localStorage`, under `bar.panels`.
   Each scroll child is a tab and the line after it, so `scroll_to_item` finds the shown tab.
   The last tab's line is outside the scroll, before +.
@@ -1251,11 +1256,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - A popup's async work stops when the popup closes.
 - While Claude exits, Herdr shows the terminal's address ("t37") as the pane's title.
   Don't record that as a session's title.
-- A mod pane has no `program`, so the shipped tab bar shows no icon for the home tab: its name is the icon.
+- A mod pane has no `program`, so Herdr's tab bar shows no icon for the home tab: its name is the icon.
 - Keys typed in the home tab's notes reach its root's `on_key_down` too: act on T and A only while the root has focus.
 - Claude Code's interactive client can park its conversation in a background job.
   The probe then finds the client's session, whose transcript stops at the parking.
-- The shipped tab bar hides `panel` on a space switch when that space had no panel open.
+- Herdr's tab bar hides `panel` on a space switch when that space had no panel open.
   Giving the right sidebar the ids `panel` and `panel-body` would make its buttons work, but would hide the whole sidebar then.
 - The auto sort assumes one sidebar copy.
   Two windows with the sidebar would each keep their own groups and fight over `space.move`.
