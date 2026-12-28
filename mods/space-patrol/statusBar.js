@@ -32,7 +32,7 @@ export function statusView(view, t) {
   const size = cuts.tight ? STATUS.tight : STATUS.wide;
 
   const item = (color) => h_flex().h(26).gap(size.inner).flex_none().items_center().text_color(color);
-  const text = (value) => label(value, 18).line_height(1.2).whitespace_nowrap();
+  const text = (value) => label(value, 12).line_height(1.2).whitespace_nowrap();
   // A hidden copy gives a text's full width, also while the bar cuts or drops the text.
   const measure = (id, value) => (value
     ? [text(value).id(`status-full-${id}`).absolute().top(0).left(0).opacity(0).on_size_change(view.keepWidth(widths, id, "width"))]
@@ -41,7 +41,7 @@ export function statusView(view, t) {
   // The line of a cut text is the item's height, so no accent or tail is clipped.
   const named = (id, art, color, what, name, cut) => read(id, color, `${what}: ${name}`).tooltip(name)
     .child(icon(art, STATUS.icon).text_color(color))
-    .when(cut !== "icon", (el) => el.child(cut === "whole" ? text(name) : text(name).w(cut).line_height(26 / 18).truncate()));
+    .when(cut !== "icon", (el) => el.child(cut === "whole" ? text(name) : text(name).w(cut).line_height(26 / 12).truncate()));
 
   return h_flex().id("status-bar").size_full().overflow_hidden().px(size.pad).gap(size.gap).items_center().bg(t.background)
     .on_size_change(view.keepWidth(widths, "bar", "width"))
