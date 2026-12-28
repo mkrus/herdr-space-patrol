@@ -275,7 +275,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - Space Patrol's status bar (see "LCARS status bar") is colored LCARS text on `background`.
     - Its items are the machine, branch, agent count and "N need you", with the palette hint at the right.
     - It has no bar, fill, caps, round ends or lines, and no item has a background.
-    - All its text is 18px bold Antonio in capitals, machine and branch names too.
+    - All its text is 12px bold Antonio in capitals, machine and branch names too.
       This is an exception to "Labels are in Antonio", where branches keep their case.
     - Names and the palette key can have letters that Antonio lacks.
       A fallback font draws them.
@@ -1624,7 +1624,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The agent count stays whole.
 - In a wide window in the LCARS look, the status bar's items are 26px high, with 1px above and below.
   It has 8px clear at each side and no top line.
-- In the LCARS look, the status bar's text is 18px bold Antonio in capitals, machine and branch names too.
+- In the LCARS look, the status bar's text is 12px bold Antonio in capitals, machine and branch names too.
 - In the LCARS look, the machine is `ansi4`, the branch `ansi5`, the agent count `ansi11`, "N need you" `blocked` and the hint `accent`.
 - In a wide window in the LCARS look, the status bar has 18px between items.
   Its first item starts 14px from the status block's edge, 6px inside the pane's left edge.
