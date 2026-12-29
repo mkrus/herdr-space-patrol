@@ -296,6 +296,7 @@ export default class SpacesPlus extends View {
         else if (c === "spaceBack") this.step(1, cx);
         else if (c === "spaceForward") this.step(-1, cx);
         else if (c === "settings") openSettings();
+        else if (c === "toggleInactive") savePrefs({ hideInactive: !prefs().hideInactive });
         else if (c === "spaceSettings" && front) openSpaceSettings(front.id);
         else if (c === "openInEditor") this.editorForFocused();
         else if (/^profile[1-9]$/.test(c)) this.toProfile(Number(c.slice(7)));
@@ -1175,6 +1176,13 @@ export default class SpacesPlus extends View {
     }
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
+    // The inactive spaces filter changes only what the list draws: sorting, drags and the profile bar see every space.
+    const hiding = prefs().hideInactive;
+    // An agent always has a terminal pane, so the terminal test covers agents too.
+    const terminalTabs = new Set(ps.filter((p) => p.terminal).map((p) => p.tab));
+    const visible = (s) => !hiding || s.active || s.tabs.some((tab) => terminalTabs.has(tab.id)) || !machineReady(s.machine);
+    const shownMine = mine.filter(visible), shownOther = other.filter(visible);
+    const hidden = mine.length + other.length - shownMine.length - shownOther.length;
     const look = this.look = lcars();
     this.tier = widthTier();
     this.rail = this.tier < 2;
@@ -1191,11 +1199,16 @@ export default class SpacesPlus extends View {
       })
       .child(icon(this.otherFolded ? "chevron-right" : "chevron-down", 11))
       .child(look ? caps("Other spaces", 13).flex_1() : div().flex_1().child("Other spaces"))
-      .child(div().child(String(other.length)));
+      .child(div().child(String(shownOther.length)));
+    const hiddenWords = `${hidden} hidden ${hidden === 1 ? "space" : "spaces"}`;
+    const hiddenCount = div().id("hidden-count").flex_none().py(4).text_color(t.dim)
+      .when(this.rail, (el) => el.text_center().text_size(11.5).tooltip(hiddenWords).role("label").accessibility_label(hiddenWords).child(`+${hidden}`))
+      .when(!this.rail, (el) => el.px(10).text_size(12).child(hiddenWords));
     const list = [
-      ...mine.map((s) => this.frame(t, s, ps, d)),
+      ...shownMine.map((s) => this.frame(t, s, ps, d)),
       ...(mine.length ? [] : [div().px(10).py(12).text_size(12).text_color(t.dim).child(`No spaces in ${active.name} yet.`)]),
-      ...(other.length ? [otherHead, ...(this.otherFolded ? [] : other.map((s) => this.frame(t, s, ps, d)))] : []),
+      ...(shownOther.length ? [otherHead, ...(this.otherFolded ? [] : shownOther.map((s) => this.frame(t, s, ps, d)))] : []),
+      ...(hidden ? [hiddenCount] : []),
     ];
     const paused = this.hovering && this.sort?.live && !this.demo;
     const head = h_flex().h(look ? 28 : 31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
