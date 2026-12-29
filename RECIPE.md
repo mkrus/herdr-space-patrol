@@ -797,6 +797,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - **Inactive spaces filter**: the toggle button in the "Spaces" row hides the inactive spaces from the sidebar's list. **Not built**
   - A space is inactive when it has no agent and no terminal. **Not built**
   - A terminal at an idle shell prompt keeps its space visible. **Not built**
+  - A space on another machine that is not ready, such as one loading or unreachable, is not inactive. **Not built**
+    It stays in the list, and the hidden count leaves it out. **Not built**
   - A home tab is no terminal, so a pinned space with only its home tab is inactive. **Not built**
   - The shown space always stays in the list, even when inactive, and the hidden count leaves it out. **Not built**
   - An inactive space hides when the person leaves it. **Not built**
@@ -1745,3 +1747,4 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - At 226px and wider, the LCARS row has a 17px title and 26px buttons; from 160 to 225px it is compact. **Not built**
 - At 160px with the sort paused, every button of the "Spaces" row shows whole, in both looks. **Not built**
 - The palette command "Show or hide inactive spaces" turns the filter on, and a second run turns it off. **Not built**
+- With the filter on, a space on another machine that is loading or unreachable stays in the list, and is not counted. **Not built**
