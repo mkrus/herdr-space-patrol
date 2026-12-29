@@ -980,6 +980,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane.
 - `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`.
 - `mod.json`: a palette entry "Show or hide inactive spaces" for `space-patrol.toggleInactive`.
+  The sidebar gets the command through `nextCommand()`.
+- The inactive spaces filter is in `sidebar()` in `main.js`, and filters only what the list draws.
+  Sorting, drags and the profile bar see every space.
+  A space stays when it is shown, has a tab with a terminal pane, or is on a machine that `machineReady` rejects.
+  An agent always has a terminal pane, so it needs no test of its own.
 - The `newSpace` role reads `machines()` for its "Machine" row.
   It is a dialog, so it waits for its own remote folder check, `remoteFolder` in `launch.js`, and closes after.
 - `store.js`: state in `shared("space-patrol")`:

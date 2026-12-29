@@ -56,8 +56,10 @@ A pinned space stays when its last terminal closes.
   The funnel button next to + hides the spaces with no agent and no terminal, and shows them again.
   The palette command "Show or hide inactive spaces" does the same.
   A sidebar under 68px has no funnel button.
-  A pinned space with only its home tab is one of them.
+  A terminal at an idle shell prompt keeps its space visible.
+  A pinned space with only its home tab counts as inactive.
   The shown space stays, and so does a space on another machine that is not ready.
+  The filter is off by default, and stays as you set it across restarts.
   The list ends with the number of hidden spaces, such as "3 hidden spaces".
   `cmd-1..9`, `cmd-alt-[`/`]` and `alt-tab` still reach hidden spaces.
 - **Auto sort.**
