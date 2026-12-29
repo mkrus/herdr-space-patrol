@@ -8,13 +8,55 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 
 ## What you see
 
-- **Header**, 31px: "Spaces" in 11.5px `dim` text, and a + button that opens the new space dialog.
-  While the pointer pauses the auto sort, the `clock` icon follows "Spaces", with no text.
+- **Header**, 31px: "Spaces" in 11.5px `dim` text, the filter toggle, and a + button that opens the new space dialog.
+  The rules below say at which widths the title and the toggle show.
+  While the pointer pauses the auto sort, the `clock` icon shows in the row, with no text.
+  In the standard look it follows "Spaces", except from 68 to 159px.
+  In LCARS it is last in the row.
   When spaces wait to move, the icon is in `foreground` instead of `dim`.
   Its tooltip says the sort is paused while the pointer is over the list, and how many spaces move when it leaves.
+  - A toggle button next to + turns the inactive spaces filter on and off.
+  - The toggle is not a Tab stop, like the other header buttons.
+  - A click on the toggle gives the keyboard to the focused pane.
+  - A press dragged off the toggle leaves the keyboard on it, where no sidebar key acts.
+    Escape or a click on the toggle then gives the keyboard to the focused pane.
+  - Its icon is a funnel, outlined in `dim` while the filter is off.
+  - While the filter is on, the funnel is solid, in a filled square, so shape and fill both show the state.
+  - The filled square has a 6px corner radius.
+  - The fill is `selected` with a `foreground` funnel, and in LCARS `accent` with `accent_foreground`.
+  - Under the pointer, the off toggle looks like the other header buttons, and the on toggle keeps its fill.
+  - Its tooltip is "Hide inactive spaces", and "Show inactive spaces" while the filter is on.
+  - A screen reader gets a toggle button named "Hide inactive spaces", with its pressed state, in both states.
+  - The toggle is on the inner side of +, so + keeps its side of the row in each look.
+  - The standard row reads "Spaces", clock, free space, funnel, +.
+  - The LCARS row reads "Spaces", +, funnel, search, sidebar button, clock.
+  - The toggle shows from 68px of sidebar width, and not under 68px.
+  - From 68 to 159px, the row is one line with the two buttons and no "Spaces" title, in both looks.
+  - There the buttons are 20px, 4px apart, with 13px icons and 4px of side padding.
+  - The standard row has them at its right, and the LCARS row at its left.
+  - There the paused-sort clock is before the funnel in the standard look, and after it in LCARS.
+  - Under 68px, the filter adds nothing to the "Spaces" row.
+  - From 160px, the standard row keeps its sizes, and its funnel is 15px in a 26px button.
+  - From 226px, the LCARS row keeps its sizes: a 17px title, 26px buttons and 8px gaps.
+  - There the LCARS funnel is 15px.
+  - From 160 to 225px, the LCARS row is compact: a 13px title, 22px buttons, 13px icons and 2px gaps.
+  - The compact row has 8px of padding at its left and 4px at its right.
 - **List**, filling the rest, with 8px side padding and a scrollbar.
   One frame per space of the active profile, in Herdr's order, 8px apart.
   Then an "Other spaces" fold for spaces in no profile.
+  - While the inactive spaces filter is on, the two lines above cover only the spaces that the filter leaves visible.
+  - The number in the "Other spaces" header counts its visible spaces only.
+  - When the filter hides every space of "Other spaces", that header does not show.
+  - "No spaces in <name> yet." still shows only for a profile with no spaces at all, hidden ones included.
+  - The last item inside the scrolling list is plain text with the number of hidden spaces, such as "3 hidden spaces".
+  - For one space, it reads "1 hidden space".
+  - That text shows only while the filter is on and at least one space is hidden.
+  - The count is 12px `dim` text.
+  - Its padding is 4px above and below, and 10px at each side.
+  - On a rail, it is centered 11.5px `dim` text in a short form, such as "+3".
+  - On a rail, its padding is 4px above and below, with none at the sides.
+  - The short form has a tooltip with the full words, such as "3 hidden spaces" or "1 hidden space".
+  - A screen reader gets those full words too.
 - **Frame**: 1px `border`, radius 9, `surface` background.
   The active space's frame border is the highlight color, burnt yellow `#d4a017` unless the settings change it.
   Its content is clipped at the border, so nothing sticks out when the sidebar is narrow.
@@ -50,7 +92,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `»` is 13px text in `dim`, and `foreground` on hover, as in Herdr's `agents` mod.
   On a rail, `»` is the last row, since the profile bar does not show.
   The rest of the sidebar stays as it is, with the list.
-  The standard look has no narrow view.
+  On a rail, the hidden spaces count has a short form in both looks, as under "List".
+  From 68 to 159px, the "Spaces" row has its own form in both looks, as under "Header".
+  The standard look has no other narrow view.
 - **Profile bar**, 40px, only while the left sidebar is not a rail:
   a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
@@ -629,7 +673,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
       A space that leaves its profile loses its group at once.
       A closed space loses it on the terms `prune()` uses for a closed space's data.
       That is once this computer's layout is ready, and at most every 30 seconds.
-    - The sort moves Herdr's real order with `space.move`, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
+    - The sort moves Herdr's real order with `space.move`, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar, except while the inactive spaces filter hides spaces.
       It sends no move when the order is right, and one move per space that must move.
     - If something else moves a space (Herdr, another mod), the sort fixes only what breaks the group order.
     - Spaces on other machines are not moved.
@@ -661,6 +705,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
+    - The inactive spaces filter toggle is an exception: see "Inactive spaces filter".
   - "Look" is the first item in the Settings dialog, with two choices: "Standard" and "LCARS".
     It shows the look of the shown layout, so a layout switch made in Herdr changes it.
     A change of "Look" in the dialog closes it.
@@ -753,6 +798,24 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Spaces passed during a switch don't count as visits; closed spaces are skipped.
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
+- **Inactive spaces filter**: the toggle button in the "Spaces" row hides the inactive spaces from the sidebar's list.
+  - A space is inactive when it has no agent and no terminal.
+  - A terminal at an idle shell prompt keeps its space visible.
+  - A space on another machine that is not ready, such as one loading or unreachable, is not inactive.
+    It stays in the list, and the hidden count leaves it out.
+  - A home tab is no terminal, so a pinned space with only its home tab is inactive.
+  - The shown space always stays in the list, even when inactive, and the hidden count leaves it out.
+  - An inactive space hides when the person leaves it.
+  - Any other space that becomes inactive hides at once, even under the pointer.
+  - In demo mode, the filter works on the demo's spaces.
+  - The filter covers the active profile's spaces and "Other spaces".
+  - One hidden count covers both, also while "Other spaces" is folded.
+  - The filter only changes what the list draws: Herdr's space order stays as it is.
+  - `cmd-1..9`, `cmd-alt-[`/`]` and `alt-tab` still reach hidden spaces.
+  - The toggle is one global choice, off by default, and kept across restarts.
+  - "Defaults" in the Settings dialog does not change it, an exception to that dialog's reset of the settings.
+  - The filter applies at every sidebar width.
+  - The palette command "Show or hide inactive spaces" turns the filter on and off, for keyboard access.
 - **Standard top tab bar**: in the shipped `space-patrol` layout, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
   - It looks like Herdr's bar, and its tabs, buttons and drags behave as in "LCARS top tab bar".
   - A status mark has the shapes of "Status marks", and a drop line shows just inside a tab's side.
@@ -916,6 +979,12 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The sidebar checks `folder` with `folderExists`, runs the editor, and posts the failure notice with `notify`.
   The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane.
 - `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`.
+- `mod.json`: a palette entry "Show or hide inactive spaces" for `space-patrol.toggleInactive`.
+  The sidebar gets the command through `nextCommand()`.
+- The inactive spaces filter is in `sidebar()` in `main.js`, and filters only what the list draws.
+  Sorting, drags and the profile bar see every space.
+  A space stays when it is shown, has a tab with a terminal pane, or is on a machine that `machineReady` rejects.
+  An agent always has a terminal pane, so it needs no test of its own.
 - The `newSpace` role reads `machines()` for its "Machine" row.
   It is a dialog, so it waits for its own remote folder check, `remoteFolder` in `launch.js`, and closes after.
 - `store.js`: state in `shared("space-patrol")`:
@@ -932,6 +1001,9 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Settings in `shared("space-patrol.settings")`: `{ highlight, rightTabs, panelsInTabs, autoSort }`.
   `autoSort` is a boolean.
   A store without it counts as off.
+- Settings also keep `hideInactive`, the inactive spaces filter, a boolean.
+  A store without it counts as off.
+  `PREFS_DEFAULT` leaves it out, so "Defaults" keeps it.
 - Settings also keep `editor`, the default editor's id, and `editors`, the custom entries: `[{ id, name, command }]`.
   `command` is the command line as typed; the launch splits it with `splitArgs`.
   The built-in ids are `vscode`, `clion`, `qtcreator` and `xcode`.
@@ -1008,6 +1080,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - Unfold button: the sidebar is a rail while the node `sidebar` is narrower than 160px, as `workspace-chrome` counts it.
   The sidebar's root redraws on `on_size_change`, so `»` and the profile bar follow the width at once.
   The 400ms tick also redraws when `widthTier` in `panels.js` changes: under 68px, from 68 to 159px, or wider.
+  It redraws at the 226px step of the "Spaces" row too, which `sidebarWidth` in `panels.js` gives.
   A click reads `shared("sidebar.width")` and clears `shared("sidebar.collapsed")`, as unfolding does in `workspace-chrome`.
 - Empty right sidebar: both memories go in `shared("space-patrol.layout")`, beside `panels` and `buttons`.
   The new key is `right`: `{ <layout name>: { hid: boolean, empty: boolean } }`.
@@ -1182,7 +1255,13 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `app.palette` for the status bar's palette hint.
 - The status bar writes the palette key as `formatShortcut` in Herdr's `workspace-status/main.js` does.
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
-  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `saucer.svg`, `saucer-icon.svg` and `vibe.svg`.
+  plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `funnel.svg`, `funnel-on.svg`,
+  `saucer.svg`, `saucer-icon.svg` and `vibe.svg`.
+  - The funnel is two SVGs of its own, outlined and solid, since `workspace-chrome` has none.
+  - The toggle is `Toggle` from `gpui-base`, for its screen reader name and pressed state.
+    A press gives it the keyboard, so its click gives the keyboard to the focused pane.
+    While it has the keyboard, its wrapper stops every key, so none reaches the sidebar's keys.
+    On Escape, the wrapper gives the keyboard to the focused pane.
 - The LCARS look ships as `layouts/space-patrol-lcars.json`, beside the official layout.
   - Its root `title` is "Space Patrol LCARS".
   - Its `theme` is one name, `space-patrol-lcars`, not a light and dark pair.
@@ -1202,10 +1281,11 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     The `top` arm shows Herdr's logo and "HERDR" at its right end, in Antonio on `background`.
     The top arm is 21px high, as high as the logo and the capitals.
     The "Spaces" header is below the list, 28px high, level with the status bar.
-    +, search and the sidebar button follow the title, with no space between.
+    From 160px, +, the funnel, search and the sidebar button follow the title, with no free space between.
     The paused sort's `clock` icon comes after them, so that no button moves when it shows.
     The list has 4px above the first card, which puts that card level with the top tab bar.
-    On a rail it shows only +, and `»` unfolds.
+    From 68 to 159px the row holds +, the funnel and the `clock`, and under 68px the title, + and the `clock`.
+    On a rail, `»` unfolds.
   - The `top` arm and the top tab bar drag the window.
     The `bottom` arm does not.
   - The pane frame has Space Patrol's pane header, a 2px `ansi5` border and a 2px `accent` focus border.
@@ -1664,3 +1744,27 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the home tab takes a click, right-click and double-click as other tabs do.
 - In the LCARS look, the home tab shows its status mark, and its close button when shown, as other tabs do.
 - In the LCARS look, a space with only the home tab shows it at the far right.
+- With the inactive spaces filter on, a pinned space that has only its home tab leaves the list, and the count includes it.
+  This holds while another space is shown.
+- With the filter on, a space with one terminal at an idle shell prompt stays in the list.
+- With the filter on, the shown space stays when its last terminal closes, and hides when another space is selected.
+- With the filter on and "Other spaces" folded, the count includes its inactive spaces.
+- With the filter on, `cmd-alt-]` still reaches a hidden space, which then shows in the list.
+- After a restart the filter is as it was, and "Defaults" in the Settings dialog does not change it.
+- With the filter on and every "Other spaces" space inactive and not shown, there is no "Other spaces" header.
+- With the filter on and one hidden space, the last item in the list reads "1 hidden space".
+- With the filter on, a space under the pointer that becomes inactive, and is not shown, hides at once.
+- In demo mode, the filter hides the demo's `docs` space.
+- The filter off shows an outlined funnel, and on shows a solid funnel in a filled square.
+- The toggle's tooltip reads "Hide inactive spaces", and "Show inactive spaces" while the filter is on.
+- With a terminal focused, a click on the filter toggle leaves typing in that terminal.
+- With a terminal focused, after a press dragged off the filter toggle, `t` and `a` open nothing, and Escape leaves typing in that terminal.
+- A click on the toggle leaves + at its place, in both looks.
+- On a 76px rail, in both looks, the funnel and + show in one line with no "Spaces" title.
+- On a 76px rail with the sort paused, the clock, the funnel and + all show whole.
+- Under 68px, there is no toggle, and the filter and its count still apply.
+- On a rail with 3 hidden spaces, the list ends in "+3", and its tooltip reads "3 hidden spaces".
+- At 226px and wider, the LCARS row has a 17px title and 26px buttons; from 160 to 225px it is compact.
+- At 160px with the sort paused, every button of the "Spaces" row shows whole, in both looks.
+- The palette command "Show or hide inactive spaces" turns the filter on, and a second run turns it off.
+- With the filter on, a space on another machine that is loading or unreachable stays in the list, and is not counted.

@@ -39,7 +39,8 @@ A pinned space stays when its last terminal closes.
   for example `CLAUDE_CONFIG_DIR` for a separate Claude account.
   A space can change that: **Space settings…** in its menu picks its default agent,
   and the command each agent starts with in it, such as `claude --model sonnet`.
-  Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar.
+  Herdr's space order follows the profiles, so `cmd-alt-[`/`]` and `cmd-1..9` match the sidebar,
+  except while the inactive spaces filter hides spaces.
 - **Unfold button.**
   While the left sidebar is a rail, a `»` shows at the bottom, in place of the profile selector and its menu.
   The LCARS column then shows plain color blocks.
@@ -51,6 +52,16 @@ A pinned space stays when its last terminal closes.
   The new space joins the active profile, as a local one does.
   Drag a remote space onto another space on the same machine to change the order.
   Herdr keeps each machine's spaces together, so a space cannot go above one on another machine.
+- **Inactive spaces filter.**
+  The funnel button next to + hides the spaces with no agent and no terminal, and shows them again.
+  The palette command "Show or hide inactive spaces" does the same.
+  A sidebar under 68px has no funnel button.
+  A terminal at an idle shell prompt keeps its space visible.
+  A pinned space with only its home tab counts as inactive.
+  The shown space stays, and so does a space on another machine that is not ready.
+  The filter is off by default, and stays as you set it across restarts.
+  The list ends with the number of hidden spaces, such as "3 hidden spaces".
+  `cmd-1..9`, `cmd-alt-[`/`]` and `alt-tab` still reach hidden spaces.
 - **Auto sort.**
   With "Sort spaces automatically" on, each profile's spaces sort by agent status.
   The groups are blocked, working, idle (done too), then empty.

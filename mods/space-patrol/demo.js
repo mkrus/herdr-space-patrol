@@ -3,6 +3,7 @@
 // nobody's real setup. Same shapes as Herdr's own data and the mod's readings.
 
 import { MOD } from "./store.js";
+import { expand } from "./launch.js";
 
 const claude = { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: false, agent: true, shell: false };
 const zsh = { key: "shell", name: "zsh", icon: "icons/shell.svg", tint: true, agent: false, shell: true };
@@ -92,7 +93,7 @@ const HOME = {
     ? { plan: "Max", five: { used: 42, resets: now + 2 * HOUR }, week: { used: 18, resets: now + 70 * HOUR }, error: null }
     : { plan: "Pro", five: { used: 8, resets: now + 4 * HOUR }, week: { used: 31, resets: now + 110 * HOUR }, error: null },
   codexLimits: () => ({ plan: "Plus", five: { used: 12, resets: now + 3 * HOUR }, week: { used: 46, resets: now + 90 * HOUR }, at: now - 0.3 * HOUR }),
-  codexSession: (cwd) => cwd === "~/code/web-app" ? { input: 310_000, read: 236_000, output: 9_400, model: null } : null,
+  codexSession: (cwd) => cwd === expand("~/code/web-app") ? { input: 310_000, read: 236_000, output: 9_400, model: null } : null,
   closed: (id) => id !== "d-web" ? [] : [
     { session: "demo-c1", title: "Fix the session timeout", at: now - 3 * HOUR },
     { session: "demo-c2", title: "Bump the test runner", at: now - 26 * HOUR },
