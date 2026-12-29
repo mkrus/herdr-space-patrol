@@ -12,9 +12,23 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   While the pointer pauses the auto sort, the `clock` icon follows "Spaces", with no text.
   When spaces wait to move, the icon is in `foreground` instead of `dim`.
   Its tooltip says the sort is paused while the pointer is over the list, and how many spaces move when it leaves.
+  - A toggle button next to + turns the inactive spaces filter on and off. **Not built**
+  - The toggle is an exception to "a + button" above. **Not built**
+  - It is also an exception to "+, search and the sidebar button" in "Built from". **Not built**
+  - On an LCARS rail, the "Spaces" row shows +, and the toggle where it fits. **Not built**
+  - That is an exception to "On a rail it shows only +" in "Built from". **Not built**
+  - The button shows at every sidebar width where it fits, rails included. **Not built**
 - **List**, filling the rest, with 8px side padding and a scrollbar.
   One frame per space of the active profile, in Herdr's order, 8px apart.
   Then an "Other spaces" fold for spaces in no profile.
+  - While the inactive spaces filter is on, the two lines above cover only the spaces that the filter leaves visible. **Not built**
+  - The number in the "Other spaces" header counts its visible spaces only. **Not built**
+  - When the filter hides every space of "Other spaces", that header does not show. **Not built**
+  - "No spaces in <name> yet." still shows only for a profile with no spaces at all, hidden ones included. **Not built**
+  - The last item inside the scrolling list is plain text with the number of hidden spaces, such as "3 hidden spaces". **Not built**
+  - For one space, it reads "1 hidden space". **Not built**
+  - That text shows only while the filter is on and at least one space is hidden. **Not built**
+  - On a rail, the count has a short form, such as "+3". **Not built**
 - **Frame**: 1px `border`, radius 9, `surface` background.
   The active space's frame border is the highlight color, burnt yellow `#d4a017` unless the settings change it.
   Its content is clipped at the border, so nothing sticks out when the sidebar is narrow.
@@ -51,6 +65,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   On a rail, `»` is the last row, since the profile bar does not show.
   The rest of the sidebar stays as it is, with the list.
   The standard look has no narrow view.
+  - The hidden spaces count is an exception: on a rail, it has a short form in both looks. **Not built**
 - **Profile bar**, 40px, only while the left sidebar is not a rail:
   a segmented control (28px, radius 8, 1px `border`) with one segment per profile,
   icon and name; the active segment is `selected` and bold.
@@ -661,6 +676,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     It gets no chip under "Default editor" either.
     The editor settings are global: no space or profile has its own.
     "Defaults" resets the default editor to VS Code and keeps the custom entries; it still resets the other settings.
+    - The inactive spaces filter toggle is an exception: see "Inactive spaces filter". **Not built**
   - "Look" is the first item in the Settings dialog, with two choices: "Standard" and "LCARS".
     It shows the look of the shown layout, so a layout switch made in Herdr changes it.
     A change of "Look" in the dialog closes it.
@@ -753,6 +769,21 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Spaces passed during a switch don't count as visits; closed spaces are skipped.
   While the switch lasts, the sidebar takes the keyboard back whenever the shown space takes it.
   The switch also ends 3s after the last press when `alt` up was not seen.
+- **Inactive spaces filter**: the toggle button in the "Spaces" row hides the inactive spaces from the sidebar's list. **Not built**
+  - A space is inactive when it has no agent and no terminal. **Not built**
+  - A terminal at an idle shell prompt keeps its space visible. **Not built**
+  - A home tab is no terminal, so a pinned space with only its home tab is inactive. **Not built**
+  - The shown space always stays in the list, even when inactive, and the hidden count leaves it out. **Not built**
+  - An inactive space hides when the person leaves it. **Not built**
+  - Any other space that becomes inactive hides at once, even under the pointer. **Not built**
+  - In demo mode, the filter works on the demo's spaces. **Not built**
+  - The filter covers the active profile's spaces and "Other spaces". **Not built**
+  - One hidden count covers both, also while "Other spaces" is folded. **Not built**
+  - The filter only changes what the list draws: Herdr's space order stays as it is. **Not built**
+  - `cmd-1..9`, `cmd-alt-[`/`]` and `alt-tab` still reach hidden spaces. **Not built**
+  - The toggle is one global choice, off by default, and kept across restarts. **Not built**
+  - "Defaults" in the Settings dialog does not change it, an exception to that dialog's reset of the settings. **Not built**
+  - The filter applies at every sidebar width. **Not built**
 - **Standard top tab bar**: in the shipped `space-patrol` layout, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
   - It looks like Herdr's bar, and its tabs, buttons and drags behave as in "LCARS top tab bar".
   - A status mark has the shapes of "Status marks", and a drop line shows just inside a tab's side.
@@ -1664,3 +1695,14 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - In the LCARS look, the home tab takes a click, right-click and double-click as other tabs do.
 - In the LCARS look, the home tab shows its status mark, and its close button when shown, as other tabs do.
 - In the LCARS look, a space with only the home tab shows it at the far right.
+- With the inactive spaces filter on, a pinned space that has only its home tab leaves the list, and the count includes it. **Not built**
+  This holds while another space is shown. **Not built**
+- With the filter on, a space with one terminal at an idle shell prompt stays in the list. **Not built**
+- With the filter on, the shown space stays when its last terminal closes, and hides when another space is selected. **Not built**
+- With the filter on and "Other spaces" folded, the count includes its inactive spaces. **Not built**
+- With the filter on, `cmd-alt-]` still reaches a hidden space, which then shows in the list. **Not built**
+- After a restart the filter is as it was, and "Defaults" in the Settings dialog does not change it. **Not built**
+- With the filter on and every "Other spaces" space inactive and not shown, there is no "Other spaces" header. **Not built**
+- With the filter on and one hidden space, the last item in the list reads "1 hidden space". **Not built**
+- With the filter on, a space under the pointer that becomes inactive, and is not shown, hides at once. **Not built**
+- In demo mode, the filter hides the demo's `docs` space. **Not built**
