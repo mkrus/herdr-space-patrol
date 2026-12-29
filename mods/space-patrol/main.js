@@ -19,17 +19,18 @@
 //                 and its status bar, status (statusBar.js)
 
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
+import { v_flex, h_flex, InputState, Input, ScrollHandle, Toggle } from "gpui-base";
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, closedAll, closedIn, forgetClosed, addClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, widthTier, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
+import { find, sidebarWidth, widthTier, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
 import { initHome, homeView } from "./home.js";
 import { initPaneHead, paneHeadView } from "./paneHead.js";
 import { initPart, partView } from "./frame.js";
+import { focusTarget, focusPane } from "./focus.js";
 import { RECENT, switchProfile, swipe, openProfileMenu, profileCounts } from "./profiles.js";
 import { lcars, cardColor, openOwn, LCARS_LAYOUT, keepStandard, KEPT, standardLayout, noteStandard } from "./look.js";
 import { label as caps, cardHead, cardBody, footBar, rings, shell } from "./lcars.js";
@@ -223,6 +224,9 @@ function foldSidebar() {
   setShared("sidebar.collapsed", true);
   run("layout.resize", { id: "sidebar", px: window()?.platform === "macos" ? 76 : 44 });
 }
+
+// From this width, the LCARS "Spaces" row has its full sizes.
+const wideHead = () => sidebarWidth() >= 226;
 
 export default class SpacesPlus extends View {
   init(_props, cx) {
@@ -604,7 +608,7 @@ export default class SpacesPlus extends View {
     noteStandard(this);
     readPaneIcons(cx);
     // In case the sidebar's size changes before layout() has the new width.
-    if (widthTier() !== this.tier) cx.notify();
+    if (widthTier() !== this.tier || wideHead() !== this.wideHead) cx.notify();
     this.recordFolders(cx);
     this.agents.tick(cx, this.configDirs(), this.vibeDirs(), window()?.visible);
     this.readTitles(cx);
@@ -1177,7 +1181,7 @@ export default class SpacesPlus extends View {
     const mine = sp.filter((s) => profileOf(s.id, d) === active.id);
     const other = sp.filter((s) => !profileOf(s.id, d));
     // The inactive spaces filter changes only what the list draws: sorting, drags and the profile bar see every space.
-    const hiding = prefs().hideInactive;
+    const hiding = Boolean(prefs().hideInactive);
     // An agent always has a terminal pane, so the terminal test covers agents too.
     const terminalTabs = new Set(ps.filter((p) => p.terminal).map((p) => p.tab));
     const visible = (s) => !hiding || s.active || s.tabs.some((tab) => terminalTabs.has(tab.id)) || !machineReady(s.machine);
@@ -1187,7 +1191,13 @@ export default class SpacesPlus extends View {
     this.tier = widthTier();
     this.rail = this.tier < 2;
     const tight = look && this.rail;
-    const headButton = (id, art, size, tip, action) => div().id(id).size(tight ? 20 : 26).flex_none().flex().items_center().justify_center().rounded(6)
+    // The "Spaces" row by width: two buttons alone from 68 to 159px, a smaller LCARS row from 160 to 225px.
+    this.wideHead = wideHead();
+    const bare = this.tier === 1;
+    const compact = look && !this.rail && !this.wideHead;
+    const buttonSize = bare || tight ? 20 : compact ? 22 : 26;
+    const small = bare || compact;
+    const headButton = (id, art, size, tip, action) => div().id(id).size(buttonSize).flex_none().flex().items_center().justify_center().rounded(6)
       .hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip(tip)
       .on_click(action).child(icon(art, size));
     const otherHead = h_flex().id("other-head").h(26).px(8).mt(4).gap(6).items_center().rounded(6).cursor_pointer()
@@ -1211,17 +1221,37 @@ export default class SpacesPlus extends View {
       ...(hidden ? [hiddenCount] : []),
     ];
     const paused = this.hovering && this.sort?.live && !this.demo;
-    const head = h_flex().h(look ? 28 : 31).pl(tight ? 4 : 16).pr(tight ? 4 : 10).gap(tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
-        .child(look ? caps("Spaces", tight ? 13 : 17).text_color(t.accent) : "Spaces")
-        .when(!look && paused, (el) => el.child(this.pausedMark(t)))
-        .when(!look, (el) => el.child(div().flex_1()))
-        .child(headButton("space-new", "plus", 14, "New space", () => this.openNewSpace()))
-        // The LCARS layout has no brand row to hold these.
-        .when(look && !this.rail, (el) => el
-          .child(headButton("search", "search", 15, "Search", () => run("mod.open", { name: "picker" })))
-          .child(headButton("sidebar-toggle", "sidebar", 15, "Toggle sidebar", foldSidebar)))
-        // Last in the LCARS footer, so that no button moves when it shows.
-        .when(look && paused, (el) => el.child(this.pausedMark(t)));
+    // The tooltip sits on a wrapper, since a Toggle takes none.
+    const funnel = div().id("hide-inactive-tip").flex_none().tooltip(hiding ? "Show inactive spaces" : "Hide inactive spaces")
+      // A press dragged off leaves the keyboard on the Toggle: its keys stop here, short of navKey.
+      .on_key_down((e, cx) => { if (e.key === "escape") focusPane(focusTarget()); cx.stop_propagation(); })
+      .child(Toggle.new("hide-inactive").size(buttonSize).flex_none().flex().items_center().justify_center().rounded(6)
+        .pressed(hiding).accessibility_label("Hide inactive spaces").tab_stop(false)
+        .when(hiding, (el) => el.bg(look ? t.accent : t.selected).text_color(look ? t.accent_foreground : t.foreground))
+        .when(!hiding, (el) => el.hover((st) => st.bg(t.hover).text_color(t.foreground)))
+        .on_change((on, cx) => { savePrefs({ hideInactive: on }); focusPane(focusTarget()); cx.notify(); })
+        .child(svg(`mods/${MOD}/funnel${hiding ? "-on" : ""}.svg`).size(small ? 13 : 15).flex_none()));
+    const add = headButton("space-new", "plus", small ? 13 : 14, "New space", () => this.openNewSpace());
+    const head = h_flex().h(look ? 28 : 31)
+        .pl(bare || tight ? 4 : compact ? 8 : 16).pr(bare || tight || compact ? 4 : 10)
+        .gap(bare ? 4 : compact || tight ? 2 : 8).flex_none().items_center().text_size(11.5).text_color(t.dim)
+        .when(!bare, (el) => el.child(look ? caps("Spaces", compact || tight ? 13 : 17).text_color(t.accent) : "Spaces"))
+        // With no title, a spacer would cost a gap that 68px lacks.
+        .when(!look && bare, (el) => el.justify_end())
+        .when(!look, (el) => el
+          .when(paused, (el) => el.child(this.pausedMark(t)))
+          .when(!bare, (el) => el.child(div().flex_1()))
+          .when(this.tier > 0, (el) => el.child(funnel))
+          .child(add))
+        .when(Boolean(look), (el) => el
+          .child(add)
+          .when(this.tier > 0, (el) => el.child(funnel))
+          // The LCARS layout has no brand row to hold these.
+          .when(!this.rail, (el) => el
+            .child(headButton("search", "search", small ? 13 : 15, "Search", () => run("mod.open", { name: "picker" })))
+            .child(headButton("sidebar-toggle", "sidebar", small ? 13 : 15, "Toggle sidebar", foldSidebar)))
+          // Last in the LCARS footer, so that no button moves when the clock shows.
+          .when(paused, (el) => el.child(this.pausedMark(t))));
     return v_flex().id("sidebar").track_focus(this.handle).on_key_down((e, cx) => this.navKey(e, cx))
       .on_modifiers_changed((e, cx) => { if (this.switching && !e.modifiers.alt) { this.endSwitch(true); cx.notify(); } })
       .on_scroll_wheel((e) => swipe(e))

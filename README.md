@@ -53,7 +53,9 @@ A pinned space stays when its last terminal closes.
   Drag a remote space onto another space on the same machine to change the order.
   Herdr keeps each machine's spaces together, so a space cannot go above one on another machine.
 - **Inactive spaces filter.**
-  The palette command "Show or hide inactive spaces" hides the spaces with no agent and no terminal.
+  The funnel button next to + hides the spaces with no agent and no terminal, and shows them again.
+  The palette command "Show or hide inactive spaces" does the same.
+  A sidebar under 68px has no funnel button.
   A pinned space with only its home tab is one of them.
   The shown space stays, and so does a space on another machine that is not ready.
   The list ends with the number of hidden spaces, such as "3 hidden spaces".
