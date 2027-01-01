@@ -1,12 +1,14 @@
 // The top bar of both looks, in place of Herdr's `tabs` mod and with its behavior:
-// the shown space's tabs, +, the Files and Changes buttons and the window buttons.
+// the shown space's tabs, +, the Files and Changes buttons,
+// the right sidebar's button and the window buttons.
 // A pinned space's home tab stands apart, after +.
 
 import { div, svg } from "gpui-kit";
-import { h_flex, ScrollHandle } from "gpui-base";
+import { h_flex, ScrollHandle, Toggle } from "gpui-base";
 import { spaces, panes, run, openOverlay, window, shared, layout, settings } from "herdr";
 import { LIVE } from "./agents.js";
-import { find, readPaneIcons, paneProgram, tabDrag } from "./panels.js";
+import { RIGHT, find, readPaneIcons, paneProgram, tabDrag, toggleRight } from "./panels.js";
+import { focusTarget, focusPane } from "./focus.js";
 import { homeTab } from "./launch.js";
 import { icon, mark, programIcon, leadPane, tabLabel } from "./ui.js";
 import { label as caps, disc, roundEnd, separator, dropLine } from "./lcars.js";
@@ -35,7 +37,10 @@ export function initBar(view, cx) {
 function around() {
   const root = layout(), panel = find(root, "panel");
   const open = panel && !panel.hidden ? find(root, "panel-body")?.active ?? null : null;
-  return { left: leftPadding(root), panel: Boolean(panel), open, enabled: shared("workspace.panels") ?? ["files", "changes"] };
+  const side = find(root, RIGHT);
+  // Whether the right sidebar shows, or null without one.
+  const right = side ? !side.hidden : null;
+  return { left: leftPadding(root), right, panel: Boolean(panel), open, enabled: shared("workspace.panels") ?? ["files", "changes"] };
 }
 
 // Room for the macOS window buttons, which don't scale with the zoom.
@@ -94,6 +99,28 @@ function wheel(view, e) {
   s.steps++;
   s.last = now;
   run(e.delta.y > 0 ? "tab.prev" : "tab.next");
+}
+
+// The right sidebar's button, for both looks. `shown` is null without a right sidebar.
+function rightToggle(t, shown, look, dragging) {
+  const off = shown === null, on = shown === true;
+  const button = Toggle.new("right-toggle").h(26).flex_none().flex().items_center().justify_center()
+    .pressed(on).disabled(off).accessibility_label("Show right sidebar").tab_stop(false)
+    .on_change((_on, cx) => { toggleRight(); focusPane(focusTarget()); cx.notify(); })
+    .child(svg(on ? `mods/${MOD}/panel-right-on.svg` : "mods/workspace-chrome/panel-right.svg").size(15).flex_none());
+  if (look) button.w(57).rounded(13).bg(t.ansi11).text_color(t.accent_foreground)
+    .when(!off && !dragging, (el) => el.hover((s) => s.bg(t.accent)));
+  else button.w(26).rounded(6).text_color(t.dim)
+    .when(!off, (el) => el.hover((s) => s.bg(t.hover).text_color(t.foreground)));
+  // The tooltip sits on a wrapper, since a Toggle takes none.
+  return div().id("right-toggle-tip").flex_none()
+    .tooltip(off ? "This layout has no right sidebar" : on ? "Hide right sidebar" : "Show right sidebar")
+    .when(off, (el) => el.opacity(0.45))
+    // A press here does not drag the window.
+    .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+    // A press dragged off leaves the keyboard on the Toggle: its keys stop here.
+    .on_key_down((e, cx) => { if (e.key === "escape") focusPane(focusTarget()); cx.stop_propagation(); })
+    .child(button);
 }
 
 export function barView(view, t) {
@@ -237,6 +264,7 @@ export function barView(view, t) {
     .on_scroll_wheel((e) => wheel(view, e))
     .child(tabBar)
     .when(panelButtons.length > 0, (el) => el.child(panelBar()))
+    .child(rightToggle(t, state.right, true, drag.dragging))
     .when(Boolean(w?.buttons), (el) => el
       .child(windowButton("minimize", "Minimize", "win-min", "−", "window.minimize"))
       .child(windowButton("maximize", "Maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))
@@ -295,6 +323,7 @@ function standardBar(view, t, { tabs, rest, pinned, active, reveal, state, drag,
     .child(div().flex_1().min_w(13).h_full())
     .when(Boolean(pinned), (el) => el.child(slot(pinned, rest.length, "home", aimHome)))
     .children(PANELS.filter(([id]) => state.enabled.includes(id)).map(panelButton))
+    .child(rightToggle(t, state.right, false))
     .when(Boolean(w?.buttons), (el) => el
       .child(windowButton("minimize", "Minimize", "win-min", "−", "window.minimize"))
       .child(windowButton("maximize", "Maximize", w.maximized ? "win-restore" : "win-max", "□", "window.maximize"))

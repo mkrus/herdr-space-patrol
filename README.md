@@ -114,6 +114,10 @@ A pinned space stays when its last terminal closes.
   This applies to the LCARS top bar too.
   The column hides when its last panel goes, and shows again when a panel comes back.
   A column that you hid stays hidden.
+  A button at the right end of the mod's top bar, before any window buttons, hides and shows the whole column.
+  Its icon has a solid right part while the column shows.
+  The palette command "Show or hide the right sidebar" does the same.
+  A layout with another top bar has only the command.
 - **Top tab bar.**
   In the shipped layout, the mod draws the top bar in Herdr's style.
   The **+** button follows the last tab, and a pinned space's home tab sits at the far right.

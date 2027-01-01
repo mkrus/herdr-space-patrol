@@ -23,7 +23,7 @@ import { v_flex, h_flex, InputState, Input, ScrollHandle, Toggle } from "gpui-ba
 import { spaces as herdrSpaces, panes, focused, terminals, machines, run, openOverlay, closeOverlay, props, theme, shared, setShared, nextCommand, agents, pickFolder, exec, knownAgents, layout, checking, window, notify, settings, layouts } from "herdr";
 import { MOD, PENDING, REQUEST, CLOSED, closedAll, closedIn, forgetClosed, addClosed, ask, data, save, activeProfile, profileOf, newId, migrate, liveFolder, withFolders, prefs, savePrefs, PREFS_DEFAULT } from "./store.js";
 import { nearestOrder, moves } from "./order.js";
-import { find, sidebarWidth, widthTier, syncLayout, syncButtons, hasRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
+import { find, sidebarWidth, widthTier, syncLayout, syncButtons, hasRight, toggleRight, tabsShown, panelsOf, tabStrip, focusAsked, askFocus, readIcons, readPaneIcons, paneProgram } from "./panels.js";
 import { Git } from "./git.js";
 import { demoSource } from "./demo.js";
 import { AgentWork, activityText, tokens, LIVE, tellDemoChanged } from "./agents.js";
@@ -301,6 +301,7 @@ export default class SpacesPlus extends View {
         else if (c === "spaceForward") this.step(-1, cx);
         else if (c === "settings") openSettings();
         else if (c === "toggleInactive") savePrefs({ hideInactive: !prefs().hideInactive });
+        else if (c === "toggleRight") toggleRight();
         else if (c === "spaceSettings" && front) openSpaceSettings(front.id);
         else if (c === "openInEditor") this.editorForFocused();
         else if (/^profile[1-9]$/.test(c)) this.toProfile(Number(c.slice(7)));
