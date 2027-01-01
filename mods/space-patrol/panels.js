@@ -363,13 +363,15 @@ export function syncButtons(current, out = false) {
 
 export const hasRight = () => Boolean(find(layout(), RIGHT));
 
-// Hides or shows the right sidebar for the person. A hide gives the keyboard to the focused pane.
+// Hides or shows the right sidebar for the person.
+// A hide gives the keyboard to the focused pane, and returns true.
 export function toggleRight() {
   const right = find(layout(), RIGHT);
-  if (!right) return;
-  if (right.hidden) return run("layout.show", { id: RIGHT });
-  run("layout.hide", { id: RIGHT });
-  focusPane(focusTarget());
+  if (!right) return false;
+  const hide = !right.hidden;
+  run(hide ? "layout.hide" : "layout.show", { id: RIGHT });
+  if (hide) focusPane(focusTarget());
+  return hide;
 }
 
 // Tab strips waiting for the keyboard. Copies share this module, so the sidebar

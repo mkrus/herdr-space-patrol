@@ -106,7 +106,8 @@ function rightToggle(t, shown, look, dragging) {
   const off = shown === null, on = shown === true;
   const button = Toggle.new("right-toggle").h(26).flex_none().flex().items_center().justify_center()
     .pressed(on).disabled(off).accessibility_label("Show right sidebar").tab_stop(false)
-    .on_change((_on, cx) => { toggleRight(); focusPane(focusTarget()); cx.notify(); })
+    // A click gives the keyboard to the focused pane. A hide does that itself.
+    .on_change((_on, cx) => { if (!toggleRight()) focusPane(focusTarget()); cx.notify(); })
     .child(svg(on ? `mods/${MOD}/panel-right-on.svg` : "mods/workspace-chrome/panel-right.svg").size(15).flex_none());
   if (look) button.w(57).rounded(13).bg(t.ansi11).text_color(t.accent_foreground)
     .when(!off && !dragging, (el) => el.hover((s) => s.bg(t.accent)));
