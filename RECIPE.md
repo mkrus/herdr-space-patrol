@@ -748,6 +748,20 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Both last across a restart and a mod reload.
   For example, a column with only Files and Changes empties when either panel switch is off.
   The two panel switches stay usable while the column is hidden.
+- **Right sidebar toggle**: a button in Space Patrol's top bar hides and shows the whole `sidebar-right` column, with all its tabs. **Not built**
+  - The button is in the top bar of both looks, and always shows where Space Patrol draws that bar. **Not built**
+    A layout with another top bar has no button, and the palette command covers it. **Not built**
+  - The palette command "Show or hide the right sidebar" does the same, with no default key. **Not built**
+  - Hiding removes the column from view, with no icon rail left in its place. **Not built**
+  - The button and the command change only whether the column is hidden, not its width. **Not built**
+    So a column that another mod narrowed to a rail comes back as a rail. **Not built**
+  - The hidden state is the column's own in the shown layout, so it is the same for all spaces. **Not built**
+    Space Patrol adds no store for it. **Not built**
+  - Each layout keeps its own hidden state, and a change of "Look" does not copy it. **Not built**
+  - A hide from the button or the command is the person's hide, so a returning panel does not show the column. **Not built**
+  - A column with no panels shows and hides the same way, and "Empty right sidebar" applies to it. **Not built**
+  - In a layout with no `sidebar-right` column, the button and the command do nothing. **Not built**
+  - In demo mode, they act on the real column, as the Files and Changes buttons act on the real `panel` column. **Not built**
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
   In the LCARS look, the shown tab cuts its title off, with the title as a tooltip.
@@ -981,6 +995,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`.
 - `mod.json`: a palette entry "Show or hide inactive spaces" for `space-patrol.toggleInactive`.
   The sidebar gets the command through `nextCommand()`.
+- `mod.json`: a palette entry "Show or hide the right sidebar" for `space-patrol.toggleRight`. **Not built**
+  The sidebar gets the command through `nextCommand()`. **Not built**
 - The inactive spaces filter is in `sidebar()` in `main.js`, and filters only what the list draws.
   Sorting, drags and the profile bar see every space.
   A space stays when it is shown, has a tab with a terminal pane, or is on a machine that `machineReady` rejects.
@@ -1252,6 +1268,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `layout.resize {id: "sidebar", px}` for `»`.
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
+  The right sidebar toggle uses these two calls as well. **Not built**
   `app.palette` for the status bar's palette hint.
 - The status bar writes the palette key as `formatShortcut` in Herdr's `workspace-status/main.js` does.
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
@@ -1768,3 +1785,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - At 160px with the sort paused, every button of the "Spaces" row shows whole, in both looks.
 - The palette command "Show or hide inactive spaces" turns the filter on, and a second run turns it off.
 - With the filter on, a space on another machine that is loading or unreachable stays in the list, and is not counted.
+- In each look, a click on the top bar's right sidebar button hides the `sidebar-right` column, and a second click shows it. **Not built**
+- The palette command "Show or hide the right sidebar" hides the column, and a second run shows it. **Not built**
+- With the right sidebar hidden by the button or the command, it stays hidden when the column's last panel goes and comes back. **Not built**
+- In a layout with no `sidebar-right` column, the button and the command change nothing. **Not built**
+- A right sidebar that another mod narrowed to a rail is still a rail after a hide and a show. **Not built**
