@@ -9,6 +9,7 @@ import { layout, panes, run, shared, setShared, settings, readTextFile, appHome 
 import { MOD } from "./store.js";
 import { lcars, KEPT, SETTLED_MS } from "./look.js";
 import { label as caps, roundEnd, separator, dropLine } from "./lcars.js";
+import { focusTarget, focusPane } from "./focus.js";
 
 export const RIGHT = "sidebar-right";
 export const STACK = "sidebar-right-tabs";
@@ -361,6 +362,17 @@ export function syncButtons(current, out = false) {
 }
 
 export const hasRight = () => Boolean(find(layout(), RIGHT));
+
+// Hides or shows the right sidebar for the person.
+// A hide gives the keyboard to the focused pane, and returns true.
+export function toggleRight() {
+  const right = find(layout(), RIGHT);
+  if (!right) return false;
+  const hide = !right.hidden;
+  run(hide ? "layout.hide" : "layout.show", { id: RIGHT });
+  if (hide) focusPane(focusTarget());
+  return hide;
+}
 
 // Tab strips waiting for the keyboard. Copies share this module, so the sidebar
 // wakes them here: a mod command reaches only one copy, and focus() can't run in render.

@@ -748,6 +748,43 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   Both last across a restart and a mod reload.
   For example, a column with only Files and Changes empties when either panel switch is off.
   The two panel switches stay usable while the column is hidden.
+- **Right sidebar toggle**: a button in Space Patrol's top bar hides and shows the whole `sidebar-right` column, with all its tabs.
+  - The button is in the top bar of both looks, and always shows where Space Patrol draws that bar.
+    A layout with another top bar has no button, and the palette command covers it.
+  - The palette command "Show or hide the right sidebar" does the same, with no default key.
+  - Hiding removes the column from view, with no icon rail left in its place.
+  - The button and the command change only whether the column is hidden, not its width.
+    So a column that another mod narrowed to a rail comes back as a rail.
+  - The hidden state is the column's own in the shown layout, so it is the same for all spaces.
+    Space Patrol adds no store for it.
+  - Each layout keeps its own hidden state, and a change of "Look" does not copy it.
+  - A hide from the button or the command is the person's hide, so a returning panel does not show the column.
+  - A column with no panels shows and hides the same way, and "Empty right sidebar" applies to it.
+  - In a layout with no `sidebar-right` column, the button and the command do nothing.
+  - In demo mode, they act on the real column, as the Files and Changes buttons act on the real `panel` column.
+  - In the top bar, the button comes after the tabs, +, the home tab, Files and Changes, and before the window buttons.
+  - Its icon is `panel-right`, with the right part solid while the column shows, so shape shows the state.
+    It is a 15px icon in both looks.
+  - In the standard look, it is 26 by 26px with a 6px radius, as + is, with a `dim` icon.
+    Under the pointer, it has a `hover` fill and a `foreground` icon.
+  - In the LCARS look, it is its own tan `ansi11` pill, 57 by 26px, with an `accent_foreground` icon.
+    The whole pill is the target, and under the pointer the whole pill has an `accent` fill.
+    While a tab is dragged, the pill gets no `accent` fill, like + and the Files and Changes buttons.
+  - Its tooltip is "Hide right sidebar" while the column shows, and "Show right sidebar" while it is hidden.
+  - A screen reader gets a toggle button named "Show right sidebar", pressed while the column shows.
+  - With no `sidebar-right` column, the button is disabled, not pressed, with the "hidden" icon and no hover fill.
+    The whole button, its LCARS pill too, is at 0.45 opacity.
+    Its tooltip is then "This layout has no right sidebar".
+  - A column that another mod narrowed to a rail counts as shown.
+  - The button follows the column's state, whatever changed it, within the bar's 400ms tick.
+  - The button never closes or opens the Files or Changes column.
+  - A narrow bar takes its room from the tabs, and the button never shrinks.
+  - The button is not a Tab stop.
+  - A click on it gives the keyboard to the focused pane.
+  - A press dragged off it leaves the keyboard on it, where every key is stopped.
+    Escape or a click on the button then gives the keyboard to the focused pane.
+  - Every hide, by the button or the palette command, gives the keyboard to the focused pane.
+  - A show by the palette command leaves the keyboard where it is.
 - **Right sidebar tabs**, 34px: one tab per panel, its icon and title, the shown one bold with a 2px `accent` underline.
   When the titles don't fit, the other tabs keep only their icon, with the title as a tooltip.
   In the LCARS look, the shown tab cuts its title off, with the title as a tooltip.
@@ -821,6 +858,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   - A status mark has the shapes of "Status marks", and a drop line shows just inside a tab's side.
   - + is right after the last tab that is not the home tab.
   - The home tab is at the right end, apart from the other tabs, before the Files, Changes and window buttons.
+  - The bar also has the button of "Right sidebar toggle".
 - **LCARS top tab bar**: in the LCARS look, Space Patrol draws the top bar, in place of Herdr's `tabs` mod.
   - The bar is 4px from the top, level with the right sidebar's tab strip.
   - It shows the shown space's tabs, each with its program icon, the name Herdr's tab bar gives it, and "Z" when zoomed.
@@ -842,6 +880,7 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
     Each space keeps its own choice of open panel, as with Herdr's tab bar.
     This choice is apart from the one in Herdr's tab bar.
   - Minimize, maximize and close window buttons show when `window().buttons` is set.
+  - The bar also has the button of "Right sidebar toggle".
   - The window drags by the bar, and no tab or button sits under the macOS window buttons.
     This holds with the left sidebar hidden too.
 - **LCARS status bar**: in an LCARS layout with Space Patrol's status block, Space Patrol draws the status bar, with the items of Herdr's `workspace-status` mod.
@@ -980,6 +1019,8 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   The palette command reaches the sidebar through `nextCommand()`, which opens the dialog for `focused()`'s pane.
 - `mod.json`: a palette entry "Open in editor" for `space-patrol.openInEditor`.
 - `mod.json`: a palette entry "Show or hide inactive spaces" for `space-patrol.toggleInactive`.
+  The sidebar gets the command through `nextCommand()`.
+- `mod.json`: a palette entry "Show or hide the right sidebar" for `space-patrol.toggleRight`.
   The sidebar gets the command through `nextCommand()`.
 - The inactive spaces filter is in `sidebar()` in `main.js`, and filters only what the list draws.
   Sorting, drags and the profile bar see every space.
@@ -1252,11 +1293,18 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
   `layout.resize {id: "sidebar", px}` for `»`.
   `layout.select`, `layout.show` and `layout.hide` for the top bar's panels, and `window.minimize`, `window.maximize` and `window.close`.
   `layout.hide {id: "sidebar-right"}` and `layout.show {id: "sidebar-right"}` for the empty right sidebar.
+  The right sidebar toggle uses these two calls as well.
   `app.palette` for the status bar's palette hint.
+- The right sidebar toggle's button is in `bar.js`, for both looks.
+  It is `Toggle` from `gpui-base` with `tab_stop(false)`.
+  Its wrapper is like the filter toggle's: it holds the tooltip and stops the keys.
+  Its "hidden" icon is `mods/workspace-chrome/panel-right.svg`.
+  Its "shown" icon, with the solid right part, is a new SVG, `mods/space-patrol/panel-right-on.svg`.
 - The status bar writes the palette key as `formatShortcut` in Herdr's `workspace-status/main.js` does.
 - Art: `mods/workspace-chrome/*.svg`, `mods/pane/*.svg` and `frame/welcome/herdr.png` (shipped),
   plus its own `pull-request.svg`, `issue.svg`, `globe.svg`, `fold-open.svg`, `fold-closed.svg`, `funnel.svg`, `funnel-on.svg`,
   `saucer.svg`, `saucer-icon.svg` and `vibe.svg`.
+  - `panel-right-on.svg` is the mod's own too: the right sidebar toggle's "shown" icon.
   - The funnel is two SVGs of its own, outlined and solid, since `workspace-chrome` has none.
   - The toggle is `Toggle` from `gpui-base`, for its screen reader name and pressed state.
     A press gives it the keyboard, so its click gives the keyboard to the focused pane.
@@ -1768,3 +1816,19 @@ A segmented profile selector sits at the bottom, except while the sidebar is a r
 - At 160px with the sort paused, every button of the "Spaces" row shows whole, in both looks.
 - The palette command "Show or hide inactive spaces" turns the filter on, and a second run turns it off.
 - With the filter on, a space on another machine that is loading or unreachable stays in the list, and is not counted.
+- In each look, a click on the top bar's right sidebar button hides the `sidebar-right` column, and a second click shows it.
+- The palette command "Show or hide the right sidebar" hides the column, and a second run shows it.
+- With the right sidebar hidden by the button or the command, it stays hidden when the column's last panel goes and comes back.
+- In a layout with no `sidebar-right` column, the button and the command change nothing.
+- A right sidebar that another mod narrowed to a rail is still a rail after a hide and a show.
+- In both looks, the right sidebar button is right of Files and Changes and left of any window buttons.
+- The right sidebar button's icon has a solid right part while the column shows, and an outline only while it is hidden.
+- The button's tooltip reads "Hide right sidebar" while the column shows, and "Show right sidebar" while it is hidden.
+- In a layout with no `sidebar-right` column, the button is disabled and its tooltip reads "This layout has no right sidebar".
+- With a column that another mod narrowed to a rail, the button's icon reads as shown.
+- A `layout.hide {id: "sidebar-right"}` from outside the mod turns the button to "hidden" within 400ms.
+- With a terminal focused, a click on the right sidebar button leaves typing in that terminal.
+- With the right sidebar's tab strip holding the keyboard, a hide by the palette command leaves typing in the focused pane.
+- With a Files or Changes view holding the keyboard, a hide by the palette command leaves typing in the focused pane.
+- A screen reader gets a toggle button named "Show right sidebar", pressed while the column shows and not pressed while it is hidden.
+- With many tabs in a narrow bar, the right sidebar button keeps its size.
